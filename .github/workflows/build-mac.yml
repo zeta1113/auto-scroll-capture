@@ -106,6 +106,17 @@ jobs:
           python tools/engine_test.py "engine_redge_${{ matrix.arch }}.png" --right-edge 2>&1 | tee engine_redge_${{ matrix.arch }}.txt
           echo "::notice title=engine-redge ${{ matrix.arch }}::$(grep -E 'result:|lines:|log:|right edge|thumb rows|top line|PASS|FAIL|Error' engine_redge_${{ matrix.arch }}.txt | tr '\n' ' ')"
 
+      - name: Test pages (WordPress-like / inner scroll box / center pane, sticky off+on)
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          for pg in wp_tall wp_short inner center; do
+            for o in "" "--opt-sticky"; do
+              n="engine_page_${pg}${o//-/_}_${{ matrix.arch }}"
+              python tools/engine_test.py "$n.png" --page $pg $o 2>&1 | tee "$n.txt"
+              echo "::notice title=page ${pg}${o} ${{ matrix.arch }}::$(grep -E 'result:|log:|lines:|menu items:|margin rows|sidebar rows|inner box lines|PASS|FAIL|SKIP|Error' "$n.txt" | tr '\n' ' ')"
+            done
+          done
       - name: Real page capture
         continue-on-error: true
         timeout-minutes: 10
@@ -188,13 +199,21 @@ jobs:
         run: python -m pip install -r source/requirements.txt
       - name: Engine tests (plain / sticky / Chrome)
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 45
         shell: bash
         run: |
           for m in "" "--sticky" "--chrome" "--right-edge"; do
             n="win${m//-/_}"
             python tools/engine_test.py "engine_${n}.png" $m 2>&1 | tee "engine_${n}.txt"
             echo "::notice title=engine ${n}::$(grep -E 'pointer:|result:|lines:|log:|right edge|thumb rows|top line|scrollbar-like|PASS|FAIL|SKIP|Error' "engine_${n}.txt" | tr '\n' ' ')"
+          done
+          # 시험 페이지(WordPress형·안쪽 스크롤 상자·가운데만 스크롤) — 고정 메뉴 처리 옵션 끔/켬
+          for pg in wp_tall wp_short inner center; do
+            for o in "" "--opt-sticky"; do
+              n="engine_page_${pg}${o//-/_}_win"
+              python tools/engine_test.py "$n.png" --page $pg $o 2>&1 | tee "$n.txt"
+              echo "::notice title=page ${pg}${o} win::$(grep -E 'result:|log:|lines:|menu items:|margin rows|sidebar rows|inner box lines|PASS|FAIL|SKIP|Error' "$n.txt" | tr '\n' ' ')"
+            done
           done
       - name: Real page capture (new vs v1.4.19)
         continue-on-error: true

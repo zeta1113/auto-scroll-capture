@@ -9,6 +9,9 @@
   --chrome        : Tk 창 대신 실제 Chrome 으로 테스트 페이지(고정 바 포함)를 열어 캡처
   --url URL       : 실제 웹페이지를 Chrome 으로 열어 '창 전체'(윈도우 스크롤처럼) 캡처
                     (줄 표식 검사 없이 결과 이미지·통계만 — 눈으로 비교용)
+  --page NAME     : tools/test_pages.py 의 시험 페이지(wp_tall·wp_short·inner·center)를 Chrome 으로
+                    열어 '창 전체' 캡처 후 페이지별 검사(줄 번호·메뉴 1회·여백·안쪽 상자)
+  --opt-sticky    : 앱의 '웹페이지 Sticky(고정) 메뉴 처리' 옵션을 켜고 캡처
   --src DIR       : 다른 버전의 source 폴더로 실행(예: 이전 버전과 비교)
   --stop-after N  : N초 뒤 [중지] → '여기까지' 저장되는지
   --cancel-after N: N초 뒤 [취소] → 저장 없이 CaptureCancelled 로 끝나는지
@@ -281,6 +284,33 @@ def start_chrome():
     return proc, None
 
 
+def start_chrome_page(name):
+    """test_pages 의 시험 페이지를 새 Chrome 창(1240 폭)으로 열고 '창 전체' 영역을 돌려준다."""
+    import test_pages
+    exe = _chrome_path()
+    if not exe:
+        return None, None
+    tmp = tempfile.mkdtemp(prefix="sc_page_")
+    page = os.path.join(tmp, f"{name}.html")
+    with open(page, "w", encoding="utf-8") as f:
+        f.write(test_pages.PAGES[name]())
+    url = "file:///" + page.replace("\\", "/").lstrip("/")
+    proc = subprocess.Popen([
+        exe, f"--user-data-dir={os.path.join(tmp, 'profile')}",
+        "--no-first-run", "--no-default-browser-check",
+        "--disable-session-crashed-bubble", "--password-store=basic",
+        "--use-mock-keychain", "--window-position=40,40",
+        f"--window-size=1240,{_win_height(900)}", "--new-window", url],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(40):
+        time.sleep(0.5)
+        r = _find_chrome_window()
+        if r:
+            time.sleep(2.5)
+            return proc, _find_chrome_window()
+    return proc, None
+
+
 # ------------------------------------------------------------------
 # 결과 검사: 줄 표식 읽기
 # ------------------------------------------------------------------
@@ -359,8 +389,9 @@ def _sarg(name):
 
 def main():
     url = _sarg("--url")
+    page = _sarg("--page")
     src = _sarg("--src")
-    skip = {url, src, _sarg("--speed")}
+    skip = {url, src, page, _sarg("--speed")}
     args = [a for a in sys.argv[1:] if not a.startswith("--")
             and not a.replace(".", "").isdigit() and a not in skip]
     out = args[0] if args else os.path.join(HERE, "engine_test.png")
@@ -377,7 +408,14 @@ def main():
 
     p = None
     try:
-        if url:
+        if page:
+            sys.path.insert(0, HERE)
+            p, region = start_chrome_page(page)
+            if region is None:
+                print("SKIP: Chrome not available")
+                return 0
+            cell = CELL
+        elif url:
             p, region = start_chrome_url(url)
             if region is None:
                 print("SKIP: Chrome not available")
@@ -489,6 +527,20 @@ def main():
         if url:                                  # 실제 페이지: 이미지 비교용(검사 없음)
             print("DONE")
             return 0
+        if page:
+            try:
+                with open(os.environ["SC_LOG"], encoding="utf-8") as f:
+                    for ln in f:
+                        if any(k in ln for k in (" bands ", "right band", "inner box",
+                                                 "grow left", "inner ")):
+                            print("log:", ln.split(" ", 1)[1].strip(), flush=True)
+            except OSError:
+                pass
+            import test_pages
+            problems = test_pages.check(page, img, scale,
+                                        log=lambda m: print(m, flush=True))
+            print(("FAIL: " + " / ".join(problems)) if problems else "PASS", flush=True)
+            return 1 if problems else 0
         if stop_after:
             ok = ctl.stopped and 1.0 <= ratio < 9
             print(f"stopped={ctl.stopped}")
