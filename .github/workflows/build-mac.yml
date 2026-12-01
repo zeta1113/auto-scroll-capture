@@ -110,7 +110,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 25
         run: |
-          for pg in wp_tall wp_short inner center; do
+          for pg in wp_tall wp_short wp_pin inner center; do
             for o in "" "--opt-sticky"; do
               n="engine_page_${pg}${o//-/_}_${{ matrix.arch }}"
               python tools/engine_test.py "$n.png" --page $pg $o 2>&1 | tee "$n.txt"
@@ -208,7 +208,7 @@ jobs:
             echo "::notice title=engine ${n}::$(grep -E 'pointer:|result:|lines:|log:|right edge|thumb rows|top line|scrollbar-like|PASS|FAIL|SKIP|Error' "engine_${n}.txt" | tr '\n' ' ')"
           done
           # 시험 페이지(WordPress형·안쪽 스크롤 상자·가운데만 스크롤) — 고정 메뉴 처리 옵션 끔/켬
-          for pg in wp_tall wp_short inner center; do
+          for pg in wp_tall wp_short wp_pin inner center; do
             for o in "" "--opt-sticky"; do
               n="engine_page_${pg}${o//-/_}_win"
               python tools/engine_test.py "$n.png" --page $pg $o 2>&1 | tee "$n.txt"

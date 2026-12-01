@@ -9,7 +9,7 @@
   --chrome        : Tk 창 대신 실제 Chrome 으로 테스트 페이지(고정 바 포함)를 열어 캡처
   --url URL       : 실제 웹페이지를 Chrome 으로 열어 '창 전체'(윈도우 스크롤처럼) 캡처
                     (줄 표식 검사 없이 결과 이미지·통계만 — 눈으로 비교용)
-  --page NAME     : tools/test_pages.py 의 시험 페이지(wp_tall·wp_short·inner·center)를 Chrome 으로
+  --page NAME     : tools/test_pages.py 의 시험 페이지(wp_tall·wp_short·wp_pin·inner·center)를 Chrome 으로
                     열어 '창 전체' 캡처 후 페이지별 검사(줄 번호·메뉴 1회·여백·안쪽 상자)
   --opt-sticky    : 앱의 '웹페이지 Sticky(고정) 메뉴 처리' 옵션을 켜고 캡처
   --src DIR       : 다른 버전의 source 폴더로 실행(예: 이전 버전과 비교)

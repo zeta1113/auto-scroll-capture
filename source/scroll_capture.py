@@ -1437,7 +1437,9 @@ def _inner_scroll_box(a, b):
     out_v[y0:y1] = False                                         # 상자 위·아래
     side = still[y0:y1].copy()
     side[:, max(0, x0 - 2):x1 + 2] = False                       # 상자 좌·우
-    if out_v.sum() < W * 2 and side.sum() < (y1 - y0) * 2:
+    # 상자 위·아래에 '그대로인 내용'이 있어야 안쪽 상자(좌·우만 그대로면 고정 사이드바·빈
+    # 여백 옆에서 페이지가 스크롤된 것과 구분 안 됨)
+    if out_v.sum() < W * 2:
         return None
     d, sc_ = find_delta(a[y0:y1, x0:x1], b[y0:y1, x0:x1], max_frac=0.9)
     if d > 2 and sc_ >= 0.6:
@@ -1616,7 +1618,9 @@ def measure_fixed_regions(sct, region, hwnd, cx, cy, notches, wait, park=None,
         cfrac = (np.abs(ai - bi).max(axis=2) > 22).mean(axis=0)  # (W,) 바뀐 행 비율
         col_thr = 2.5
         l = 0
-        while l < W and cmean[l] < col_thr:
+        # 평균차만 보면 '대부분 같고 일부만 바뀌는' 열(상자 테두리·상자와 틈이 번갈아 지나가는
+        # 본문 가장자리)도 고정으로 잡혀 메뉴 밴드가 본문까지 넓어짐 → 바뀐 행이 거의 없어야 고정
+        while l < W and cmean[l] < col_thr and cfrac[l] < 0.03:
             l += 1
         rstat = 0
         k = W - 1
@@ -1724,7 +1728,7 @@ def detect_fixed_deep(sct, region, hwnd, cx, cy, notches, wait, park):
         cmean = np.mean(np.abs(ai - bi), axis=(0, 2))
         cfrac = (np.abs(ai - bi).max(axis=2) > 22).mean(axis=0)
         l = 0
-        while l < W and cmean[l] < 2.5:
+        while l < W and cmean[l] < 2.5 and cfrac[l] < 0.03:
             l += 1
         rs = 0
         k = W - 1
@@ -1916,6 +1920,14 @@ def _capture_scrolling_region(region, status_cb, opts):
                         reg = reg2
                         cx, cy = ncx, ncy
                         pt_moved = True
+                        # 한 칸 이동량도 처음엔 상자 기준으로 쟀으므로 새 지점에서 다시 잰다
+                        # (안 그러면 페이지가 한 번에 화면보다 많이 넘어가 이어 붙이기 실패)
+                        _pm2, mv2 = probe_methods(sct, region, hwnd, cx, cy, 2, wait)
+                        if mv2:
+                            per = mv2 / 2.0
+                            notches = int(min(12, max(1, round(step_target / per))))
+                            top_notches = int(min(20, max(2, round(step_target * 2.5 / per))))
+                        _dbg(f"re-probe at new point -> moved={mv2} notches={notches}")
         top_band, bot_band = reg["top"], reg["bot"]
         left_band, right_band = reg["left"], reg["right"]
         _dbg(f"bands top={top_band} bot={bot_band} left={left_band} "
@@ -2129,8 +2141,12 @@ def _capture_scrolling_region(region, status_cb, opts):
                     if inb.any():
                         moved[inb] = np.mean(np.abs(s16[inb] - p16[src[inb]]),
                                              axis=(1, 2)) <= 6
-                    # 새로 드러난 아래쪽 행은 확인할 직전 행이 없으므로 '고정 아님'만 확인
-                    keep &= ~same & (moved | ~inb)
+                    # 새로 드러난 아래쪽 행은 확인할 직전 행이 없으므로 '고정 아님'만 확인.
+                    # 단 이번 스텝에 왼쪽 열 내용이 페이지와 함께 움직이지 않았다면(메뉴가 막
+                    # 고정되는 순간 등) 새로 드러난 행도 고정 메뉴 → 찍지 않음
+                    chg = inb & ~same & keep
+                    reveal = not (chg.sum() >= 8 and moved[chg].mean() < 0.5)
+                    keep &= ~same & (moved | (~inb & reveal))
                 di = np.where(keep)[0]
                 if di.size:
                     rr = offset + st + di
@@ -2149,10 +2165,13 @@ def _capture_scrolling_region(region, status_cb, opts):
                 return
             dif = np.abs(a[st:h, cl:cr].astype(np.int16) - b[st:h, cl:cr].astype(np.int16))
             cm = dif.mean(axis=(0, 2))
+            cf = (dif.max(axis=2) > 22).mean(axis=0)
             n, lim = 0, (cr - cl) // 3
-            while n < lim and cm[n] < 1.0:
+            while n < lim and cm[n] < 1.0 and cf[n] < 0.03:
                 n += 1
             L = _trim_left_band(b, cl + n) if n >= 6 else 0
+            if os.environ.get("SC_DEBUG_GROW"):
+                _dbg(f"grow? cl={cl} n={n} L={L} d={d} cand={grow['cand']}")
             if L < max(left_band + 6, 24):      # 비어 있는 여백뿐이면 무시
                 grow["cand"] = 0
                 return
@@ -2162,7 +2181,9 @@ def _capture_scrolling_region(region, status_cb, opts):
             if 0 < d < h - st - 20:
                 ai = a[st + d:h, cl:L].astype(np.int16)
                 bi = b[st:h - d, cl:L].astype(np.int16)
-                ink = (bi < 235).any(axis=2).any(axis=1)     # 내용이 있는 행만
+                # 내용(글자·선)이 있는 행만 — 어두운 메뉴 배경처럼 한 색으로 칠해진 행은 제외
+                # (안 그러면 배경끼리 '같다'고 보아 붙은 메뉴를 함께 스크롤되는 내용으로 오판)
+                ink = (np.abs(np.diff(bi, axis=1)).max(axis=2) > 30).sum(axis=1) >= 2
                 if ink.sum() < 8:
                     grow["cand"] = 0
                     return
@@ -2172,12 +2193,18 @@ def _capture_scrolling_region(region, status_cb, opts):
             # 두 스텝 연속 같은 결과일 때만 확정(우연히 같은 한 스텝 오판 방지)
             if abs(grow["cand"] - L) > 4:
                 grow["cand"] = L
+                grow["start"] = offset + d   # 이번 컷부터는 붙은(고정된) 메뉴가 찍힘
                 return
-            _dbg(f"grow left band {left_band} -> {L}")
+            _dbg(f"grow left band {left_band} -> {L} (stuck from row {grow.get('start')})")
+            # 붙기 전까지 찍힌 왼쪽 열은 실제 내용(함께 스크롤되던 목차·메뉴) → 유지,
+            # 붙은 뒤(확정을 기다리던 컷 포함) 찍힌 부분은 마지막에 밴드 채우기로 지움
+            s0 = int(grow.get("start") or offset)
+            left_mask[:min(s0, left_mask.size)] = True
+            left_mask[min(s0, left_mask.size):] = False
             left_band = L
             cl = L
             first_left = frame0[:h, :L].copy()
-            left_bg = content_bg              # 목차 아래로는 페이지 배경색
+            left_bg = content_bg              # (깨끗한 줄을 못 찾을 때) 페이지 배경색
             grow["cand"] = 0
 
         def halted():
@@ -2231,6 +2258,8 @@ def _capture_scrolling_region(region, status_cb, opts):
                 last_place.update(off=None, st=0, bak=None, frame=None)
 
         inner_moves = 0       # 안쪽 스크롤 상자를 피해 지점을 옮긴 횟수
+        inner_pending = None  # 방금 옮기기 전 지점 (x, y, 큰 상자?) — 옮긴 곳에서 안 움직이면 되돌림
+        inner_off = False     # 안쪽 상자 감지 끔(그 상자가 실제 스크롤 영역인 페이지)
         for _ in range(8000):
             if halted():
                 break
@@ -2246,13 +2275,36 @@ def _capture_scrolling_region(region, status_cb, opts):
                 apply_scroll(hwnd, cx, cy, m, down=True, notches=notches, park=park)
                 time.sleep(wait)
                 cur = grab_settled(sct, region)
-                if inner_moves < 12 and not images_equal(C(before), C(cur)):
+                if inner_pending is not None:
+                    if images_equal(C(before), C(cur)) and inner_pending[2]:
+                        # 옮긴 지점에서는 아무것도 안 움직임 → 그 '상자'가 실제 스크롤 영역
+                        # (가운데만 스크롤되는 페이지 등) → 원래 지점으로 되돌리고 감지 끔
+                        _dbg(f"inner box: nothing moved at ({cx},{cy}) -> back to "
+                             f"{inner_pending}, inner check off")
+                        cx, cy = inner_pending[0], inner_pending[1]
+                        inner_pending = None
+                        inner_off = True
+                        inner_retry = True
+                        break
+                    inner_pending = None
+                if (inner_moves < 12 and not inner_off
+                        and not images_equal(C(before), C(cur))):
                     # 페이지가 아니라 스크롤 지점 아래의 '안쪽 스크롤 상자'만 움직였으면
                     # 같은 자리에서 되돌리고 지점을 상자 밖으로 옮겨 다시 스크롤
                     s0 = sticky_base
                     box = _inner_scroll_box(before[s0:h, cl:cr], cur[s0:h, cl:cr])
                     if box is not None:
                         box = (box[0] + s0, box[1] + s0, box[2] + cl, box[3] + cl)
+                        rx_, ry_ = region[0], region[1]
+                        px_, py_ = (cx - rx_) * sc, (cy - ry_) * sc
+                        if not (box[2] <= px_ < box[3] and box[0] <= py_ < box[1]):
+                            # 지점이 상자 밖인데도 상자가 움직임 → 지점 탓이 아니라 그 상자가
+                            # 이 페이지의 스크롤 영역 → 감지 끄고 평소대로 진행
+                            _dbg(f"inner box {box} not under point ({cx},{cy}) -> "
+                                 f"main scroll area, inner check off")
+                            inner_off = True
+                            box = None
+                    if box is not None:
                         apply_scroll(hwnd, cx, cy, m, down=False, notches=notches, park=park)
                         time.sleep(wait)
                         rx, ry = region[0], region[1]
@@ -2262,6 +2314,11 @@ def _capture_scrolling_region(region, status_cb, opts):
                         _dbg(f"inner box {box} at ({cx},{cy}) -> "
                              f"{'none' if pt is None else (rx + pt[0] // sc, ry + pt[1] // sc)}")
                         if pt is not None:
+                            # 화면 대부분을 차지하는 '상자'면 실제 스크롤 영역일 수 있음
+                            # (옮긴 지점에서 안 움직이면 되돌림). 작은 상자면 페이지 끝으로 봄
+                            big = (box[1] - box[0] >= (h - s0) * 0.5
+                                   and box[3] - box[2] >= (cr - cl) * 0.4)
+                            inner_pending = (cx, cy, big)
                             cx, cy = rx + pt[0] // sc, ry + pt[1] // sc
                             inner_retry = True
                             break

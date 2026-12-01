@@ -8,6 +8,7 @@
   wp_tall   : WordPress 관리자형 — 고정 상단 바, 고정 어두운 왼쪽 배경, 화면보다 긴 메뉴
               (페이지와 함께 스크롤), 회색 여백 + 흰 상자 본문
   wp_short  : 위와 같고 메뉴가 짧아 고정(position: fixed)
+  wp_pin    : 긴 메뉴가 함께 스크롤되다 끝이 화면 아래에 닿으면 그 자리에 고정(실제 WordPress 동작)
   inner     : 시작 위치 화면 가운데(와 중간)에 '안쪽 스크롤 상자'가 있는 페이지
   center    : 상단·좌·우가 고정이고 가운데 영역만 스크롤되는 앱형 페이지(본문 스크롤 없음)
 
@@ -42,7 +43,7 @@ _BASE_CSS = (
 )
 
 
-def _wp(tall):
+def _wp(tall, pin=False):
     n_menu = 36 if tall else 14
     items = []
     for k in range(1, n_menu + 1):
@@ -50,15 +51,26 @@ def _wp(tall):
             '<i class="mw"></i>' if b else '<i class="mk"></i>' for b in _bits(k, 6))
         items.append(f'<div class="mi">{cells}<span>메뉴 {k:02d}</span></div>')
     body = []
+    # 실제 글쓰기 화면처럼: 짧은 입력 상자들 + 화면보다 긴 상자(편집기 등)가 틈 없이 이어짐
+    groups = [("plain", 6), ("box", 4), ("box", 4), ("box", 30), ("box", 26), ("plain", 6),
+              ("box", 34)]
     i = 1
-    while i <= N_MAIN:
-        if (i // 10) % 2 == 1:                       # 흰 상자(테두리) 안의 줄
-            blk = "".join(_line(j) for j in range(i, min(i + 10, N_MAIN + 1)))
+    for kind, n in groups:
+        j1 = min(i + n, N_MAIN + 1)
+        blk = "".join(_line(j) for j in range(i, j1))
+        if kind == "box":                            # 흰 상자(테두리) 안의 줄
             body.append(f'<div class="box"><div class="bh">상자 제목 {i}</div>{blk}</div>')
         else:
-            body.append("".join(_line(j) for j in range(i, min(i + 10, N_MAIN + 1))))
-        i += 10
+            body.append(blk)
+        i = j1
     pos = "absolute" if tall else "fixed"
+    # WordPress 관리자 메뉴: 화면보다 길면 함께 스크롤되다가 메뉴 끝이 화면 아래에 닿으면
+    # 그 자리에 고정(아래쪽 고정) — wp-admin common.js setPinMenu 와 같은 동작
+    js = ("<script>(function(){var m=document.getElementById('menu');"
+          "function f(){var h=m.offsetHeight,y=window.scrollY,v=window.innerHeight;"
+          "if(y+v>32+h){m.style.position='fixed';m.style.top=(v-h)+'px';}"
+          "else{m.style.position='absolute';m.style.top='32px';}}"
+          "window.addEventListener('scroll',f);f();})();</script>") if pin else ""
     return (
         f"<!doctype html><html><head><meta charset='utf-8'><title>{TITLE}</title><style>"
         + _BASE_CSS +
@@ -77,7 +89,7 @@ def _wp(tall):
         ".bh{height:36px;line-height:36px;font-weight:bold}"
         "</style></head><body><div id='bar'>내 사이트 · 새로 추가</div><div id='back'></div>"
         f"<div id='menu'>{''.join(items)}</div><div id='wpc'><h2>새 글 작성</h2>"
-        + "".join(body) + "</div></body></html>")
+        + "".join(body) + "</div>" + js + "</body></html>")
 
 
 def _inner():
@@ -123,6 +135,7 @@ def _center():
 
 
 PAGES = {"wp_tall": lambda: _wp(True), "wp_short": lambda: _wp(False),
+         "wp_pin": lambda: _wp(True, pin=True),
          "inner": _inner, "center": _center}
 
 
@@ -136,7 +149,7 @@ def _decode(img, cell, start, nbits, x_lo=0, x_hi=None, on=None, off=None):
     x_hi = W if x_hi is None else x_hi
     b, g, r = (img[:, x_lo:x_hi, k].astype(int) for k in range(3))
     m = start(b, g, r)
-    seq, counts, xmin, rows_of = [], {}, None, {}
+    seq, counts, rows_of, xs0 = [], {}, {}, []
     for y in range(H):
         xs = np.flatnonzero(m[y])
         if xs.size < cell * 0.5:
@@ -161,9 +174,15 @@ def _decode(img, cell, start, nbits, x_lo=0, x_hi=None, on=None, off=None):
             continue
         counts[val] = counts.get(val, 0) + 1
         rows_of.setdefault(val, []).append(y)
-        xmin = x0 + x_lo if xmin is None else min(xmin, x0 + x_lo)
+        xs0.append(int(x0 + x_lo))
         if not seq or seq[-1] != val:
             seq.append(val)
+    # 줄 시작 x: 여러 행에서 반복되는 위치 중 가장 왼쪽(창 단추 등 우연한 칸 하나에 휘둘리지 않게)
+    xmin = None
+    if xs0:
+        vals, cnt = np.unique(np.array(xs0), return_counts=True)
+        ok = vals[cnt >= cell * 2]               # 줄 두 개 이상(창 단추 같은 작은 칸 제외)
+        xmin = int(ok.min()) if ok.size else int(vals[np.argmax(cnt)])
     return seq, counts, xmin, rows_of
 
 
@@ -194,14 +213,14 @@ def check(page, img, scale, log=print):
                                    off=lambda v: v > 165)
     probs = _seq_problems("main", seq, counts, N_MAIN)
     log(f"main lines: {len(seq)} ({seq[:1]}..{seq[-1:]})")
-    if page in ("wp_tall", "wp_short") and xmin is not None:
+    if page.startswith("wp_") and xmin is not None:
         # 본문 첫 칸(여백 바로 뒤) 위치로 페이지 왼쪽 끝을 찾는다
         off = int(round(xmin - (SIDEBAR + MARGIN) * scale))
         green = lambda b, g, r: (g > 150) & (r < 90) & (b < 90)        # noqa: E731
         mseq, mcounts, _x, mrows = _decode(
             img, MCELL * scale, green, 6, x_lo=max(0, off), x_hi=off + int(SIDEBAR * scale),
             on=lambda v: v > 200, off=lambda v: v < 150)
-        n_menu = 36 if page == "wp_tall" else 14
+        n_menu = 14 if page == "wp_short" else 36
         probs += _seq_problems("menu", mseq, mcounts, n_menu)
         log(f"menu items: {len(mseq)} ({mseq[:1]}..{mseq[-1:]})")
         # 메뉴와 본문 사이 회색 여백이 끝까지 깨끗한지(반복 조각·어두운 덮개 없음)
