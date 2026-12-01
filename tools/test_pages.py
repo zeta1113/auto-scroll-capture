@@ -142,7 +142,7 @@ PAGES = {"wp_tall": lambda: _wp(True), "wp_short": lambda: _wp(False),
 # ------------------------------------------------------------------
 # 결과 검사
 # ------------------------------------------------------------------
-def _decode(img, cell, start, nbits, x_lo=0, x_hi=None, on=None, off=None):
+def _decode(img, cell, start, nbits, x_lo=0, x_hi=None, on=None, off=None, dark_left=False):
     """행마다 start 색 칸 + nbits 칸 표식을 읽어 (번호 순서, 번호별 행 수, 첫 칸 x 최솟값)."""
     import numpy as np
     H, W = img.shape[:2]
@@ -155,6 +155,8 @@ def _decode(img, cell, start, nbits, x_lo=0, x_hi=None, on=None, off=None):
         if xs.size < cell * 0.5:
             continue
         x0 = xs[0]
+        if dark_left and (x0 < 4 or int(img[y, x_lo + x0 - 4].max()) > 90):
+            continue                         # 메뉴 칸은 어두운 메뉴 배경 위(창 단추 등 제외)
         val, ok = 0, True
         for k in range(nbits):
             x = int(x0 + cell * (k + 1) + cell / 2)
@@ -219,7 +221,7 @@ def check(page, img, scale, log=print):
         green = lambda b, g, r: (g > 150) & (r < 90) & (b < 90)        # noqa: E731
         mseq, mcounts, _x, mrows = _decode(
             img, MCELL * scale, green, 6, x_lo=max(0, off), x_hi=off + int(SIDEBAR * scale),
-            on=lambda v: v > 200, off=lambda v: v < 150)
+            on=lambda v: v > 200, off=lambda v: v < 150, dark_left=True)
         n_menu = 14 if page == "wp_short" else 36
         probs += _seq_problems("menu", mseq, mcounts, n_menu)
         log(f"menu items: {len(mseq)} ({mseq[:1]}..{mseq[-1:]})")
@@ -231,7 +233,10 @@ def check(page, img, scale, log=print):
         mg = img[y0:y1, x0m:x1m].astype(int)
         bg = (np.abs(mg - np.array([241, 240, 240])).max(axis=2) < 14).mean(axis=1) > 0.9
         bad = int((~bg).sum())
-        log(f"margin rows not page-bg: {bad} / {mg.shape[0]}")
+        br = np.where(~bg)[0] + y0
+        log(f"margin rows not page-bg: {bad} / {mg.shape[0]}"
+            + (f" (rows {br[:3].tolist()}..{br[-3:].tolist()}, sample {mg[br[0] - y0, 0].tolist()})"
+               if bad else ""))
         if bad > 6 * scale:
             probs.append(f"margin broken ({bad} rows)")
         # 메뉴 아래 왼쪽 띠는 어두운 배경이 끝까지
