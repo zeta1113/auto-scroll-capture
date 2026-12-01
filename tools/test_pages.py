@@ -215,6 +215,9 @@ def check(page, img, scale, log=print):
     blue = lambda b, g, r: (b > 170) & (g < 100) & (r < 100)           # noqa: E731
     seq, counts, xmin, _ = _decode(img, cell, red, 8, on=lambda v: v < 90,
                                    off=lambda v: v > 165)
+    if xmin is not None:     # 본문 시작 위치부터만 다시 읽기(창 도구 막대 등 바깥의 빨간 칸 제외)
+        seq, counts, _x, _r = _decode(img, cell, red, 8, x_lo=max(0, xmin - int(4 * scale)),
+                                      on=lambda v: v < 90, off=lambda v: v > 165)
     probs = _seq_problems("main", seq, counts, N_MAIN)
     log(f"main lines: {len(seq)} ({seq[:1]}..{seq[-1:]})")
     if page.startswith("wp_") and xmin is not None:
