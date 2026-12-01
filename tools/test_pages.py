@@ -191,6 +191,8 @@ def _decode(img, cell, start, nbits, x_lo=0, x_hi=None, on=None, off=None, dark_
 def _seq_problems(name, seq, counts, expect_n):
     exp = list(range(1, expect_n + 1))
     out = []
+    seq = [v for v in seq if 1 <= v <= expect_n]        # 범위 밖(창 단추 등 우연한 표식) 무시
+    counts = {k: c for k, c in counts.items() if 1 <= k <= expect_n}
     if not seq:
         return [f"{name}: no markers"]
     if seq != exp:
