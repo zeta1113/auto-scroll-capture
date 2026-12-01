@@ -1299,7 +1299,8 @@ def probe_methods(sct, region, hwnd, cx, cy, notches, wait, point_out=None):
         if point_out is not None and m not in POINTER_MOVING and len(point_out) < 4:
             # 스크롤 지점 아래의 '안쪽 스크롤 상자'(입력칸·목록 상자)만 움직였으면 되돌리고
             # 지점을 상자 밖으로 옮겨 다시 시험 — 측정 단계부터 상자를 건드리지 않도록
-            box = _inner_scroll_box(a, b)
+            box = _inner_scroll_box(a, b, need_both=True)
+            _dbg(f"probe {m}: change box {box}")
             if box is not None:
                 scl = a.shape[1] / float(region[2])
                 px, py = (cx - region[0]) * scl, (cy - region[1]) * scl
@@ -1436,7 +1437,7 @@ def _fill_right_cols(img, ncols, bg, ref=12):
     img[:, w - ncols:] = out[:, None, :]
 
 
-def _inner_scroll_box(a, b):
+def _inner_scroll_box(a, b, need_both=False):
     """a→b 사이에 화면 '일부 상자'(웹페이지 안의 스크롤 상자·입력칸 등)만 세로로 움직였으면
     그 상자 (y0, y1, x0, x1), 아니면 None. 페이지 전체가 스크롤되면 내용 있는 모든 행이
     바뀌므로, 상자 밖(위·아래 또는 좌·우)에 내용이 있는데 그대로인 부분이 있어야 한다."""
@@ -1462,6 +1463,8 @@ def _inner_scroll_box(a, b):
     # 여백 옆에서 페이지가 스크롤된 것과 구분 안 됨)
     if out_v.sum() < W * 2:
         return None
+    if need_both and (out_v[:y0].sum() < W or out_v[y1:].sum() < W):
+        return None                          # 위·아래 모두에 그대로인 내용이 있어야
     d, sc_ = find_delta(a[y0:y1, x0:x1], b[y0:y1, x0:x1], max_frac=0.9)
     if d > 2 and sc_ >= 0.6:
         return (y0, y1, x0, x1)
@@ -2173,9 +2176,14 @@ def _capture_scrolling_region(region, status_cb, opts):
                     # 다시 찍지 않고, 처음 보이는 줄만 남긴다
                     new_row = np.ones(len(rows), bool)
                     if (~inb).any():
-                        seen = {r.tobytes() for r in (p16 >> 3).astype(np.uint8)}
-                        q = (s16[~inb] >> 3).astype(np.uint8)
-                        new_row[~inb] = [r.tobytes() not in seen for r in q]
+                        q = s16[~inb][:, ::2].reshape(int((~inb).sum()), -1).astype(np.float32)
+                        pp = p16[:, ::2].reshape(p16.shape[0], -1).astype(np.float32)
+                        # 행마다 직전 화면의 가장 비슷한 행과의 평균 차(작으면 이미 본 줄)
+                        best = np.full(q.shape[0], 1e9, np.float32)
+                        for i0 in range(0, pp.shape[0], 128):
+                            dd = np.abs(q[:, None, :] - pp[None, i0:i0 + 128, :]).mean(axis=2)
+                            best = np.minimum(best, dd.min(axis=1))
+                        new_row[~inb] = best > 6
                     keep &= ~same & (moved | (~inb & new_row))
                 di = np.where(keep)[0]
                 if di.size:

@@ -222,6 +222,20 @@ jobs:
               echo "::notice title=page ${pg}${o} win::$(grep -E 'result:|log:|lines:|menu items:|margin rows|sidebar rows|inner box lines|PASS|FAIL|SKIP|Error' "$n.txt" | tr '\n' ' ')"
             done
           done
+      - name: Test pages with v1.5.15 (compare inner/center on Windows)
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set +e; set +o pipefail
+          mkdir -p old15
+          for f in scroll_capture.py version.py updater.py; do git show v1.5.15:source/$f > old15/$f; done
+          cp -r source/assets old15/
+          for pg in inner center; do
+            n="engine_page_${pg}_v1515_win"
+            python tools/engine_test.py "$n.png" --page $pg --src old15 2>&1 | tee "$n.txt"
+            echo "::notice title=v1.5.15 page ${pg} win::$(grep -E 'result:|log:|lines:|inner box lines|PASS|FAIL|SKIP|Error' "$n.txt" | tr '\n' ' ')"
+          done
       - name: Real page capture (new vs v1.4.19)
         continue-on-error: true
         timeout-minutes: 15
