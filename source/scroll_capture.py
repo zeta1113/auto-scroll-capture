@@ -1278,7 +1278,7 @@ def _static_edges(a, b, thr=2.5):
     return t, bt
 
 
-def probe_methods(sct, region, hwnd, cx, cy, notches, wait):
+def probe_methods(sct, region, hwnd, cx, cy, notches, wait, point_out=None):
     """캡처 시작 시 실제로 동작하는 스크롤 방식을 먼저 찾는다.
     - 포인터를 옮기지 않는 방식(send/hid/key)이 동작하면 이번 캡처에서는 휠(wheel:
       포인터를 잠깐 옮김)을 아예 쓰지 않는다 → 맨 위/맨 끝 확인 중에도 포인터가 안 움직임
@@ -1296,6 +1296,27 @@ def probe_methods(sct, region, hwnd, cx, cy, notches, wait):
         b = grab_settled(sct, region)
         if same_view(a, b):
             continue
+        if point_out is not None and m not in POINTER_MOVING and len(point_out) < 4:
+            # 스크롤 지점 아래의 '안쪽 스크롤 상자'(입력칸·목록 상자)만 움직였으면 되돌리고
+            # 지점을 상자 밖으로 옮겨 다시 시험 — 측정 단계부터 상자를 건드리지 않도록
+            box = _inner_scroll_box(a, b)
+            if box is not None:
+                scl = a.shape[1] / float(region[2])
+                px, py = (cx - region[0]) * scl, (cy - region[1]) * scl
+                Hh, Ww = a.shape[:2]
+                if (box[3] - box[2] < Ww * 0.8 and box[2] <= px < box[3]
+                        and box[0] <= py < box[1]):
+                    pt = _point_outside(box, (0, Hh, 0, Ww), (px, py))
+                    apply_scroll(hwnd, cx, cy, m, down=not down, notches=notches)
+                    time.sleep(wait * 1.5)
+                    grab_settled(sct, region)
+                    if pt is not None:
+                        ncx = region[0] + int(pt[0] / scl)
+                        ncy = region[1] + int(pt[1] / scl)
+                        _dbg(f"probe: inner box {box} at ({cx},{cy}) -> point ({ncx},{ncy})")
+                        point_out.append((ncx, ncy))
+                        return probe_methods(sct, region, hwnd, ncx, ncy, notches, wait,
+                                             point_out)
         # 실제 이동량(넓은 범위에서 확실한 일치만). 창 전체 캡처의 브라우저 도구 막대처럼
         # 움직이지 않는 위/아래 줄은 빼고 잰다(섞이면 일치 점수가 낮아져 측정 실패)
         t0, b0 = _static_edges(a, b)
@@ -1871,7 +1892,11 @@ def _capture_scrolling_region(region, status_cb, opts):
         _dbg(f"start region={region} img={w}x{h} sc={sc} hwnd={hwnd} "
              f"methods={METHODS} notches={notches} wait={wait:.2f}")
         if not os.environ.get("SC_NO_PROBE"):          # (진단용 끄기 스위치)
-            pm_, moved_px = probe_methods(sct, region, hwnd, cx, cy, notches, wait)
+            pts_ = []
+            pm_, moved_px = probe_methods(sct, region, hwnd, cx, cy, notches, wait,
+                                          point_out=pts_)
+            if pts_:                      # 안쪽 스크롤 상자를 피해 옮긴 지점으로 계속
+                cx, cy = pts_[-1]
             _dbg(f"probe -> {pm_} moved={moved_px} methods={METHODS}")
             # 한 칸 스크롤이 실제로 몇 px 인지에 맞춰 칸 수 조정 → 매 스텝 이동량을
             # 화면 높이의 약 25%(속도 옵션 비례)로 맞춘다. 브라우저/설정에 따라 한 칸
@@ -2144,9 +2169,14 @@ def _capture_scrolling_region(region, status_cb, opts):
                     # 새로 드러난 아래쪽 행은 확인할 직전 행이 없으므로 '고정 아님'만 확인.
                     # 단 이번 스텝에 왼쪽 열 내용이 페이지와 함께 움직이지 않았다면(메뉴가 막
                     # 고정되는 순간 등) 새로 드러난 행도 고정 메뉴 → 찍지 않음
-                    chg = inb & ~same & keep
-                    reveal = not (chg.sum() >= 8 and moved[chg].mean() < 0.5)
-                    keep &= ~same & (moved | (~inb & reveal))
+                    # 직전 화면의 왼쪽 열 어딘가에 이미 있던 줄(막 고정된 메뉴가 다시 보이는 것)은
+                    # 다시 찍지 않고, 처음 보이는 줄만 남긴다
+                    new_row = np.ones(len(rows), bool)
+                    if (~inb).any():
+                        seen = {r.tobytes() for r in (p16 >> 3).astype(np.uint8)}
+                        q = (s16[~inb] >> 3).astype(np.uint8)
+                        new_row[~inb] = [r.tobytes() not in seen for r in q]
+                    keep &= ~same & (moved | (~inb & new_row))
                 di = np.where(keep)[0]
                 if di.size:
                     rr = offset + st + di

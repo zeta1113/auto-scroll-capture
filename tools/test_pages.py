@@ -226,8 +226,8 @@ def check(page, img, scale, log=print):
         probs += _seq_problems("menu", mseq, mcounts, n_menu)
         log(f"menu items: {len(mseq)} ({mseq[:1]}..{mseq[-1:]})")
         # 메뉴와 본문 사이 회색 여백이 끝까지 깨끗한지(반복 조각·어두운 덮개 없음)
-        y0 = min(min(v) for v in _decode(img, cell, red, 8, on=lambda v: v < 90,
-                                          off=lambda v: v > 165)[3].values())
+        rws = _decode(img, cell, red, 8, on=lambda v: v < 90, off=lambda v: v > 165)[3]
+        y0 = min(min(v) for k, v in rws.items() if 1 <= k <= N_MAIN)   # 창 단추 등 제외
         y1 = img.shape[0] - int(70 * scale)
         x0m, x1m = off + int((SIDEBAR + 4) * scale), off + int((SIDEBAR + MARGIN - 4) * scale)
         mg = img[y0:y1, x0m:x1m].astype(int)
