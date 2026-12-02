@@ -1920,7 +1920,19 @@ def _capture_scrolling_region(region, status_cb, opts):
         # ---------- 1) (옵션) 맨 위로 이동 ----------
         if auto_top:
             status_cb(S.get("status_moving_top", "상단으로 이동 중..."))
+            pre_top = grab(sct, region)
             pref = scroll_to_top(sct, region, hwnd, cx, cy, top_notches, wait, park=park)
+            if (not os.environ.get("SC_NO_PROBE")
+                    and not same_view(pre_top, grab(sct, region))):
+                # 맨 위가 아닌 곳(특히 맨 아래 근처)에서 시작했으면 처음 잰 한 칸 이동량이
+                # 끝에 막혀 작게 나왔을 수 있다 → 맨 위에서 다시 재서 칸 수를 맞춘다
+                # (CI 실측: 맨 아래에서 시작 시 24px/칸으로 잘못 재 큰 걸음으로 건너뜀)
+                _pm2, mv2 = probe_methods(sct, region, hwnd, cx, cy, 2, wait)
+                if mv2:
+                    per = mv2 / 2.0
+                    notches = int(min(12, max(1, round(step_target / per))))
+                    top_notches = int(min(20, max(2, round(step_target * 2.5 / per))))
+                _dbg(f"re-probe at top -> moved={mv2} notches={notches}")
 
         # ---------- 1-b) 고정 상/하/좌/우 영역 감지 ----------
         # 깊은 sticky 감지(옵션)가 없으면 감지하며 내려간 프레임을 본 캡처에 그대로 이어 쓴다
