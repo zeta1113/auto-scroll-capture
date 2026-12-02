@@ -126,8 +126,9 @@ CLI_ENTRY = os.path.join(SRC, "sccap.py")
 
 
 def build_cli():
-    """에이전트·스크립트용 콘솔 명령 sccap.exe (결과 JSON 을 터미널에 출력)."""
-    dist = os.path.join(BUILD, "dist")
+    """에이전트·스크립트용 콘솔 명령 sccap.exe (결과 JSON 을 터미널에 출력).
+    여러 번 연달아 부르므로 빠르게 뜨도록 폴더(onedir) 방식: dist/sccap/sccap.exe + _internal"""
+    dist = os.path.join(BUILD, "dist_cli")
     work = os.path.join(BUILD, "work_cli")
     spec = os.path.join(BUILD, "spec")
     for d in (dist, work, spec):
@@ -135,7 +136,7 @@ def build_cli():
     sep = ";" if os.name == "nt" else ":"
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--onefile", "--console", "--clean", "--noconfirm",
+        "--onedir", "--console", "--clean", "--noconfirm",
         "--name", "sccap",
         "--distpath", dist, "--workpath", work, "--specpath", spec,
         "--add-data", f"{os.path.join(SRC, 'version.py')}{sep}.",
@@ -153,7 +154,7 @@ def build_cli():
     cmd.append(CLI_ENTRY)
     log("PyInstaller 실행(sccap CLI)...")
     subprocess.check_call(cmd)
-    exe = os.path.join(dist, "sccap.exe")
+    exe = os.path.join(dist, "sccap", "sccap.exe")
     if not os.path.isfile(exe):
         raise RuntimeError("sccap.exe 를 찾을 수 없습니다.")
     log(f"CLI 생성: {exe}")
@@ -224,7 +225,7 @@ def make_installer(exe, version, cli_exe=None):
             iscc,
             f"/DMyAppVersion={version}",
             f"/DSrcExe={exe}",
-            f"/DSrcCli={cli_exe or ''}",
+            f"/DSrcCliDir={os.path.dirname(cli_exe) if cli_exe else ''}",
             f"/DOutDir={RELEASE}",
             iss,
         ]

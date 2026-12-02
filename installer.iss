@@ -6,8 +6,8 @@
 #ifndef SrcExe
   #define SrcExe "build\\dist\\ScrollCapture.exe"
 #endif
-#ifndef SrcCli
-  #define SrcCli "build\\dist\\sccap.exe"
+#ifndef SrcCliDir
+  #define SrcCliDir "build\\dist_cli\\sccap"
 #endif
 #ifndef OutDir
   #define OutDir "release"
@@ -48,7 +48,8 @@ Name: "desktopicon"; Description: "바탕화면에 아이콘 만들기"; GroupDe
 
 [Files]
 Source: "{#SrcExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SrcCli}"; DestDir: "{app}"; Flags: ignoreversion
+; 명령줄 도구(sccap.exe + _internal 폴더)
+Source: "{#SrcCliDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Registry]
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))

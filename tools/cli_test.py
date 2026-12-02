@@ -100,11 +100,28 @@ def cli_tests(out, page):
         expect("shot size", abs(im.shape[0] - r["region"][3] * sc_) < 4 * sc_ + 2,
                f"{im.shape[1]}x{im.shape[0]} region {r['region']}")
 
-    # 최대 높이
-    mh = f"{out}_maxh.png"
-    code, r = sccap("scroll", "--window", wid, "--max-height", "1500", "--out", mh)
-    expect("scroll --max-height", code == 0 and r.get("height", 0) <= 1500
-           and "cut at max_height" in " ".join(r.get("warnings", [])), str(r)[:200])
+    # 최대 높이(고정 메뉴 처리 끔/켬)
+    for extra in ([], ["--sticky"]):
+        tag = "maxh" + ("_sticky" if extra else "")
+        mh = f"{out}_{tag}.png"
+        code, r = sccap("scroll", "--window", wid, "--max-height", "1500", "--out", mh,
+                        "--log", f"{out}_{tag}_log.txt", *extra)
+        expect(f"scroll --max-height {' '.join(extra)}".strip(),
+               code == 0 and 1400 <= r.get("height", 0) <= 1500
+               and "cut at max_height" in " ".join(r.get("warnings", [])),
+               str({k: r.get(k) for k in ("height", "warnings", "elapsed", "error")}))
+        if code == 0 and os.path.isfile(mh):
+            img = load(mh)
+            scale = img.shape[1] / float(r["region"][2])
+            logs = []
+            test_pages.check(page, img, scale, log=logs.append)
+            # 잘린 결과: 줄 1번부터 빠짐 없이 이어져야 한다(뒤쪽만 없음)
+            import re
+            m = next((re.search(r"main lines: (\d+) \(\[(\d+)\]\.\.\[(\d+)\]\)", x)
+                      for x in logs if x.startswith("main lines")), None)
+            ok = bool(m) and m.group(2) == "1" and m.group(1) == m.group(3)
+            expect(f"{tag} image lines continuous from 1", ok,
+                   m.group(0) if m else "no lines")
 
     # 오류 코드
     code, r = sccap("scroll", "--window", "no-such-window-xyz")
@@ -118,6 +135,17 @@ def cli_tests(out, page):
            and "{{SCCAP}}" not in r.get("text", ""))
 
 
+def _restore(path, text):
+    try:
+        if text is None:
+            os.remove(path)
+        else:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+    except OSError:
+        pass
+
+
 def ai_test(out, page):
     """앱을 띄우고 채팅(가짜 AI)으로 '시험 페이지 창 스크롤 캡처, 고정 메뉴 처리' 요청."""
     tmp = tempfile.mkdtemp(prefix="sc_ai_ci_")
@@ -129,6 +157,13 @@ def ai_test(out, page):
     sys.path.insert(0, SRC)
     import scroll_capture as sc
     cfgp = sc.config_path()
+    try:                                  # 끝나면 원래 설정으로(다음 시험에 영향 없게)
+        with open(cfgp, encoding="utf-8") as f:
+            saved_cfg = f.read()
+    except OSError:
+        saved_cfg = None
+    import atexit
+    atexit.register(lambda: _restore(cfgp, saved_cfg))
     cfg = sc.load_cfg()
     cfg.update({"lang": "ko", "save_dir": tmp, "auto_copy": False,
                 "ai": {"enabled": True, "profiles": [], "active": None}})
@@ -169,7 +204,7 @@ def ai_test(out, page):
         img = load(path)
         # 창 전체 영역 기준 배율(Retina=2)
         x, y, w, h = engine_test._find_chrome_window()
-        scale = img.shape[1] / float(w)
+        scale = max(1, round(img.shape[1] / float(w)))      # Windows 1, Retina 2
         probs = test_pages.check(page, img, scale, log=lambda m: print(m, flush=True))
         expect("ai capture image lines/menu", not probs, " / ".join(probs))
         try:

@@ -172,9 +172,13 @@ def run(argv):
                         os.path.expanduser("~"), ".claude", "skills"), SKILL_NAME)}
         return {"ok": True, "command": "skill show", "text": skill_text()}
 
-    import capture_api as api            # (무거운 모듈은 필요할 때만)
     if args.cmd == "version":
-        return {"ok": True, "command": "version", "version": api.sc.APP_VERSION}
+        try:
+            from version import __version__ as ver
+        except Exception:
+            ver = "dev"
+        return {"ok": True, "command": "version", "version": ver}
+    import capture_api as api            # (무거운 모듈은 필요할 때만)
     if args.cmd == "doctor":
         return api.doctor()
     if args.cmd == "windows":

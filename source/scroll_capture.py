@@ -6682,6 +6682,10 @@ def _selftest(app, out_path):
     # ---- AI 어시스턴트 ----
     def _ai_panel():
         import ai_ui
+        if app.chat is not None:          # 설정에서 이미 켜져 있으면 끄고 시작
+            app.opt_ai.set(False)
+            app._toggle_ai()
+            app.root.update()
         app.root.update_idletasks()
         w0 = app.root.winfo_width()
         app.opt_ai.set(True)

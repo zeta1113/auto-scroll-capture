@@ -37,6 +37,54 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
 - 🖼 **파일 목록(썸네일)** — 캡처 결과를 프로그램 안에서 바로 확인 / 열기 / **클립보드 복사**
 - 🔄 **자동 업데이트 확인** — GitHub 릴리즈를 주기적으로 확인해 새 버전 알림(설정 시)
 - 💾 **설정 자동 저장** — 옵션·언어·저장 폴더를 기억(`%APPDATA%\ScrollCapture\settings.json`)
+- 🤖 **AI Assistant** — 말로 캡처 요청("크롬 창 전체를 스크롤 캡처해줘"), `/` 명령 목록 · 여러 AI 연결 등록/선택
+- ⌨️ **명령줄 도구 `sccap`** — 에이전트·스크립트에서 캡처(JSON 결과), Claude Code 등에서 쓰는 **에이전트 스킬** 제공
+
+---
+
+## AI Assistant
+
+옵션의 **AI Assistant 사용**을 켜면 창 오른쪽에 채팅 창이 열립니다(옆 **설정** 버튼 = AI 연결 설정).
+
+- **말로 요청** — 예) `크롬 워드프레스 페이지를 고정 메뉴 처리해서 스크롤 캡처해줘`, `모니터 2 한 장 찍어줘`, `방금 캡처한 거 위 100px 잘라줘`
+  - 캡처와 관계없는 질문(날씨·번역 등)은 처리하지 않고 안내만 합니다.
+  - AI가 실행한 동작은 **"도구 사용 N개 · 완료"** 한 줄로 묶여 접혀 있고, 누르면 같은 일을 하는 `sccap` 명령·결과·시간이 펼쳐집니다.
+- **`/` 명령** — `/` 를 입력하면 기능 목록과 설명(툴팁)이 나옵니다. AI 연결 없이도 동작합니다.
+  `/scroll`, `/shot`, `/windows`, `/monitors`, `/crop`, `/open`, `/copy`, `/folder`, `/settings`, `/clear`, `/help`
+- **AI 연결(여러 개 등록 → 하나 선택)** — 설정 창에서 **[+ API 추가] / [+ 구독 추가]**, 채팅 창 위 선택 상자로 바로 전환
+  - API 키: Claude(Anthropic), ChatGPT(OpenAI), Gemini(Google)
+  - 구독(이 PC에 설치·로그인된 AI 앱): Claude Code, Codex CLI, Gemini CLI, GitHub Copilot CLI, Cursor CLI
+  - API 키는 **평문으로 저장하지 않습니다** — Windows: 사용자 계정 암호화(DPAPI), macOS: 키체인 키로 암호화 (`ai_secrets.bin`)
+  - 요청할 때 열린 창의 제목 목록이 선택한 AI로 함께 전송됩니다(창을 고르기 위해).
+
+## 명령줄(CLI) `sccap` · 에이전트 스킬
+
+설치하면 `sccap` 명령을 어디서나 쓸 수 있습니다(Windows: 설치 폴더가 PATH 에 추가됨).
+macOS 는 `/Applications/ScrollCapture.app/Contents/MacOS/ScrollCapture cli` 가 같은 명령입니다.
+
+```powershell
+sccap windows --filter chrome               # 창 목록(id·제목·프로그램)
+sccap scroll --window 328058 --sticky       # 창 전체 스크롤 캡처(고정 메뉴 처리)
+sccap shot --monitor 1 --out D:\shot.png    # 모니터 한 장
+sccap crop D:\shot.png --top 120            # 자르기(새 파일로 저장)
+sccap log --tail 20                         # 최근 사용 기록
+```
+
+- 결과는 항상 **JSON 한 줄**: `{"ok": true, "files": [...], "width": ..., "height": ...}` / 실패 시 `{"ok": false, "error": {"code", "message", "hint"}}`
+- 종료 코드: 0 성공 · 2 잘못된 인자 · 3 대상 없음 · 4 권한 없음 · 5 취소(Esc) · 6 다른 캡처 중 · 7 스크롤 안 됨
+- 스크롤 옵션: `--sticky` `--from-current` `--point x,y` `--max-height px` `--speed 0.5~3` `--timeout 초` `--split px` `--clipboard` `--log 파일`
+- **사용 기록**: CLI 명령·AI 요청·채팅 도구 실행이 `usage_log.jsonl`(설정 폴더)에 남습니다. 50MB 를 넘으면 오래된 기록부터 지웁니다. API 키는 기록하지 않습니다.
+
+### 에이전트 스킬 설치 (Claude Code 등)
+
+스킬 파일: [`skills/scroll-capture/SKILL.md`](skills/scroll-capture/SKILL.md) — 에이전트가 창을 찾고(`windows`) → 캡처하고 → 결과 이미지를 직접 확인하는 순서와 옵션·오류 대처를 담고 있습니다.
+
+```powershell
+sccap skill install        # ~/.claude/skills/scroll-capture/SKILL.md 에 설치(이 PC의 sccap 경로가 채워짐)
+```
+
+- 다른 폴더에 설치: `sccap skill install --dir <skills 폴더>` · 내용만 보기: `sccap skill show`
+- 설치 후 에이전트에게 "크롬 창 전체를 캡처해 줘"처럼 요청하면 스킬이 사용됩니다.
 
 ---
 
