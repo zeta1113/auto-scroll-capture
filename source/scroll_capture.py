@@ -6901,6 +6901,14 @@ def _selftest(app, out_path):
         return sccap.cli_command()
 
     check("cli_parse_skill", _cli_parse)
+
+    def _ai_sdk():
+        # 배포본에 API 연결용 SDK 가 들어 있는지(실제 호출은 하지 않음)
+        import anthropic
+        c = anthropic.Anthropic(api_key="sk-ant-selftest")
+        return f"anthropic {anthropic.__version__} {type(c.messages).__name__}"
+
+    check("ai_sdk_bundled", _ai_sdk)
     check("hotkeys", lambda: {m: v[2] for m, v in app.hotkeys.items() if v})
 
     def _panel():
