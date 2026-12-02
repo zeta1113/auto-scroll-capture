@@ -406,6 +406,11 @@ def _call_anthropic(key, model, system, messages, schema):
         raise AIError(f"Claude API error {e.status_code}: {e.message}")
     except anthropic.APIConnectionError:
         raise AIError("Claude API: network error")
+    try:
+        _LAST_USAGE.update(input_tokens=resp.usage.input_tokens,
+                           output_tokens=resp.usage.output_tokens)
+    except Exception:
+        pass
     if resp.stop_reason == "refusal":
         return json.dumps({"reply": "", "refused": True, "actions": []})
     return next((b.text for b in resp.content if b.type == "text"), "")
@@ -420,6 +425,9 @@ def _call_openai(key, model, system, messages, schema):
     r = _post_json("https://api.openai.com/v1/chat/completions", body,
                    {"Authorization": f"Bearer {key}"})
     try:
+        u = r.get("usage") or {}
+        _LAST_USAGE.update(input_tokens=u.get("prompt_tokens"),
+                           output_tokens=u.get("completion_tokens"))
         return r["choices"][0]["message"]["content"] or ""
     except (KeyError, IndexError):
         raise AIError("OpenAI: unexpected response")
@@ -435,6 +443,9 @@ def _call_gemini(key, model, system, messages, schema):
            f"{model}:generateContent")
     r = _post_json(url, body, {"x-goog-api-key": key})
     try:
+        u = r.get("usageMetadata") or {}
+        _LAST_USAGE.update(input_tokens=u.get("promptTokenCount"),
+                           output_tokens=u.get("candidatesTokenCount"))
         return "".join(p.get("text", "") for p in
                        r["candidates"][0]["content"]["parts"])
     except (KeyError, IndexError):
@@ -587,8 +598,33 @@ def validate_plan(p):
     return out
 
 
+_LAST_USAGE = {}
+
+
 def plan_with(prof, history, user_text, windows, monitors, last_file, api_key=None):
-    """prof: AI 연결 프로필. history: [{'role': 'user'|'assistant', 'content': str}]"""
+    """prof: AI 연결 프로필. history: [{'role': 'user'|'assistant', 'content': str}]
+    요청마다 사용 기록(usage_log)에 제공자·모델·소요 시간·결과를 남긴다(키·창 목록 제외)."""
+    import usage_log
+    t0 = time.time()
+    _LAST_USAGE.clear()
+    info = {"mode": (prof or {}).get("mode"), "provider": (prof or {}).get("provider"),
+            "model": (prof or {}).get("model"), "profile": (prof or {}).get("id"),
+            "request": (user_text or "")[:300]}
+    try:
+        p = _plan_with(prof, history, user_text, windows, monitors, last_file, api_key)
+    except AIError as e:
+        usage_log.log("ai", "request", ok=False, error=e.kind, message=str(e)[:300],
+                      elapsed=round(time.time() - t0, 2), **info)
+        raise
+    usage_log.log("ai", "request", ok=True, refused=p.get("refused"),
+                  actions=[a.get("cmd") for a in p.get("actions", [])],
+                  reply=(p.get("reply") or "")[:300],
+                  tokens=dict(_LAST_USAGE) or None,
+                  elapsed=round(time.time() - t0, 2), **info)
+    return p
+
+
+def _plan_with(prof, history, user_text, windows, monitors, last_file, api_key=None):
     if not prof:
         raise AIError("no AI selected", "not_configured")
     system = build_system(windows, monitors, last_file)

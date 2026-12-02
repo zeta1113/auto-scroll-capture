@@ -566,6 +566,11 @@ def doctor():
          "platform": sys.platform, "executable": sys.executable,
          "save_dir": default_out_dir(),
          "monitors": len(sc.get_monitors())}
+    try:
+        import usage_log
+        d["usage_log"] = usage_log.log_path()
+    except Exception:
+        pass
     if IS_MAC:
         screen, ax = pm.permissions_status()
         d["screen_recording"] = bool(screen)

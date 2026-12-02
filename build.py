@@ -143,7 +143,7 @@ def build_cli():
         "--paths", SRC,
         "--hidden-import", "win32gui", "--hidden-import", "win32api",
         "--hidden-import", "win32con", "--hidden-import", "win32process",
-        "--hidden-import", "win32clipboard",
+        "--hidden-import", "win32clipboard", "--hidden-import", "usage_log",
         # 캡처에 필요 없는 AI 화면/SDK 는 빼서 크기를 줄인다
         "--exclude-module", "ai_ui", "--exclude-module", "ai_assist",
         "--exclude-module", "anthropic", "--exclude-module", "updater",
@@ -191,6 +191,7 @@ def build_exe():
         "--hidden-import", "certifi", "--collect-data", "certifi",
         "--hidden-import", "ai_ui", "--hidden-import", "ai_assist",
         "--hidden-import", "capture_api", "--hidden-import", "sccap",
+        "--hidden-import", "usage_log",
         "--hidden-import", "anthropic",
     ]
     if os.path.isfile(ICON):

@@ -6,6 +6,7 @@ AI 어시스턴트 화면: 오른쪽 채팅 패널, '/' 기능 목록(툴팁), A
 """
 
 import os
+import time
 import shlex
 import threading
 import webbrowser
@@ -120,6 +121,17 @@ S = {
         "c_help_u": "/help",
         "help_text": "말로 요청하거나 '/' 명령을 쓰세요.\n• 크롬 창 전체를 스크롤 캡처해줘\n• 카톡 대화 지금 위치부터 캡처, 고정 메뉴 처리\n• 모니터 2 한 장 찍어줘\n• 방금 캡처한 거 위 100px 잘라줘\n캡처 중 Esc 를 누르면 취소됩니다.",
         "unknown_cmd": "알 수 없는 명령입니다. '/' 를 입력해 목록을 보세요.",
+        "tools_head": "도구 사용 {n}개",
+        "tools_running": "실행 중",
+        "tools_done": "완료",
+        "tools_fail": "실패 {n}",
+        "st_wait": "대기",
+        "st_run": "실행 중…",
+        "st_ok": "완료",
+        "st_cancel": "취소",
+        "pick_desc": "마우스로 {what} 선택 후 {kind}",
+        "what_region": "영역", "what_window": "창", "what_display": "모니터",
+        "kind_scroll": "스크롤 캡처", "kind_shot": "한 장 캡처",
     },
     "en": {
         "opt_ai": "Use AI Assistant",
@@ -183,6 +195,12 @@ S = {
         "c_help": "Help", "c_help_h": "How to use and command list.", "c_help_u": "/help",
         "help_text": "Ask in words or use '/' commands.\n• scroll-capture the whole Chrome window\n• capture the chat from the current position, handle fixed menus\n• take a shot of monitor 2\n• crop 100px off the top of the last capture\nPress Esc during a capture to cancel.",
         "unknown_cmd": "Unknown command. Type '/' to see the list.",
+        "tools_head": "Used {n} tool(s)", "tools_running": "running", "tools_done": "done",
+        "tools_fail": "{n} failed", "st_wait": "waiting", "st_run": "running…",
+        "st_ok": "done", "st_cancel": "cancelled",
+        "pick_desc": "pick {what} with the mouse, then {kind}",
+        "what_region": "a region", "what_window": "a window", "what_display": "a monitor",
+        "kind_scroll": "scrolling capture", "kind_shot": "single shot",
     },
 }
 # 일본어·중국어: 화면 문구만 번역, 설명은 영어 재사용
@@ -524,6 +542,13 @@ class ChatPanel(tk.Frame):
         tx.tag_configure("err", lmargin1=6, lmargin2=6, foreground="#D32F2F")
         tx.tag_configure("mono", lmargin1=14, lmargin2=14, font=self.app.f_cap)
         tx.tag_configure("link", foreground=MC["primary_hover"], underline=True)
+        tx.tag_configure("toolh", lmargin1=6, lmargin2=6, foreground=MC["muted"],
+                         font=self.app.f_cap, spacing1=6)
+        tx.tag_configure("toold", lmargin1=22, lmargin2=34, foreground=MC["text"],
+                         font=self.app.f_cap, background=MC["surface"])
+        tx.tag_configure("tcmd", font=("Consolas" if not sc.IS_MAC else "Menlo", 9))
+        tx.tag_configure("tok", foreground="#2E7D32")
+        tx.tag_configure("tbad", foreground="#D32F2F")
         tx.tag_bind("link", "<Enter>", lambda e: tx.configure(cursor="hand2"))
         tx.tag_bind("link", "<Leave>", lambda e: tx.configure(cursor="arrow"))
         tx.configure(state="disabled")
@@ -620,6 +645,124 @@ class ChatPanel(tk.Frame):
         self.text.configure(state="disabled")
         self.history = []
         self._imgs = []
+        self.groups = {}
+
+    # ---------- 도구 사용 묶음(접기/펼치기) ----------
+    def _tool_line(self, a):
+        """동작 → 같은 일을 하는 sccap 명령(또는 설명)."""
+        cmd = a.get("cmd")
+        if cmd in ("scroll", "shot"):
+            parts = ["sccap", cmd]
+            if a.get("window") not in (None, ""):
+                w = str(a["window"])
+                parts += ["--window", w if " " not in w else f'"{w}"']
+            elif a.get("monitor") not in (None, ""):
+                parts += ["--monitor", str(a["monitor"])]
+            elif a.get("region"):
+                parts += ["--region", ",".join(str(v) for v in a["region"])]
+            elif a.get("all"):
+                parts.append("--all")
+            if a.get("sticky"):
+                parts.append("--sticky")
+            if a.get("from_current"):
+                parts.append("--from-current")
+            if a.get("speed"):
+                parts += ["--speed", str(a["speed"])]
+            if a.get("max_height"):
+                parts += ["--max-height", str(a["max_height"])]
+            return " ".join(parts)
+        if cmd == "pick":
+            kind = "kind_scroll" if a.get("scroll", True) else "kind_shot"
+            return self.t("pick_desc", what=self.t("what_" + (a.get("pick") or "window")),
+                          kind=self.t(kind))
+        if cmd == "list_windows":
+            return "sccap windows" + (f" --filter {a['filter']}" if a.get("filter") else "")
+        if cmd == "list_monitors":
+            return "sccap monitors"
+        if cmd == "crop":
+            f = a.get("file") or "last"
+            parts = ["sccap crop", os.path.basename(f) if f != "last" else "<last>"]
+            if a.get("box"):
+                parts += ["--box", ",".join(str(v) for v in a["box"])]
+            for k in ("top", "bottom", "left", "right"):
+                if a.get("trim_" + k):
+                    parts += [f"--{k}", str(a["trim_" + k])]
+            return " ".join(parts)
+        if cmd in ("open", "copy"):
+            f = a.get("file") or "last"
+            return f"{cmd} {os.path.basename(f) if f != 'last' else '<last>'}"
+        if cmd == "open_folder":
+            return "open folder"
+        return str(cmd)
+
+    def _new_group(self, acts):
+        """도구 묶음: 머리줄(▸ 도구 사용 N개 · 상태) + 접힌 상세 줄들."""
+        self._gid = getattr(self, "_gid", 0) + 1
+        g = self._gid
+        tx = self.text
+        tx.configure(state="normal")
+        if tx.index("end-1c") != "1.0":
+            tx.insert("end", "\n")
+        hd = f"gh{g}"
+        tx.insert("end", "▸ ", ("toolh", hd, f"ga{g}"))
+        tx.insert("end", self.t("tools_head", n=len(acts)), ("toolh", hd))
+        tx.insert("end", "  ·  ", ("toolh", hd))
+        tx.insert("end", self.t("tools_running"), ("toolh", hd, f"gs{g}"))
+        tx.tag_configure(f"gd{g}", elide=True)          # 처음엔 접힘
+        for i, a in enumerate(acts):
+            tx.insert("end", "\n", ("toold", f"gd{g}"))
+            tx.insert("end", "• ", ("toold", f"gd{g}"))
+            tx.insert("end", self._tool_line(a), ("toold", f"gd{g}", "tcmd"))
+            tx.insert("end", "   ", ("toold", f"gd{g}"))
+            tx.insert("end", self.t("st_wait"), ("toold", f"gd{g}", f"st{g}_{i}"))
+        tx.tag_bind(hd, "<Button-1>", lambda e, gg=g: self._toggle_group(gg))
+        tx.tag_bind(hd, "<Enter>", lambda e: tx.configure(cursor="hand2"))
+        tx.tag_bind(hd, "<Leave>", lambda e: tx.configure(cursor="arrow"))
+        tx.configure(state="disabled")
+        tx.see("end")
+        self.groups = getattr(self, "groups", {})
+        self.groups[g] = {"n": len(acts), "done": 0, "fail": 0, "open": False}
+        return g
+
+    def _set_span(self, tag, text, extra=()):
+        tx = self.text
+        r = tx.tag_ranges(tag)
+        if not r:
+            return
+        tags = [t for t in tx.tag_names(r[0]) if t not in ("tok", "tbad")] + list(extra)
+        tx.configure(state="normal")
+        tx.delete(r[0], r[1])
+        tx.insert(r[0], text, tuple(tags))
+        tx.configure(state="disabled")
+
+    def _toggle_group(self, g):
+        st = self.groups.get(g)
+        if not st:
+            return
+        st["open"] = not st["open"]
+        self.text.tag_configure(f"gd{g}", elide=not st["open"])
+        self._set_span(f"ga{g}", "▾ " if st["open"] else "▸ ")
+
+    def _tool_status(self, g, i, state, detail=""):
+        """state: run / ok / fail / cancel"""
+        if g is None:
+            return
+        txt = {"run": self.t("st_run"), "ok": "✓ " + self.t("st_ok"),
+               "fail": "✗", "cancel": "– " + self.t("st_cancel")}[state]
+        if detail:
+            txt += " · " + detail
+        extra = ("tok",) if state == "ok" else ("tbad",) if state in ("fail", "cancel") else ()
+        self._set_span(f"st{g}_{i}", txt, extra)
+        st = self.groups.get(g)
+        if st is None or state == "run":
+            return
+        st["done"] += 1
+        if state != "ok":
+            st["fail"] += 1
+        if st["done"] >= st["n"] or state in ("fail", "cancel"):
+            summary = (self.t("tools_fail", n=st["fail"]) if st["fail"]
+                       else self.t("tools_done"))
+            self._set_span(f"gs{g}", summary, ("tbad",) if st["fail"] else ("tok",))
 
     def set_busy(self, busy, msg=""):
         self.busy = busy
@@ -769,7 +912,15 @@ class ChatPanel(tk.Frame):
 
     # ---------- 동작 실행(순서대로) ----------
     def run_actions(self, acts):
-        self.queue.extend(acts)
+        tools = [a for a in acts if not str(a.get("cmd", "")).startswith("_")]
+        g = self._new_group(tools) if tools else None
+        i = 0
+        for a in acts:
+            if str(a.get("cmd", "")).startswith("_"):
+                self.queue.append((a, None, None))
+            else:
+                self.queue.append((a, g, i))
+                i += 1
         if not self.busy:
             self._next()
 
@@ -777,12 +928,36 @@ class ChatPanel(tk.Frame):
         if not self.queue:
             self.set_busy(False)
             return
-        a = self.queue.pop(0)
+        a, g, i = self.queue.pop(0)
+        self._cur = (a, g, i, time.time())
+        self._tool_status(g, i, "run")
         try:
             self._run(a)
         except Exception as e:
-            self.add("err", self.t("error", msg=str(e)))
+            msg = getattr(e, "message", None) or str(e)
+            self._tool_done(False, msg)
+            self.add("err", self.t("error", msg=msg))
             self.after(0, self._next)
+
+    def _tool_done(self, ok, detail="", cancelled=False, files=None):
+        cur = getattr(self, "_cur", None)
+        if not cur:
+            return
+        a, g, i, t0 = cur
+        self._cur = None
+        el = f"{time.time() - t0:.1f}s"
+        state = "cancel" if cancelled else ("ok" if ok else "fail")
+        self._tool_status(g, i, state, f"{detail} · {el}" if detail else el)
+        if g is not None:
+            try:
+                import usage_log
+                usage_log.log("chat", "tool", cmd=a.get("cmd"),
+                              args={k: v for k, v in a.items() if k != "cmd"},
+                              ok=bool(ok), cancelled=cancelled,
+                              message=None if ok else detail, files=files,
+                              elapsed=round(time.time() - t0, 2))
+            except Exception:
+                pass
 
     def _last_or(self, f):
         if f and f != "last":
@@ -806,12 +981,14 @@ class ChatPanel(tk.Frame):
             self.set_busy(True, self.t("running"))
             self.app.ai_capture(kind, target, ov, self._capture_done)
             return
+        ok, detail, files = True, "", None
         if cmd == "list_windows":
             wins = api.list_windows()["windows"]
             flt = (a.get("filter") or "").lower()
             if flt:
                 wins = [w for w in wins if flt in w["title"].lower()
                         or flt in w["app"].lower()]
+            detail = f"{len(wins)}"
             self.add("bot", self.t("windows_title", n=len(wins)))
             for w in wins[:30]:
                 self.add("mono", "", links=[(f"#{w['id']}  {w['app']} — {w['title'][:48]}",
@@ -819,6 +996,7 @@ class ChatPanel(tk.Frame):
                                                  [{"cmd": "scroll", "window": str(i)}]))])
         elif cmd == "list_monitors":
             mons = api.list_monitors()["monitors"]
+            detail = f"{len(mons)}"
             self.add("bot", self.t("monitors_title"))
             for m in mons:
                 self.add("mono", f"{m['index']}: {m['w']}×{m['h']}  ({m['x']},{m['y']})"
@@ -826,23 +1004,27 @@ class ChatPanel(tk.Frame):
         elif cmd == "crop":
             f = self._last_or(a.get("file"))
             if not f:
+                ok, detail = False, self.t("no_last")
                 self.add("err", self.t("no_last"))
             else:
                 trim = {k: a.get("trim_" + k) or 0 for k in ("top", "bottom", "left", "right")}
                 r = api.crop(f, box=a.get("box"), trim=None if a.get("box") else trim)
                 self.app.ai_files_added(r["files"])
+                files, detail = r["files"], f"{r['width']}×{r['height']}"
                 self._show_result(r)
         elif cmd == "open":
             f = self._last_or(a.get("file"))
             if f:
                 self.app.open_viewer(f)
             else:
+                ok, detail = False, self.t("no_last")
                 self.add("err", self.t("no_last"))
         elif cmd == "copy":
             f = self._last_or(a.get("file"))
             if f and sc.copy_image_to_clipboard(f):
                 self.add("sys", self.t("copied"))
             else:
+                ok, detail = False, self.t("no_last")
                 self.add("err", self.t("no_last"))
         elif cmd == "open_folder":
             self.app.open_dir()
@@ -852,19 +1034,30 @@ class ChatPanel(tk.Frame):
             self.clear()
         elif cmd == "_help":
             self.add("bot", self.t("help_text"))
+        self._tool_done(ok, detail, files=files)
         self.after(0, self._next)
 
     def _capture_done(self, res):
         """앱의 캡처 완료 콜백: {'ok', 'files', 'width', 'height', 'img', 'error', 'cancelled'}"""
         if res.get("cancelled"):
+            self._tool_done(False, cancelled=True)
             self.add("sys", self.t("cancelled"))
-            self.queue.clear()
+            self._drop_queue()
         elif not res.get("ok"):
+            self._tool_done(False, str(res.get("error", ""))[:120])
             self.add("err", self.t("error", msg=res.get("error", "")))
-            self.queue.clear()
+            self._drop_queue()
         else:
+            self._tool_done(True, f"{res.get('width')}×{res.get('height')}",
+                            files=res.get("files"))
             self._show_result(res)
         self.after(0, self._next)
+
+    def _drop_queue(self):
+        """앞 동작이 실패/취소되면 남은 동작은 취소로 표시."""
+        for a, g, i in self.queue:
+            self._tool_status(g, i, "cancel")
+        self.queue.clear()
 
     def _show_result(self, r):
         files = r.get("files") or []

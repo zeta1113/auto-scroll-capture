@@ -20,6 +20,7 @@ sccap — ScrollCapture 명령줄 도구(에이전트·스크립트용).
 import os
 import sys
 import json
+import time
 import argparse
 
 
@@ -91,6 +92,9 @@ def build_parser(prog="sccap"):
     p = sub.add_parser("info", help="image size")
     p.add_argument("file")
 
+    p = sub.add_parser("log", help="recent usage log entries")
+    p.add_argument("--tail", type=int, default=20)
+
     p = sub.add_parser("skill", help="agent skill (SKILL.md) for Claude Code etc.")
     p.add_argument("action", choices=["install", "path", "show"])
     p.add_argument("--dir", help="skills folder (default ~/.claude/skills)")
@@ -155,6 +159,10 @@ def run(argv):
     if not args.cmd:
         raise _ArgError("missing command", ap.format_usage())
 
+    if args.cmd == "log":
+        import usage_log
+        return {"ok": True, "command": "log", "path": usage_log.log_path(),
+                "entries": usage_log.tail(max(1, min(500, args.tail)))}
     if args.cmd == "skill":
         if args.action == "install":
             return skill_install(args.dir)
@@ -208,6 +216,7 @@ def main(argv=None):
     pretty = "--pretty" in argv
     argv = [a for a in argv if a != "--pretty"]
     code = 0
+    t0 = time.time()
     try:
         res = run(argv)
     except SystemExit as e:             # --help
@@ -231,6 +240,18 @@ def main(argv=None):
             res = {"ok": False, "error": {"code": "internal",
                                           "message": f"{type(e).__name__}: {e}"}}
             code = 1
+    if not argv or argv[0] not in ("log", "-h", "--help"):    # 사용 기록
+        try:
+            import usage_log
+            err = res.get("error") or {}
+            usage_log.log("cli", argv[0] if argv else "", args=argv[1:],
+                          ok=bool(res.get("ok")), exit=code, error=err.get("code"),
+                          message=err.get("message"), files=res.get("files"),
+                          size=[res.get("width"), res.get("height")]
+                          if res.get("width") else None,
+                          elapsed=round(time.time() - t0, 2))
+        except Exception:
+            pass
     # 콘솔 코드 페이지와 무관하게 깨지지 않도록 ASCII JSON(\\uXXXX)
     out = json.dumps(res, ensure_ascii=True, indent=2 if pretty else None)
     try:

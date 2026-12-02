@@ -6804,6 +6804,63 @@ def _selftest(app, out_path):
 
     check("ai_profiles", _ai_profiles)
 
+    def _ai_tool_groups():
+        import tempfile
+        # 채팅의 도구 사용 묶음: 처음엔 접힘, 누르면 펼침, 상태(완료/실패) 갱신
+        ch = app.chat if app.chat is not None else None
+        if ch is None:
+            raise RuntimeError("chat panel missing")
+        ch.clear()
+        ch.run_actions([{"cmd": "list_monitors"},
+                        {"cmd": "crop", "file": os.path.join(
+                            tempfile.gettempdir(), "no_such_sc.png"), "trim_top": 5}])
+        t0 = time.time()
+        while (ch.busy or ch.queue) and time.time() - t0 < 5:
+            app.root.update()
+            time.sleep(0.02)
+        app.root.update()
+        g = max(ch.groups)
+        if not ch.text.tag_cget(f"gd{g}", "elide"):
+            raise RuntimeError("group not collapsed")
+        head = ch.text.get(*ch.text.tag_ranges(f"gs{g}"))
+        ch._toggle_group(g)
+        opened = str(ch.text.tag_cget(f"gd{g}", "elide")) in ("0", "False", "")
+        detail = ch.text.get(*ch.text.tag_ranges(f"gd{g}"))
+        if "sccap monitors" not in detail or "sccap crop" not in detail or not opened:
+            raise RuntimeError(f"detail {detail!r} opened={opened}")
+        return f"{head} / {len(detail.strip().splitlines())} lines"
+
+    def _usage_log_trim():
+        import shutil
+        import tempfile
+        import usage_log
+        tmpd = tempfile.mkdtemp(prefix="sc_ulog_")
+        os.environ["SC_USAGE_LOG"] = os.path.join(tmpd, "u.jsonl")
+        os.environ["SC_USAGE_LOG_MAX"] = "20000"
+        try:
+            for i in range(400):
+                usage_log.log("cli", "scroll", args=["--window", str(i)], ok=True,
+                              api_key="should-not-appear")
+            size = os.path.getsize(usage_log.log_path())
+            with open(usage_log.log_path(), encoding="utf-8") as f:
+                txt = f.read()
+            last = usage_log.tail(1)[0]
+            if size > 20000 or '"0"]' in txt or last["args"][1] != "399":
+                raise RuntimeError(f"size {size} last {last}")
+            if "should-not-appear" in txt:
+                raise RuntimeError("secret logged")
+            return f"{size} bytes, oldest dropped"
+        finally:
+            os.environ.pop("SC_USAGE_LOG", None)
+            os.environ.pop("SC_USAGE_LOG_MAX", None)
+            shutil.rmtree(tmpd, ignore_errors=True)
+
+    if app.chat is None:
+        app.opt_ai.set(True)
+        app._toggle_ai()
+    check("ai_tool_groups", _ai_tool_groups)
+    check("usage_log_trim", _usage_log_trim)
+
     def _ai_off():
         w1 = app.root.winfo_width()
         app.opt_ai.set(False)

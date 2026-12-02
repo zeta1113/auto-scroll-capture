@@ -35,6 +35,7 @@ the keyboard while a scroll capture runs. Esc cancels it.
 | `crop FILE --box x,y,w,h` / `--top N --bottom N --left N --right N` | crop; saves a new file (`*_crop.png`) |
 | `info FILE` | image width/height |
 | `doctor` | version, permissions (macOS), default save folder |
+| `log [--tail N]` | recent usage log entries (every command is logged; file is capped at 50 MB) |
 
 `<target>` is exactly one of: `--window <id|title text|app>`, `--monitor N`,
 `--region x,y,w,h` (screen coordinates), `--all` (all monitors).
