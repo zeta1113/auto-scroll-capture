@@ -121,6 +121,45 @@ def bump_version(level="patch"):
 
 
 # ---------- 2) PyInstaller 빌드 ----------
+SKILLS = os.path.join(ROOT, "skills")
+CLI_ENTRY = os.path.join(SRC, "sccap.py")
+
+
+def build_cli():
+    """에이전트·스크립트용 콘솔 명령 sccap.exe (결과 JSON 을 터미널에 출력)."""
+    dist = os.path.join(BUILD, "dist")
+    work = os.path.join(BUILD, "work_cli")
+    spec = os.path.join(BUILD, "spec")
+    for d in (dist, work, spec):
+        os.makedirs(d, exist_ok=True)
+    sep = ";" if os.name == "nt" else ":"
+    cmd = [
+        sys.executable, "-m", "PyInstaller",
+        "--onefile", "--console", "--clean", "--noconfirm",
+        "--name", "sccap",
+        "--distpath", dist, "--workpath", work, "--specpath", spec,
+        "--add-data", f"{os.path.join(SRC, 'version.py')}{sep}.",
+        "--add-data", f"{SKILLS}{sep}skills",
+        "--paths", SRC,
+        "--hidden-import", "win32gui", "--hidden-import", "win32api",
+        "--hidden-import", "win32con", "--hidden-import", "win32process",
+        "--hidden-import", "win32clipboard",
+        # 캡처에 필요 없는 AI 화면/SDK 는 빼서 크기를 줄인다
+        "--exclude-module", "ai_ui", "--exclude-module", "ai_assist",
+        "--exclude-module", "anthropic", "--exclude-module", "updater",
+    ]
+    if os.path.isfile(ICON):
+        cmd += ["--icon", ICON]
+    cmd.append(CLI_ENTRY)
+    log("PyInstaller 실행(sccap CLI)...")
+    subprocess.check_call(cmd)
+    exe = os.path.join(dist, "sccap.exe")
+    if not os.path.isfile(exe):
+        raise RuntimeError("sccap.exe 를 찾을 수 없습니다.")
+    log(f"CLI 생성: {exe}")
+    return exe
+
+
 def build_exe():
     dist = os.path.join(BUILD, "dist")
     work = os.path.join(BUILD, "work")
@@ -134,6 +173,7 @@ def build_exe():
         "--name", APP_NAME,
         "--distpath", dist, "--workpath", work, "--specpath", spec,
         "--add-data", f"{os.path.join(SRC, 'version.py')}{sep}.",
+        "--add-data", f"{SKILLS}{sep}skills",
         "--paths", SRC,
     ]
     if os.path.isfile(ICON):
@@ -149,6 +189,9 @@ def build_exe():
         "--hidden-import", "win32clipboard",
         "--hidden-import", "updater",
         "--hidden-import", "certifi", "--collect-data", "certifi",
+        "--hidden-import", "ai_ui", "--hidden-import", "ai_assist",
+        "--hidden-import", "capture_api", "--hidden-import", "sccap",
+        "--hidden-import", "anthropic",
     ]
     if os.path.isfile(ICON):
         cmd += ["--icon", ICON]
@@ -171,7 +214,7 @@ def find_iscc():
     return found
 
 
-def make_installer(exe, version):
+def make_installer(exe, version, cli_exe=None):
     os.makedirs(RELEASE, exist_ok=True)
     iscc = find_iscc()
     if iscc:
@@ -180,6 +223,7 @@ def make_installer(exe, version):
             iscc,
             f"/DMyAppVersion={version}",
             f"/DSrcExe={exe}",
+            f"/DSrcCli={cli_exe or ''}",
             f"/DOutDir={RELEASE}",
             iss,
         ]
@@ -237,10 +281,12 @@ def main():
     have_cert = ensure_cert()
 
     exe = build_exe()
+    cli_exe = build_cli()
     if have_cert:
         sign_file(exe)          # 설치본에 포함될 exe를 먼저 서명
+        sign_file(cli_exe)
 
-    out, kind = make_installer(exe, version)
+    out, kind = make_installer(exe, version, cli_exe)
     if have_cert:
         sign_file(out)          # 설치 파일/포터블 자체도 서명
 

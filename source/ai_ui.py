@@ -1,0 +1,1252 @@
+# -*- coding: utf-8 -*-
+"""
+AI 어시스턴트 화면: 오른쪽 채팅 패널, '/' 기능 목록(툴팁), AI 설정 창.
+자연어 → ai_assist.plan() → 동작(JSON) → 앱 브리지(App.ai_*)로 실행.
+'/' 명령은 AI 연결 없이도 바로 실행된다.
+"""
+
+import os
+import shlex
+import threading
+import webbrowser
+import tkinter as tk
+from tkinter import ttk
+
+from PIL import Image, ImageTk
+
+import scroll_capture as sc
+import ai_assist as A
+
+MC = sc.MC
+UI_FONT = sc.UI_FONT
+CHAT_W = 400          # 채팅 패널 폭(px)
+
+# ------------------------------------------------------------------
+# 문자열(ko/en/ja/zh)
+# ------------------------------------------------------------------
+S = {
+    "ko": {
+        "opt_ai": "AI Assistant 사용",
+        "btn_ai_settings": "설정",
+        "title": "AI Assistant",
+        "need_setup": "AI를 설정해 주세요.",
+        "need_setup_hint": "API 키 또는 PC에 설치된 AI(구독)를 연결하면 말로 캡처를 시킬 수 있어요. '/' 명령은 설정 없이도 쓸 수 있습니다.",
+        "placeholder": "캡처할 내용을 말해 주세요  ( / 로 기능 보기 )",
+        "send": "보내기",
+        "thinking": "생각하는 중…",
+        "running": "실행 중…",
+        "welcome": "무엇을 캡처할까요? 예) \"크롬 창 전체를 스크롤 캡처해줘\", \"모니터 1 한 장 찍어줘\". '/' 를 입력하면 기능 목록이 나옵니다.",
+        "refused": "캡처 관련 요청만 도와드릴 수 있어요.",
+        "done": "완료: {name} ({w}×{h})",
+        "done_n": "완료: {n}개 파일 ({w}×{h})",
+        "open": "열기",
+        "folder": "폴더",
+        "copy": "복사",
+        "copied": "클립보드에 복사했습니다.",
+        "cancelled": "캡처를 취소했습니다.",
+        "error": "오류: {msg}",
+        "no_last": "아직 캡처한 파일이 없습니다.",
+        "windows_title": "열린 창 ({n}개) — 눌러서 스크롤 캡처",
+        "monitors_title": "모니터",
+        "ai_err_auth": "AI 연결이 안 됩니다(로그인/키 확인 필요).",
+        "ai_err_install": "선택한 AI 앱이 이 PC에 설치되어 있지 않습니다.",
+        "ai_err": "AI 응답 오류",
+        "help_link": "도움말 열기",
+        "login_hint": "터미널에서 로그인: {cmd}",
+        "settings_title": "AI 설정",
+        "mode_api": "API 키 사용",
+        "mode_sub": "구독 사용 (이 PC에 설치·로그인된 AI)",
+        "provider": "AI",
+        "model": "모델",
+        "api_key": "API 키",
+        "key_saved": "저장된 키: {k}  (바꿀 때만 입력)",
+        "key_link": "키 발급 페이지",
+        "key_note": "API 키는 이 PC 사용자 계정으로 암호화해 저장하며, 평문으로 남기지 않습니다.",
+        "privacy_note": "요청할 때 열린 창의 제목 목록이 선택한 AI로 함께 전송됩니다.",
+        "installed": "설치됨",
+        "not_installed": "설치 안 됨",
+        "test": "연결 시험",
+        "registered": "등록된 AI",
+        "add_api": "+ API 추가",
+        "add_sub": "+ 구독 추가",
+        "delete": "삭제",
+        "use_this": "이 AI 사용",
+        "in_use": "사용 중",
+        "name": "이름",
+        "type_api": "API",
+        "type_sub": "구독",
+        "sub_app": "AI 앱",
+        "no_profiles": "등록된 AI가 없습니다. [+ API 추가] 또는 [+ 구독 추가]를 누르세요.",
+        "switch_tip": "사용할 AI 선택",
+        "save": "저장",
+        "cancel": "취소",
+        "testing": "시험 중…",
+        "test_ok": "연결 성공 ({s}초)",
+        "test_fail": "연결 실패: {msg}",
+        "saved": "AI 설정을 저장했습니다.",
+        "need_key": "API 키를 입력해 주세요.",
+        "c_scroll": "스크롤 캡처",
+        "c_scroll_h": "대상의 스크롤 내용 전체를 한 장으로.\n대상: 창 제목·프로그램명·#번호 / region(영역 선택) / display(모니터 선택) / 없으면 마우스로 창 선택\n옵션: --sticky(고정 메뉴) --from-current(현재 위치부터) --max-height 8000",
+        "c_scroll_u": "/scroll chrome --sticky",
+        "c_shot": "한 장 캡처",
+        "c_shot_h": "스크롤 없이 보이는 그대로 한 장.\n대상: 창 제목·프로그램명·#번호 / region / display / monitor 1 / all",
+        "c_shot_u": "/shot monitor 1",
+        "c_windows": "창 목록",
+        "c_windows_h": "열린 창 목록을 보여 줍니다. 항목을 누르면 그 창을 스크롤 캡처합니다.",
+        "c_windows_u": "/windows chrome",
+        "c_monitors": "모니터 목록",
+        "c_monitors_h": "연결된 모니터 번호와 크기.",
+        "c_monitors_u": "/monitors",
+        "c_crop": "자르기",
+        "c_crop_h": "마지막 캡처를 잘라 새 파일로 저장(원본 유지).\n--top/--bottom/--left/--right N 또는 --box x,y,w,h",
+        "c_crop_u": "/crop --top 120",
+        "c_open": "열기",
+        "c_open_h": "마지막 캡처를 뷰어(편집 가능)로 엽니다.",
+        "c_open_u": "/open",
+        "c_copy": "복사",
+        "c_copy_h": "마지막 캡처를 클립보드에 복사합니다.",
+        "c_copy_u": "/copy",
+        "c_folder": "저장 폴더",
+        "c_folder_h": "캡처 저장 폴더를 엽니다.",
+        "c_folder_u": "/folder",
+        "c_settings": "AI 설정",
+        "c_settings_h": "AI 연결 방식(API/구독)을 설정합니다.",
+        "c_settings_u": "/settings",
+        "c_clear": "대화 지우기",
+        "c_clear_h": "채팅 내용을 지웁니다.",
+        "c_clear_u": "/clear",
+        "c_help": "도움말",
+        "c_help_h": "사용 방법과 명령 목록.",
+        "c_help_u": "/help",
+        "help_text": "말로 요청하거나 '/' 명령을 쓰세요.\n• 크롬 창 전체를 스크롤 캡처해줘\n• 카톡 대화 지금 위치부터 캡처, 고정 메뉴 처리\n• 모니터 2 한 장 찍어줘\n• 방금 캡처한 거 위 100px 잘라줘\n캡처 중 Esc 를 누르면 취소됩니다.",
+        "unknown_cmd": "알 수 없는 명령입니다. '/' 를 입력해 목록을 보세요.",
+    },
+    "en": {
+        "opt_ai": "Use AI Assistant",
+        "btn_ai_settings": "Settings",
+        "title": "AI Assistant",
+        "need_setup": "Please set up AI.",
+        "need_setup_hint": "Connect an API key or an AI installed on this PC (subscription) to capture by asking in words. '/' commands work without setup.",
+        "placeholder": "Say what to capture  ( / for commands )",
+        "send": "Send",
+        "thinking": "Thinking…",
+        "running": "Running…",
+        "welcome": "What should I capture? e.g. \"scroll-capture the whole Chrome window\", \"take a shot of monitor 1\". Type '/' for commands.",
+        "refused": "I can only help with capture requests.",
+        "done": "Done: {name} ({w}×{h})",
+        "done_n": "Done: {n} files ({w}×{h})",
+        "open": "Open", "folder": "Folder", "copy": "Copy",
+        "copied": "Copied to clipboard.",
+        "cancelled": "Capture cancelled.",
+        "error": "Error: {msg}",
+        "no_last": "No capture yet.",
+        "windows_title": "Open windows ({n}) — click to scroll-capture",
+        "monitors_title": "Monitors",
+        "ai_err_auth": "Cannot connect to the AI (check login / key).",
+        "ai_err_install": "The selected AI app is not installed on this PC.",
+        "ai_err": "AI error",
+        "help_link": "Open help",
+        "login_hint": "Log in from a terminal: {cmd}",
+        "settings_title": "AI Settings",
+        "mode_api": "Use an API key",
+        "mode_sub": "Use a subscription (AI installed and logged in on this PC)",
+        "provider": "AI", "model": "Model", "api_key": "API key",
+        "key_saved": "Saved key: {k}  (type only to change)",
+        "key_link": "Get a key",
+        "key_note": "The API key is stored encrypted for this PC user account, never as plain text.",
+        "privacy_note": "Titles of open windows are sent to the selected AI with each request.",
+        "installed": "installed", "not_installed": "not installed",
+        "test": "Test", "save": "Save", "cancel": "Cancel",
+        "registered": "Registered AI", "add_api": "+ Add API", "add_sub": "+ Add subscription",
+        "delete": "Delete", "use_this": "Use this AI", "in_use": "in use", "name": "Name",
+        "type_api": "API", "type_sub": "Subscription", "sub_app": "AI app",
+        "no_profiles": "No AI registered. Click [+ Add API] or [+ Add subscription].",
+        "switch_tip": "Choose the AI to use",
+        "testing": "Testing…", "test_ok": "Connected ({s}s)", "test_fail": "Failed: {msg}",
+        "saved": "AI settings saved.", "need_key": "Please enter an API key.",
+        "c_scroll": "Scrolling capture",
+        "c_scroll_h": "Whole scrolling content in one image.\nTarget: window title / app / #id, region, display, or none to pick a window\nOptions: --sticky --from-current --max-height 8000",
+        "c_scroll_u": "/scroll chrome --sticky",
+        "c_shot": "Single shot", "c_shot_h": "Capture once, no scrolling.\nTarget: window / region / display / monitor 1 / all",
+        "c_shot_u": "/shot monitor 1",
+        "c_windows": "Windows", "c_windows_h": "List open windows. Click one to scroll-capture it.",
+        "c_windows_u": "/windows chrome",
+        "c_monitors": "Monitors", "c_monitors_h": "Monitor numbers and sizes.", "c_monitors_u": "/monitors",
+        "c_crop": "Crop", "c_crop_h": "Crop the last capture into a new file.\n--top/--bottom/--left/--right N or --box x,y,w,h",
+        "c_crop_u": "/crop --top 120",
+        "c_open": "Open", "c_open_h": "Open the last capture in the viewer.", "c_open_u": "/open",
+        "c_copy": "Copy", "c_copy_h": "Copy the last capture to the clipboard.", "c_copy_u": "/copy",
+        "c_folder": "Folder", "c_folder_h": "Open the save folder.", "c_folder_u": "/folder",
+        "c_settings": "AI settings", "c_settings_h": "Choose how to connect AI (API / subscription).",
+        "c_settings_u": "/settings",
+        "c_clear": "Clear", "c_clear_h": "Clear the chat.", "c_clear_u": "/clear",
+        "c_help": "Help", "c_help_h": "How to use and command list.", "c_help_u": "/help",
+        "help_text": "Ask in words or use '/' commands.\n• scroll-capture the whole Chrome window\n• capture the chat from the current position, handle fixed menus\n• take a shot of monitor 2\n• crop 100px off the top of the last capture\nPress Esc during a capture to cancel.",
+        "unknown_cmd": "Unknown command. Type '/' to see the list.",
+    },
+}
+# 일본어·중국어: 화면 문구만 번역, 설명은 영어 재사용
+S["ja"] = dict(S["en"], **{
+    "opt_ai": "AI Assistant を使用", "btn_ai_settings": "設定",
+    "need_setup": "AIを設定してください。", "placeholder": "キャプチャ内容を入力  ( / でコマンド )",
+    "send": "送信", "thinking": "考え中…", "running": "実行中…",
+    "refused": "キャプチャに関するご依頼のみお手伝いできます。",
+    "settings_title": "AI 設定", "mode_api": "APIキーを使用",
+    "mode_sub": "サブスクリプションを使用(このPCにインストール・ログイン済みのAI)",
+    "test": "接続テスト", "save": "保存", "cancel": "キャンセル",
+    "installed": "インストール済み", "not_installed": "未インストール",
+})
+S["zh"] = dict(S["en"], **{
+    "opt_ai": "使用 AI 助手", "btn_ai_settings": "设置",
+    "need_setup": "请设置 AI。", "placeholder": "说出要截取的内容  ( / 查看命令 )",
+    "send": "发送", "thinking": "思考中…", "running": "执行中…",
+    "refused": "我只能帮助处理截图相关的请求。",
+    "settings_title": "AI 设置", "mode_api": "使用 API 密钥",
+    "mode_sub": "使用订阅(本机已安装并登录的 AI)",
+    "test": "测试连接", "save": "保存", "cancel": "取消",
+    "installed": "已安装", "not_installed": "未安装",
+})
+
+SLASH = ["scroll", "shot", "windows", "monitors", "crop", "open", "copy", "folder",
+         "settings", "clear", "help"]
+
+
+def T(app, key, **kw):
+    lang = app.cfg.get("lang", "ko")
+    s = S.get(lang, S["en"]).get(key) or S["ko"].get(key, key)
+    return s.format(**kw) if kw else s
+
+
+# ------------------------------------------------------------------
+# '/' 명령 해석 → 동작(dict, AI 동작과 같은 형식)
+# ------------------------------------------------------------------
+def parse_slash(text):
+    """'/scroll chrome --sticky' → [action]. 알 수 없으면 None."""
+    try:
+        parts = shlex.split(text[1:], posix=True)
+    except ValueError:
+        parts = text[1:].split()
+    if not parts:
+        return None
+    cmd, rest = parts[0].lower(), parts[1:]
+    opts, words = {}, []
+    i = 0
+    while i < len(rest):
+        a = rest[i]
+        if a.startswith("--"):
+            k = a[2:].replace("-", "_")
+            if k in ("sticky", "from_current"):
+                opts[k] = True
+            elif i + 1 < len(rest):
+                opts[k] = rest[i + 1]
+                i += 1
+        else:
+            words.append(a)
+        i += 1
+    if cmd in ("scroll", "shot"):
+        act = {"cmd": cmd}
+        w0 = words[0].lower() if words else ""
+        if not words:
+            act = {"cmd": "pick", "pick": "window", "scroll": cmd == "scroll"}
+        elif w0 in ("region", "영역", "area"):
+            act = {"cmd": "pick", "pick": "region", "scroll": cmd == "scroll"}
+        elif w0 in ("display", "screen", "화면", "모니터선택"):
+            act = {"cmd": "pick", "pick": "display", "scroll": cmd == "scroll"}
+        elif w0 in ("monitor", "모니터") and len(words) > 1:
+            act["monitor"] = words[1]
+        elif w0 == "all" and cmd == "shot":
+            act["all"] = True
+        else:
+            act["window"] = " ".join(words).lstrip("#")
+        for k in ("sticky", "from_current"):
+            if opts.get(k):
+                act[k] = True
+        for k in ("max_height", "speed", "monitor"):
+            if k in opts:
+                try:
+                    act[k] = float(opts[k]) if k == "speed" else int(opts[k])
+                except ValueError:
+                    pass
+        if "window" in opts:
+            act["window"] = str(opts["window"]).lstrip("#")
+        if "region" in opts:
+            act["region"] = [int(v) for v in str(opts["region"]).split(",") if v]
+        return [act]
+    if cmd == "windows":
+        return [{"cmd": "list_windows", "filter": " ".join(words)}]
+    if cmd == "monitors":
+        return [{"cmd": "list_monitors"}]
+    if cmd == "crop":
+        act = {"cmd": "crop", "file": words[0] if words else "last"}
+        if "box" in opts:
+            act["box"] = [int(v) for v in str(opts["box"]).split(",") if v]
+        for k in ("top", "bottom", "left", "right"):
+            if k in opts:
+                try:
+                    act["trim_" + k] = int(opts[k])
+                except ValueError:
+                    pass
+        return [act]
+    if cmd in ("open", "copy"):
+        return [{"cmd": cmd, "file": words[0] if words else "last"}]
+    if cmd == "folder":
+        return [{"cmd": "open_folder"}]
+    if cmd in ("settings", "clear", "help"):
+        return [{"cmd": "_" + cmd}]
+    return None
+
+
+# ------------------------------------------------------------------
+# '/' 기능 목록 팝업(툴팁 포함)
+# ------------------------------------------------------------------
+class SlashPopup:
+    def __init__(self, panel):
+        self.panel = panel
+        self.app = panel.app
+        self.top = None
+        self.tip = None
+        self.items = []
+        self.sel = 0
+
+    def is_open(self):
+        return self.top is not None
+
+    def update(self, prefix):
+        prefix = prefix.lower()
+        items = [c for c in SLASH if c.startswith(prefix)]
+        if not items:
+            self.close()
+            return
+        if items != self.items or self.top is None:
+            self.items = items
+            self.sel = 0
+            self._build()
+        self._highlight()
+
+    def _build(self):
+        self.close(keep_items=True)
+        inp = self.panel.input
+        self.top = t = tk.Toplevel(inp)
+        t.wm_overrideredirect(True)
+        t.attributes("-topmost", True)
+        t.configure(bg=MC["border"])
+        body = tk.Frame(t, bg="white")
+        body.pack(padx=1, pady=1, fill="both")
+        self.rows = []
+        for i, c in enumerate(self.items):
+            r = tk.Frame(body, bg="white", cursor="hand2")
+            r.pack(fill="x")
+            a = tk.Label(r, text="/" + c, bg="white", fg=MC["primary_hover"],
+                         font=(UI_FONT, 10, "bold"), anchor="w", width=10)
+            a.pack(side="left", padx=(8, 4), pady=3)
+            b = tk.Label(r, text=T(self.app, "c_" + c), bg="white", fg=MC["text"],
+                         font=(UI_FONT, 9), anchor="w")
+            b.pack(side="left", fill="x", expand=True, padx=(0, 8))
+            for w in (r, a, b):
+                w.bind("<Enter>", lambda e, k=i: self._hover(k))
+                w.bind("<Button-1>", lambda e, k=i: self._choose(k))
+            self.rows.append((r, a, b))
+        t.update_idletasks()
+        w = max(CHAT_W - 24, t.winfo_reqwidth())
+        h = t.winfo_reqheight()
+        x = inp.winfo_rootx()
+        y = inp.winfo_rooty() - h - 4
+        t.geometry(f"{w}x{h}+{x}+{y}")
+        self._pos = (x, y, w)
+
+    def _hover(self, k):
+        self.sel = k
+        self._highlight()
+
+    def _highlight(self):
+        if not self.top:
+            return
+        for i, (r, a, b) in enumerate(self.rows):
+            bg = MC["list_hover"] if i == self.sel else "white"
+            for wdg in (r, a, b):
+                wdg.configure(bg=bg)
+        self._show_tip()
+
+    def _show_tip(self):
+        """선택한 명령의 설명·사용 예(목록 왼쪽 또는 위)."""
+        if self.tip is not None:
+            try:
+                self.tip.destroy()
+            except tk.TclError:
+                pass
+            self.tip = None
+        if not self.top or not self.items:
+            return
+        c = self.items[self.sel]
+        self.tip = tw = tk.Toplevel(self.top)
+        tw.wm_overrideredirect(True)
+        tw.attributes("-topmost", True)
+        frm = tk.Frame(tw, bg="#2b2b2b")
+        frm.pack()
+        tk.Label(frm, text=f"/{c} — {T(self.app, 'c_' + c)}", bg="#2b2b2b", fg="white",
+                 font=(UI_FONT, 9, "bold")).pack(anchor="w", padx=10, pady=(6, 0))
+        tk.Label(frm, text=T(self.app, f"c_{c}_h"), bg="#2b2b2b", fg="#cfcfcf",
+                 font=(UI_FONT, 8), justify="left", wraplength=280).pack(
+                     anchor="w", padx=10, pady=(2, 2))
+        tk.Label(frm, text=T(self.app, f"c_{c}_u"), bg="#2b2b2b", fg="#8fb7ff",
+                 font=("Consolas" if not sc.IS_MAC else "Menlo", 9)).pack(
+                     anchor="w", padx=10, pady=(0, 7))
+        tw.update_idletasks()
+        r = self.rows[self.sel][0]
+        px, py, pw = self._pos            # 팝업 위치(아직 화면에 안 그려졌어도 정확)
+        x = px - tw.winfo_reqwidth() - 6
+        if x < 0:
+            x = px + pw + 6
+        y = py + r.winfo_y() + 1
+        tw.geometry(f"+{x}+{y}")
+
+    def move(self, d):
+        if self.items:
+            self.sel = (self.sel + d) % len(self.items)
+            self._highlight()
+
+    def accept(self):
+        if self.items:
+            self._choose(self.sel)
+
+    def _choose(self, k):
+        c = self.items[k]
+        self.close()
+        self.panel.set_input("/" + c + " ")
+
+    def close(self, keep_items=False):
+        for w in (self.tip, self.top):
+            if w is not None:
+                try:
+                    w.destroy()
+                except tk.TclError:
+                    pass
+        self.tip = self.top = None
+        if not keep_items:
+            self.items = []
+
+
+# ------------------------------------------------------------------
+# 채팅 패널
+# ------------------------------------------------------------------
+class ChatPanel(tk.Frame):
+    def __init__(self, master, app):
+        super().__init__(master, bg=MC["bg"], width=CHAT_W,
+                         highlightthickness=1, highlightbackground="#E5E5E5")
+        self.app = app
+        self.history = []          # AI 대화 기록(최근 몇 턴)
+        self.busy = False
+        self.queue = []            # 실행 대기 동작
+        self._imgs = []
+        self._link_n = 0
+        self.pack_propagate(False)
+        self._build()
+
+    def t(self, key, **kw):
+        return T(self.app, key, **kw)
+
+    def _build(self):
+        f = self.app.f_text
+        head = tk.Frame(self, bg=MC["bg"])
+        head.pack(fill="x", padx=12, pady=(10, 4))
+        self.head = head
+        tk.Label(head, text=self.t("title"), bg=MC["bg"], fg=MC["text"],
+                 font=self.app.f_title).pack(side="left")
+        sc.RoundButton(head, text=self.t("btn_ai_settings"), kind="secondary",
+                       command=self.open_settings).pack(side="right")
+        self.prof_cb = ttk.Combobox(head, state="readonly", width=18)
+        self.prof_cb.pack(side="right", padx=(0, 6))
+        self.prof_cb.bind("<<ComboboxSelected>>", self._switch_profile)
+        sc.Tooltip(self.prof_cb, self.t("switch_tip"), "")
+
+        # 설정 안내(연결 안 됨)
+        self.setup_box = tk.Frame(self, bg="#FFF8E1", highlightthickness=1,
+                                  highlightbackground="#FFE082")
+        tk.Label(self.setup_box, text=self.t("need_setup"), bg="#FFF8E1", fg="#E65100",
+                 font=self.app.f_bold, anchor="w").pack(fill="x", padx=10, pady=(8, 2))
+        tk.Label(self.setup_box, text=self.t("need_setup_hint"), bg="#FFF8E1",
+                 fg=MC["text"], font=self.app.f_cap, justify="left", anchor="w",
+                 wraplength=CHAT_W - 50).pack(fill="x", padx=10)
+        b = sc.RoundButton(self.setup_box, text=self.t("btn_ai_settings"), kind="primary",
+                           command=self.open_settings)
+        b.configure(bg="#FFF8E1")
+        b.pack(anchor="w", padx=10, pady=(6, 10))
+
+        # 입력(아래)
+        bottom = tk.Frame(self, bg=MC["bg"])
+        bottom.pack(side="bottom", fill="x", padx=10, pady=(4, 10))
+        box = tk.Frame(bottom, bg="white", highlightthickness=1,
+                       highlightbackground=MC["border"], highlightcolor=MC["primary"])
+        box.pack(fill="x")
+        self.input = tk.Text(box, height=3, wrap="word", bd=0, font=f,
+                             fg=MC["text"], bg="white", insertbackground=MC["text"],
+                             padx=8, pady=6, undo=True)
+        self.input.pack(side="left", fill="both", expand=True)
+        self.send_btn = sc.RoundButton(box, text=self.t("send"), kind="primary",
+                                       command=self.send)
+        self.send_btn.configure(bg="white")
+        self.send_btn.pack(side="right", anchor="s", padx=6, pady=6)
+        self.ph = tk.Label(box, text=self.t("placeholder"), bg="white", fg=MC["muted"],
+                           font=self.app.f_cap)
+        self.ph.place(x=10, y=8)
+        self.ph.bind("<Button-1>", lambda e: self.input.focus_set())
+        self.input.bind("<KeyRelease>", self._on_key)
+        self.input.bind("<Return>", self._on_enter)
+        self.input.bind("<KP_Enter>", self._on_enter)
+        self.input.bind("<Up>", lambda e: self._popup_move(-1))
+        self.input.bind("<Down>", lambda e: self._popup_move(1))
+        self.input.bind("<Tab>", self._on_tab)
+        self.input.bind("<Escape>", lambda e: self.popup.close())
+        self.input.bind("<FocusOut>", lambda e: self.after(200, self._focus_lost))
+        self.status = tk.Label(bottom, bg=MC["bg"], fg=MC["muted"], font=self.app.f_cap,
+                               anchor="w")
+        self.status.pack(fill="x", pady=(3, 0))
+
+        # 대화(가운데, 세로 전체)
+        mid = tk.Frame(self, bg=MC["bg"])
+        mid.pack(side="top", fill="both", expand=True, padx=(10, 4), pady=(2, 2))
+        self.mid = mid
+        self.text = tk.Text(mid, wrap="word", bd=0, bg=MC["bg"], fg=MC["text"],
+                            font=f, padx=4, pady=4, cursor="arrow",
+                            highlightthickness=0, spacing1=2, spacing3=2)
+        vsb = tk.Scrollbar(mid, orient="vertical", command=self.text.yview, width=10,
+                           bd=0, relief="flat", troughcolor=MC["surface"],
+                           bg=MC["thumb"], highlightthickness=0, elementborderwidth=0)
+        self.text.configure(yscrollcommand=vsb.set)
+        vsb.pack(side="right", fill="y")
+        self.text.pack(side="left", fill="both", expand=True)
+        tx = self.text
+        tx.tag_configure("user", justify="right", lmargin1=60, lmargin2=60, rmargin=6,
+                         background="#E1F5FE", spacing1=8, spacing3=6)
+        tx.tag_configure("bot", lmargin1=6, lmargin2=6, rmargin=40, spacing1=8)
+        tx.tag_configure("sys", lmargin1=6, lmargin2=6, foreground=MC["muted"],
+                         font=self.app.f_cap)
+        tx.tag_configure("err", lmargin1=6, lmargin2=6, foreground="#D32F2F")
+        tx.tag_configure("mono", lmargin1=14, lmargin2=14, font=self.app.f_cap)
+        tx.tag_configure("link", foreground=MC["primary_hover"], underline=True)
+        tx.tag_bind("link", "<Enter>", lambda e: tx.configure(cursor="hand2"))
+        tx.tag_bind("link", "<Leave>", lambda e: tx.configure(cursor="arrow"))
+        tx.configure(state="disabled")
+        # 휠: 메인 창의 bind_all 이 목록을 스크롤하므로 채팅 위에서는 채팅을 스크롤
+        for w in (tx,):
+            w.bind("<MouseWheel>", self._wheel)
+        self.popup = SlashPopup(self)
+        self.refresh_state()
+        self.add("bot", self.t("welcome"))
+
+    # ---------- 표시 ----------
+    def _wheel(self, e):
+        d = -e.delta if sc.IS_MAC else int(-e.delta / 120)
+        self.text.yview_scroll(d, "units")
+        return "break"
+
+    def refresh_state(self):
+        cfg = self.app.cfg
+        ok = A.is_configured(cfg)
+        a = A.ai_cfg(cfg)
+        self._profiles = a["profiles"]
+        cur = A.active_profile(cfg)
+        if self._profiles:
+            self.prof_cb.configure(values=[A.profile_label(p) for p in self._profiles])
+            idx = next((i for i, p in enumerate(self._profiles)
+                        if cur and p.get("id") == cur.get("id")), 0)
+            self.prof_cb.current(idx)
+            if not self.prof_cb.winfo_ismapped():
+                self.prof_cb.pack(side="right", padx=(0, 6))
+        else:
+            self.prof_cb.pack_forget()
+        if ok:
+            self.setup_box.pack_forget()
+        elif not self.setup_box.winfo_ismapped():
+            self.setup_box.pack(fill="x", padx=10, pady=(4, 4), after=self.head)
+
+    def _switch_profile(self, _=None):
+        i = self.prof_cb.current()
+        if 0 <= i < len(self._profiles):
+            ai = dict(self.app.cfg.get("ai") or {})
+            ai["active"] = self._profiles[i]["id"]
+            self.app.cfg["ai"] = ai
+            sc.save_cfg(self.app.cfg)
+            self.history = []            # 다른 AI 로 바꾸면 대화 맥락은 새로
+            self.refresh_state()
+            self.add("sys", A.profile_label(self._profiles[i]))
+
+    def add(self, kind, text, links=None):
+        """kind: user/bot/sys/err/mono. links: [(라벨, 콜백)]"""
+        tx = self.text
+        tx.configure(state="normal")
+        if tx.index("end-1c") != "1.0":
+            tx.insert("end", "\n")
+        tx.insert("end", text, (kind,))
+        for label, cb in (links or []):
+            self._link_n += 1
+            tag = f"lk{self._link_n}"
+            tx.insert("end", "  ", (kind,))
+            tx.insert("end", label, (kind, "link", tag))
+            tx.tag_bind(tag, "<Button-1>", lambda e, f=cb: f())
+        tx.configure(state="disabled")
+        tx.see("end")
+
+    def add_image(self, path, img=None):
+        try:
+            if img is not None:
+                import cv2
+                h, w = img.shape[:2]
+                k = max(1, int(max(w / 340, h / 220)))
+                im = Image.fromarray(cv2.cvtColor(img[::k, ::k], cv2.COLOR_BGR2RGB))
+            else:
+                im = Image.open(path)
+                im.draft("RGB", (340, 220))
+            im.thumbnail((340, 220))
+            ph = ImageTk.PhotoImage(im.convert("RGB"))
+        except Exception:
+            return
+        self._imgs.append(ph)
+        self._imgs = self._imgs[-30:]
+        tx = self.text
+        tx.configure(state="normal")
+        tx.insert("end", "\n", ("bot",))
+        self._link_n += 1
+        tag = f"im{self._link_n}"
+        tx.image_create("end", image=ph, padx=6, pady=4)
+        tx.tag_add(tag, "end-2c", "end-1c")
+        tx.tag_bind(tag, "<Button-1>", lambda e, p=path: self.app.open_viewer(p))
+        tx.configure(state="disabled")
+        tx.see("end")
+
+    def clear(self):
+        self.text.configure(state="normal")
+        self.text.delete("1.0", "end")
+        self.text.configure(state="disabled")
+        self.history = []
+        self._imgs = []
+
+    def set_busy(self, busy, msg=""):
+        self.busy = busy
+        self.status.configure(text=msg if busy else "")
+        try:
+            self.send_btn.set_enabled(not busy)
+        except Exception:
+            pass
+
+    # ---------- 입력 ----------
+    def set_input(self, s):
+        self.input.delete("1.0", "end")
+        self.input.insert("1.0", s)
+        self.input.mark_set("insert", "end")
+        self.input.focus_set()
+        self._on_key()
+
+    def _text(self):
+        return self.input.get("1.0", "end-1c")
+
+    def _on_key(self, e=None):
+        s = self._text()
+        if s:
+            self.ph.place_forget()
+        else:
+            self.ph.place(x=10, y=8)
+        if e is not None and e.keysym in ("Up", "Down", "Return", "Tab", "Escape"):
+            return
+        if s.startswith("/") and " " not in s and "\n" not in s:
+            self.popup.update(s[1:])
+        else:
+            self.popup.close()
+
+    def _popup_move(self, d):
+        if self.popup.is_open():
+            self.popup.move(d)
+            return "break"
+        return None
+
+    def _on_tab(self, e):
+        if self.popup.is_open():
+            self.popup.accept()
+            return "break"
+        return None
+
+    def _on_enter(self, e):
+        if e.state & 0x0001:            # Shift+Enter = 줄바꿈
+            return None
+        if self.popup.is_open():
+            self.popup.accept()
+            return "break"
+        self.send()
+        return "break"
+
+    def _focus_lost(self):
+        try:
+            f = self.focus_get()
+        except (KeyError, tk.TclError):
+            f = None
+        if f is not self.input:
+            self.popup.close()
+
+    def send(self):
+        s = self._text().strip()
+        if not s or self.busy:
+            return
+        self.input.delete("1.0", "end")
+        self._on_key()
+        self.popup.close()
+        self.add("user", s)
+        if s.startswith("/"):
+            acts = parse_slash(s)
+            if acts is None:
+                self.add("err", self.t("unknown_cmd"))
+                return
+            self.run_actions(acts)
+            return
+        if not A.is_configured(self.app.cfg) and not os.environ.get("SC_AI_FAKE"):
+            self.add("err", self.t("need_setup"),
+                     links=[(self.t("btn_ai_settings"), self.open_settings)])
+            return
+        self.ask_ai(s)
+
+    # ---------- AI ----------
+    def ask_ai(self, s):
+        self.set_busy(True, self.t("thinking"))
+        try:
+            import capture_api as api
+            wins = api.list_windows()["windows"]
+            mons = api.list_monitors()["monitors"]
+        except Exception:
+            wins, mons = [], []
+        last = self.app.ai_last_file()
+        cfg = dict(self.app.cfg)
+        hist = list(self.history)
+
+        def work():
+            try:
+                if os.environ.get("SC_AI_FAKE"):
+                    p = A.fake_plan(s, wins)
+                else:
+                    p = A.plan(cfg, hist, s, wins, mons, last)
+                self.after(0, lambda: self._ai_answer(s, p))
+            except A.AIError as e:
+                self.after(0, lambda err=e: self._ai_error(err))
+            except Exception as e:
+                err = A.AIError(f"{type(e).__name__}: {e}")
+                self.after(0, lambda: self._ai_error(err))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _ai_answer(self, q, p):
+        self.set_busy(False)
+        reply = p.get("reply") or (self.t("refused") if p.get("refused") else "")
+        if reply:
+            self.add("bot", reply)
+        self.history += [{"role": "user", "content": q},
+                         {"role": "assistant", "content": reply or "(ok)"}]
+        self.history = self.history[-12:]
+        if p.get("actions"):
+            self.run_actions(p["actions"])
+
+    def _ai_error(self, e):
+        self.set_busy(False)
+        prof = A.active_profile(self.app.cfg) or {}
+        links = []
+        if e.kind == "auth":
+            msg = self.t("ai_err_auth")
+        elif e.kind == "not_installed":
+            msg = self.t("ai_err_install")
+        elif e.kind == "not_configured":
+            msg = self.t("need_setup")
+        else:
+            msg = self.t("ai_err")
+        self.add("err", msg)
+        detail = str(e).strip()
+        if detail:
+            self.add("sys", detail[:400])
+        if prof.get("mode") == "sub" and e.kind in ("auth", "not_installed"):
+            info = A.SUB_PROVIDERS.get(prof.get("provider"), {})
+            if info.get("login") and e.kind == "auth":
+                self.add("sys", self.t("login_hint", cmd=info["login"]))
+        if e.help_url:
+            links.append((self.t("help_link"), lambda u=e.help_url: webbrowser.open(u)))
+        links.append((self.t("btn_ai_settings"), self.open_settings))
+        self.add("sys", "", links=links)
+
+    # ---------- 동작 실행(순서대로) ----------
+    def run_actions(self, acts):
+        self.queue.extend(acts)
+        if not self.busy:
+            self._next()
+
+    def _next(self):
+        if not self.queue:
+            self.set_busy(False)
+            return
+        a = self.queue.pop(0)
+        try:
+            self._run(a)
+        except Exception as e:
+            self.add("err", self.t("error", msg=str(e)))
+            self.after(0, self._next)
+
+    def _last_or(self, f):
+        if f and f != "last":
+            return f
+        return self.app.ai_last_file()
+
+    def _run(self, a):
+        import capture_api as api
+        cmd = a.get("cmd")
+        if cmd in ("scroll", "shot", "pick"):
+            kind = cmd if cmd != "pick" else ("scroll" if a.get("scroll", True) else "shot")
+            if cmd == "pick":
+                target = {"pick": a.get("pick") or "window"}
+            else:
+                target = {k: a[k] for k in ("window", "monitor", "region", "all")
+                          if a.get(k) not in (None, "", [])}
+                if not target:
+                    target = {"pick": "window"}
+            ov = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height")
+                  if a.get(k) is not None}
+            self.set_busy(True, self.t("running"))
+            self.app.ai_capture(kind, target, ov, self._capture_done)
+            return
+        if cmd == "list_windows":
+            wins = api.list_windows()["windows"]
+            flt = (a.get("filter") or "").lower()
+            if flt:
+                wins = [w for w in wins if flt in w["title"].lower()
+                        or flt in w["app"].lower()]
+            self.add("bot", self.t("windows_title", n=len(wins)))
+            for w in wins[:30]:
+                self.add("mono", "", links=[(f"#{w['id']}  {w['app']} — {w['title'][:48]}",
+                                             lambda i=w["id"]: self.run_actions(
+                                                 [{"cmd": "scroll", "window": str(i)}]))])
+        elif cmd == "list_monitors":
+            mons = api.list_monitors()["monitors"]
+            self.add("bot", self.t("monitors_title"))
+            for m in mons:
+                self.add("mono", f"{m['index']}: {m['w']}×{m['h']}  ({m['x']},{m['y']})"
+                         + ("  ★" if m["primary"] else ""))
+        elif cmd == "crop":
+            f = self._last_or(a.get("file"))
+            if not f:
+                self.add("err", self.t("no_last"))
+            else:
+                trim = {k: a.get("trim_" + k) or 0 for k in ("top", "bottom", "left", "right")}
+                r = api.crop(f, box=a.get("box"), trim=None if a.get("box") else trim)
+                self.app.ai_files_added(r["files"])
+                self._show_result(r)
+        elif cmd == "open":
+            f = self._last_or(a.get("file"))
+            if f:
+                self.app.open_viewer(f)
+            else:
+                self.add("err", self.t("no_last"))
+        elif cmd == "copy":
+            f = self._last_or(a.get("file"))
+            if f and sc.copy_image_to_clipboard(f):
+                self.add("sys", self.t("copied"))
+            else:
+                self.add("err", self.t("no_last"))
+        elif cmd == "open_folder":
+            self.app.open_dir()
+        elif cmd == "_settings":
+            self.open_settings()
+        elif cmd == "_clear":
+            self.clear()
+        elif cmd == "_help":
+            self.add("bot", self.t("help_text"))
+        self.after(0, self._next)
+
+    def _capture_done(self, res):
+        """앱의 캡처 완료 콜백: {'ok', 'files', 'width', 'height', 'img', 'error', 'cancelled'}"""
+        if res.get("cancelled"):
+            self.add("sys", self.t("cancelled"))
+            self.queue.clear()
+        elif not res.get("ok"):
+            self.add("err", self.t("error", msg=res.get("error", "")))
+            self.queue.clear()
+        else:
+            self._show_result(res)
+        self.after(0, self._next)
+
+    def _show_result(self, r):
+        files = r.get("files") or []
+        if not files:
+            return
+        if len(files) == 1:
+            msg = self.t("done", name=os.path.basename(files[0]), w=r["width"], h=r["height"])
+        else:
+            msg = self.t("done_n", n=len(files), w=r["width"], h=r["height"])
+        f0 = files[0]
+        self.add("bot", msg, links=[
+            (self.t("open"), lambda p=f0: self.app.open_viewer(p)),
+            (self.t("copy"), lambda p=f0: self._copy(p)),
+            (self.t("folder"), self.app.open_dir)])
+        self.add_image(f0, r.get("img"))
+
+    def _copy(self, p):
+        if sc.copy_image_to_clipboard(p):
+            self.add("sys", self.t("copied"))
+
+    def open_settings(self):
+        AISettingsDialog(self.app, on_saved=self.refresh_state)
+
+
+# ------------------------------------------------------------------
+# AI 설정 창
+# ------------------------------------------------------------------
+class AISettingsDialog:
+    """AI 연결 여러 개(API 키 여러 개 + 구독형)를 등록하고 그중 하나를 '사용'으로 고른다."""
+
+    def __init__(self, app, on_saved=None):
+        self.app = app
+        self.on_saved = on_saved
+        cur = getattr(app, "_ai_settings_win", None)
+        if cur is not None:
+            try:
+                cur.lift()
+                cur.focus_force()
+                return
+            except tk.TclError:
+                pass
+        a = A.ai_cfg(app.cfg)
+        self.profiles = a["profiles"]                # 편집 중 사본
+        act = A.active_profile(app.cfg)
+        self.active = act["id"] if act else None
+        self.new_keys = {}                           # 프로필 id → 새로 입력한 키
+        self.sel = None
+        self.top = top = tk.Toplevel(app.root)
+        app._ai_settings_win = top
+        top.title(T(app, "settings_title"))
+        top.configure(bg=MC["bg"])
+        top.resizable(False, False)
+        top.transient(app.root)
+        top.protocol("WM_DELETE_WINDOW", self.close)
+        self._build()
+        self._fill_list(0 if self.profiles else None)
+        top.update_idletasks()
+        top.geometry(f"+{app.root.winfo_rootx() + 60}+{app.root.winfo_rooty() + 40}")
+        top.grab_set()
+
+    def t(self, k, **kw):
+        return T(self.app, k, **kw)
+
+    # ---------- 화면 ----------
+    def _build(self):
+        f = tk.Frame(self.top, bg=MC["bg"])
+        f.pack(fill="both", padx=18, pady=14)
+        tk.Label(f, text=self.t("registered"), bg=MC["bg"], fg=MC["text"],
+                 font=self.app.f_bold).pack(anchor="w")
+        lf = tk.Frame(f, bg=MC["bg"])
+        lf.pack(fill="x", pady=(4, 4))
+        self.lb = tk.Listbox(lf, height=5, width=52, activestyle="none",
+                             font=self.app.f_text, bd=1, relief="solid",
+                             highlightthickness=0, selectbackground=MC["list_hover"],
+                             selectforeground=MC["text"], exportselection=False)
+        self.lb.pack(side="left", fill="x", expand=True)
+        self.lb.bind("<<ListboxSelect>>", self._on_select)
+        bf = tk.Frame(f, bg=MC["bg"])
+        bf.pack(fill="x", pady=(0, 8))
+        self.bf = bf
+        sc.RoundButton(bf, text=self.t("add_api"), kind="secondary",
+                       command=lambda: self._add("api")).pack(side="left")
+        sc.RoundButton(bf, text=self.t("add_sub"), kind="secondary",
+                       command=lambda: self._add("sub")).pack(side="left", padx=(4, 0))
+        self.del_btn = sc.RoundButton(bf, text=self.t("delete"), kind="danger",
+                                      command=self._delete)
+        self.del_btn.pack(side="left", padx=(4, 0))
+        self.use_btn = sc.RoundButton(bf, text=self.t("use_this"), kind="primary",
+                                      command=self._use)
+        self.use_btn.pack(side="right")
+
+        # 선택한 연결 편집
+        self.form = tk.Frame(f, bg=MC["bg"], highlightthickness=1,
+                             highlightbackground="#E5E5E5")
+        self.form.pack(fill="x")
+        self.empty = tk.Label(f, text=self.t("no_profiles"), bg=MC["bg"], fg=MC["muted"],
+                              font=self.app.f_cap, wraplength=420, justify="left")
+        g = tk.Frame(self.form, bg=MC["bg"])
+        g.pack(fill="x", padx=12, pady=10)
+        self.g = g
+        tk.Label(g, text=self.t("name"), bg=MC["bg"]).grid(row=0, column=0, sticky="w")
+        self.name = ttk.Entry(g, width=31)
+        self.name.grid(row=0, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.name.bind("<KeyRelease>", lambda e: self._store(refresh=True))
+        # API
+        self.api_rows = []
+        lbl = tk.Label(g, text=self.t("provider"), bg=MC["bg"])
+        lbl.grid(row=1, column=0, sticky="w")
+        self.prov = ttk.Combobox(g, state="readonly", width=28,
+                                 values=[v["name"] for v in A.API_PROVIDERS.values()])
+        self.prov.grid(row=1, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.prov.bind("<<ComboboxSelected>>", lambda e: self._prov_changed())
+        self.prov_keys = list(A.API_PROVIDERS)
+        lbl2 = tk.Label(g, text=self.t("model"), bg=MC["bg"])
+        lbl2.grid(row=2, column=0, sticky="w")
+        self.model = ttk.Combobox(g, width=28)
+        self.model.grid(row=2, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.model.bind("<<ComboboxSelected>>", lambda e: self._store())
+        self.model.bind("<KeyRelease>", lambda e: self._store())
+        lbl3 = tk.Label(g, text=self.t("api_key"), bg=MC["bg"])
+        lbl3.grid(row=3, column=0, sticky="w")
+        self.key = ttk.Entry(g, width=31, show="•")
+        self.key.grid(row=3, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.key.bind("<KeyRelease>", lambda e: self._store())
+        self.key_info = tk.Label(g, bg=MC["bg"], fg=MC["muted"], font=self.app.f_cap)
+        self.key_info.grid(row=4, column=1, sticky="w", padx=(8, 0))
+        self.key_link = tk.Label(g, text=self.t("key_link"), bg=MC["bg"],
+                                 fg=MC["primary_hover"], cursor="hand2",
+                                 font=self.app.f_cap + ("underline",))
+        self.key_link.grid(row=5, column=1, sticky="w", padx=(8, 0))
+        self.key_link.bind("<Button-1>", lambda e: webbrowser.open(
+            A.API_PROVIDERS[self._prov()]["key_url"]))
+        note = tk.Label(g, text=self.t("key_note"), bg=MC["bg"], fg=MC["muted"],
+                        font=self.app.f_cap, wraplength=400, justify="left")
+        note.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.api_rows = [lbl, self.prov, lbl2, self.model, lbl3, self.key,
+                         self.key_info, self.key_link, note]
+        # 구독
+        self.sub_lbl = tk.Label(g, text=self.t("sub_app"), bg=MC["bg"])
+        self.sub_f = tk.Frame(g, bg=MC["bg"])
+        self.sub = tk.StringVar()
+        for k, info in A.SUB_PROVIDERS.items():
+            row = tk.Frame(self.sub_f, bg=MC["bg"])
+            row.pack(fill="x", pady=1)
+            inst = bool(A.find_cli(k))
+            ttk.Radiobutton(row, text=info["name"], value=k, variable=self.sub,
+                            command=lambda: self._store(refresh=True)).pack(side="left")
+            tk.Label(row, text=self.t("installed" if inst else "not_installed"),
+                     bg=MC["bg"], fg="#2E7D32" if inst else MC["muted"],
+                     font=self.app.f_cap).pack(side="left", padx=(6, 0))
+            lk = tk.Label(row, text="?", bg=MC["bg"], fg=MC["primary_hover"],
+                          cursor="hand2", font=self.app.f_cap + ("underline",))
+            lk.pack(side="left", padx=(6, 0))
+            lk.bind("<Button-1>", lambda e, u=info["help"]: webbrowser.open(u))
+            sc.Tooltip(lk, info["name"], self.t("login_hint", cmd=info["login"]))
+        self.test_btn = sc.RoundButton(g, text=self.t("test"), kind="secondary",
+                                       command=self.test)
+        self.test_btn.grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.msg = tk.Label(g, bg=MC["bg"], fg=MC["text"], font=self.app.f_cap,
+                            wraplength=400, justify="left")
+        self.msg.grid(row=10, column=0, columnspan=2, sticky="w")
+
+        tk.Label(f, text=self.t("privacy_note"), bg=MC["bg"], fg=MC["muted"],
+                 font=self.app.f_cap, wraplength=440, justify="left").pack(
+                     anchor="w", pady=(8, 6))
+        btns = tk.Frame(f, bg=MC["bg"])
+        btns.pack(fill="x")
+        sc.RoundButton(btns, text=self.t("cancel"), kind="secondary",
+                       command=self.close).pack(side="right")
+        sc.RoundButton(btns, text=self.t("save"), kind="primary",
+                       command=self.save).pack(side="right", padx=(0, 6))
+
+    def _fill_list(self, select=None):
+        self.lb.delete(0, "end")
+        for p in self.profiles:
+            kind = self.t("type_sub" if p.get("mode") == "sub" else "type_api")
+            mark = "●  " if p.get("id") == self.active else "    "
+            extra = f"  ({self.t('in_use')})" if p.get("id") == self.active else ""
+            self.lb.insert("end", f"{mark}{A.profile_label(p)}  ·  {kind}{extra}")
+        if select is not None and self.profiles:
+            select = max(0, min(select, len(self.profiles) - 1))
+            self.lb.selection_clear(0, "end")
+            self.lb.selection_set(select)
+            self.lb.see(select)
+            self._show(select)
+        elif not self.profiles:
+            self._show(None)
+
+    def _show(self, i):
+        self.sel = i
+        if i is None:
+            self.form.pack_forget()
+            self.empty.pack(anchor="w", after=self.bf)
+            for b in (self.del_btn, self.use_btn):
+                b.set_enabled(False)
+            return
+        self.empty.pack_forget()
+        if not self.form.winfo_ismapped():
+            self.form.pack(fill="x", after=self.bf)
+        for b in (self.del_btn, self.use_btn):
+            b.set_enabled(True)
+        p = self.profiles[i]
+        self.name.delete(0, "end")
+        self.name.insert(0, p.get("name") or "")
+        self.msg.configure(text="")
+        api = p.get("mode") != "sub"
+        for w in self.api_rows:
+            if api:
+                w.grid()
+            else:
+                w.grid_remove()
+        if api:
+            self.sub_lbl.grid_remove()
+            self.sub_f.grid_remove()
+            prov = p.get("provider") if p.get("provider") in self.prov_keys else "anthropic"
+            self.prov.current(self.prov_keys.index(prov))
+            models = A.API_PROVIDERS[prov]["models"]
+            self.model.configure(values=models)
+            self.model.set(p.get("model") or models[0])
+            self.key.delete(0, "end")
+            if p["id"] in self.new_keys:
+                self.key.insert(0, self.new_keys[p["id"]])
+            k = A.get_api_key(p["id"])
+            self.key_info.configure(text=self.t("key_saved", k=A.mask_key(k)) if k else "")
+        else:
+            self.sub_lbl.grid(row=7, column=0, sticky="nw", pady=(2, 0))
+            self.sub_f.grid(row=7, column=1, sticky="w", padx=(8, 0))
+            self.sub.set(p.get("provider") or "claude")
+
+    def _on_select(self, _=None):
+        cs = self.lb.curselection()
+        if cs:
+            self._show(cs[0])
+
+    def _prov(self):
+        return self.prov_keys[max(0, self.prov.current())]
+
+    def _prov_changed(self):
+        models = A.API_PROVIDERS[self._prov()]["models"]
+        self.model.configure(values=models)
+        self.model.set(models[0])
+        self._store(refresh=True)
+
+    def _store(self, refresh=False):
+        """입력 중인 값을 선택한 프로필에 반영."""
+        i = self.sel
+        if i is None:
+            return
+        p = self.profiles[i]
+        p["name"] = self.name.get().strip()
+        if p.get("mode") == "sub":
+            p["provider"] = self.sub.get() or "claude"
+            p.pop("model", None)
+        else:
+            p["provider"] = self._prov()
+            p["model"] = self.model.get().strip()
+            k = self.key.get().strip()
+            if k:
+                self.new_keys[p["id"]] = k
+            else:
+                self.new_keys.pop(p["id"], None)
+        if refresh:
+            self._fill_list_keep()
+
+    def _fill_list_keep(self):
+        i = self.sel
+        for j, p in enumerate(self.profiles):
+            kind = self.t("type_sub" if p.get("mode") == "sub" else "type_api")
+            mark = "●  " if p.get("id") == self.active else "    "
+            extra = f"  ({self.t('in_use')})" if p.get("id") == self.active else ""
+            txt = f"{mark}{A.profile_label(p)}  ·  {kind}{extra}"
+            if self.lb.get(j) != txt:
+                self.lb.delete(j)
+                self.lb.insert(j, txt)
+        if i is not None:
+            self.lb.selection_clear(0, "end")
+            self.lb.selection_set(i)
+
+    # ---------- 추가/삭제/사용 ----------
+    def _add(self, mode):
+        self._store()
+        pid = A.new_profile_id(self.profiles)
+        if mode == "sub":
+            prov = next((k for k in A.SUB_PROVIDERS if A.find_cli(k)), "claude")
+            p = {"id": pid, "name": "", "mode": "sub", "provider": prov}
+        else:
+            p = {"id": pid, "name": "", "mode": "api", "provider": "anthropic",
+                 "model": A.API_PROVIDERS["anthropic"]["models"][0]}
+        self.profiles.append(p)
+        if not self.active:
+            self.active = pid
+        self._fill_list(len(self.profiles) - 1)
+        self.name.focus_set()
+
+    def _delete(self):
+        i = self.sel
+        if i is None:
+            return
+        p = self.profiles.pop(i)
+        self.new_keys.pop(p["id"], None)
+        if self.active == p["id"]:
+            self.active = self.profiles[0]["id"] if self.profiles else None
+        self._fill_list(min(i, len(self.profiles) - 1) if self.profiles else None)
+
+    def _use(self):
+        self._store()
+        if self.sel is not None:
+            self.active = self.profiles[self.sel]["id"]
+            self._fill_list(self.sel)
+
+    # ---------- 저장/시험 ----------
+    def save(self):
+        self._store()
+        for p in self.profiles:            # API 는 키가 있어야 저장
+            if p.get("mode") != "sub" and not (self.new_keys.get(p["id"])
+                                              or A.get_api_key(p["id"])):
+                self._fill_list(self.profiles.index(p))
+                self.msg.configure(text=self.t("need_key"), fg="#D32F2F")
+                return
+        try:
+            for pid, k in self.new_keys.items():
+                A.set_api_key(pid, k)
+            A.prune_keys([p["id"] for p in self.profiles])
+        except Exception as e:
+            self.msg.configure(text=str(e), fg="#D32F2F")
+            return
+        ai = dict(self.app.cfg.get("ai") or {})
+        ai = {k: v for k, v in ai.items() if k in ("enabled",)}
+        try:
+            ai["enabled"] = bool(self.app.opt_ai.get())
+        except Exception:
+            ai["enabled"] = True
+        ai["profiles"] = self.profiles
+        ai["active"] = self.active
+        self.app.cfg["ai"] = ai
+        sc.save_cfg(self.app.cfg)
+        self.close()
+        if self.on_saved:
+            self.on_saved()
+        try:
+            self.app.status.set(self.t("saved"))
+        except Exception:
+            pass
+
+    def test(self):
+        self._store()
+        if self.sel is None:
+            return
+        prof = dict(self.profiles[self.sel])
+        key = self.new_keys.get(prof["id"])
+        self.msg.configure(text=self.t("testing"), fg=MC["muted"])
+        self.test_btn.set_enabled(False)
+
+        def work():
+            try:
+                r = A.test_connection(prof, api_key=key)
+                txt, col = self.t("test_ok", s=r["elapsed"]), "#2E7D32"
+            except A.AIError as e:
+                txt, col = self.t("test_fail", msg=str(e)[:300]), "#D32F2F"
+            except Exception as e:
+                txt, col = self.t("test_fail", msg=f"{type(e).__name__}: {e}"), "#D32F2F"
+
+            def show():
+                try:
+                    self.msg.configure(text=txt, fg=col)
+                    self.test_btn.set_enabled(True)
+                except tk.TclError:
+                    pass
+            try:
+                self.top.after(0, show)
+            except tk.TclError:
+                pass
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def close(self):
+        self.app._ai_settings_win = None
+        try:
+            self.top.grab_release()
+        except tk.TclError:
+            pass
+        try:
+            self.top.destroy()
+        except tk.TclError:
+            pass

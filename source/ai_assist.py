@@ -1,0 +1,664 @@
+# -*- coding: utf-8 -*-
+"""
+AI 어시스턴트 백엔드(화면 없음): 자연어 → 캡처 동작(JSON) 계획.
+
+연결 방식
+  - API   : Anthropic(Claude, 공식 SDK) / OpenAI / Google Gemini — API 키 사용
+  - 구독  : 이 PC 에 설치·로그인된 AI 명령줄 도구(Claude Code, Codex, Gemini CLI,
+            GitHub Copilot CLI, Cursor CLI)를 그대로 사용(추가 비용·키 없음)
+비밀 값(API 키)은 평문으로 저장하지 않는다.
+  - Windows: DPAPI(현재 사용자 계정으로 암호화) → ai_secrets.bin
+  - macOS  : 키체인에 둔 무작위 키로 암호화(HMAC-SHA256 스트림 + 무결성 태그) → ai_secrets.bin
+AI 는 정해진 동작(JSON)만 돌려주고, 실제 실행은 앱이 검사한 뒤 한다(AI 가 명령을 직접 실행하지 않음).
+"""
+
+import os
+import sys
+import json
+import time
+import hmac
+import shutil
+import hashlib
+import tempfile
+import subprocess
+import urllib.request
+import urllib.error
+
+IS_MAC = sys.platform == "darwin"
+
+# ------------------------------------------------------------------
+# 제공자 목록
+# ------------------------------------------------------------------
+API_PROVIDERS = {
+    "anthropic": {"name": "Claude (Anthropic)",
+                  "models": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+                  "key_url": "https://platform.claude.com/settings/keys"},
+    "openai": {"name": "ChatGPT (OpenAI)",
+               "models": ["gpt-5-mini", "gpt-5", "gpt-4.1-mini"],
+               "key_url": "https://platform.openai.com/api-keys"},
+    "gemini": {"name": "Gemini (Google)",
+               "models": ["gemini-2.5-flash", "gemini-2.5-pro"],
+               "key_url": "https://aistudio.google.com/apikey"},
+}
+
+# 구독형: 대표 AI 5종(설치된 명령줄 도구를 로그인 상태 그대로 사용)
+SUB_PROVIDERS = {
+    "claude": {"name": "Claude Code (Claude Pro/Max)", "exe": ["claude"],
+               "login": "claude  →  /login",
+               "help": "https://code.claude.com/docs/en/quickstart"},
+    "codex": {"name": "Codex CLI (ChatGPT Plus/Pro)", "exe": ["codex"],
+              "login": "codex login",
+              "help": "https://developers.openai.com/codex/cli"},
+    "gemini": {"name": "Gemini CLI (Google)", "exe": ["gemini"],
+               "login": "gemini  →  Login with Google",
+               "help": "https://geminicli.com/docs/"},
+    "copilot": {"name": "GitHub Copilot CLI", "exe": ["copilot"],
+                "login": "copilot  →  /login",
+                "help": "https://docs.github.com/copilot/how-tos/copilot-cli"},
+    "cursor": {"name": "Cursor CLI (Cursor Pro)", "exe": ["cursor-agent"],
+               "login": "cursor-agent login",
+               "help": "https://cursor.com/docs/cli/overview"},
+}
+
+# 설정(settings.json 의 "ai"): 여러 AI 연결(프로필)을 등록하고 하나를 골라 쓴다.
+#   {"enabled": bool, "active": "p1",
+#    "profiles": [{"id": "p1", "name": "...", "mode": "api"|"sub",
+#                  "provider": "anthropic"|"openai"|"gemini" 또는 구독 키, "model": "..."}]}
+# API 키는 프로필 id 별로 ai_secrets.bin 에 암호화 저장(settings.json 에는 없음).
+DEFAULT_AI_CFG = {"enabled": False, "active": None, "profiles": []}
+
+
+def ai_cfg(cfg):
+    d = dict(DEFAULT_AI_CFG)
+    d.update(cfg.get("ai") or {})
+    d["profiles"] = [dict(p) for p in (d.get("profiles") or []) if isinstance(p, dict)]
+    return d
+
+
+def profile_label(p):
+    if p.get("mode") == "sub":
+        kind = SUB_PROVIDERS.get(p.get("provider"), {}).get("name", "?")
+    else:
+        kind = API_PROVIDERS.get(p.get("provider"), {}).get("name", "?")
+    name = (p.get("name") or "").strip()
+    return name or kind.split(" (")[0]
+
+
+def new_profile_id(profiles):
+    n = 1
+    ids = {p.get("id") for p in profiles}
+    while f"p{n}" in ids:
+        n += 1
+    return f"p{n}"
+
+
+def active_profile(cfg):
+    a = ai_cfg(cfg)
+    for p in a["profiles"]:
+        if p.get("id") == a.get("active"):
+            return p
+    return a["profiles"][0] if a["profiles"] else None
+
+
+# ------------------------------------------------------------------
+# 비밀 값 저장(평문 금지)
+# ------------------------------------------------------------------
+def _secrets_path():
+    if IS_MAC:
+        base = os.path.join(os.path.expanduser("~"), "Library", "Application Support")
+    else:
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    d = os.path.join(base, "ScrollCapture")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, "ai_secrets.bin")
+
+
+if not IS_MAC:
+    import ctypes
+    from ctypes import wintypes
+
+    class _BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD),
+                    ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    def _blob(data):
+        buf = ctypes.create_string_buffer(data, len(data))
+        return _BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), buf
+
+    _ENTROPY = b"ScrollCapture.ai.v1"
+
+    def _protect(data):
+        inp, _b1 = _blob(data)
+        ent, _b2 = _blob(_ENTROPY)
+        out = _BLOB()
+        if not ctypes.windll.crypt32.CryptProtectData(
+                ctypes.byref(inp), "ScrollCapture", ctypes.byref(ent), None, None,
+                0x1, ctypes.byref(out)):               # UI_FORBIDDEN
+            raise OSError("CryptProtectData failed")
+        try:
+            return ctypes.string_at(out.pbData, out.cbData)
+        finally:
+            ctypes.windll.kernel32.LocalFree(out.pbData)
+
+    def _unprotect(data):
+        inp, _b1 = _blob(data)
+        ent, _b2 = _blob(_ENTROPY)
+        out = _BLOB()
+        if not ctypes.windll.crypt32.CryptUnprotectData(
+                ctypes.byref(inp), None, ctypes.byref(ent), None, None,
+                0x1, ctypes.byref(out)):
+            raise OSError("CryptUnprotectData failed")
+        try:
+            return ctypes.string_at(out.pbData, out.cbData)
+        finally:
+            ctypes.windll.kernel32.LocalFree(out.pbData)
+else:
+    _KC_SERVICE = "ScrollCapture AI"
+    _KC_ACCOUNT = "secrets-key"
+
+    def _master_key():
+        """키체인의 무작위 32바이트 키(없으면 만든다)."""
+        try:
+            r = subprocess.run(["security", "find-generic-password", "-s", _KC_SERVICE,
+                                "-a", _KC_ACCOUNT, "-w"], capture_output=True,
+                               text=True, timeout=10)
+            if r.returncode == 0 and len(r.stdout.strip()) == 64:
+                return bytes.fromhex(r.stdout.strip())
+        except Exception:
+            pass
+        key = os.urandom(32)
+        r = subprocess.run(["security", "add-generic-password", "-U", "-s", _KC_SERVICE,
+                            "-a", _KC_ACCOUNT, "-w", key.hex()],
+                           capture_output=True, text=True, timeout=10)
+        if r.returncode != 0:
+            raise OSError("keychain: " + (r.stderr or "").strip())
+        return key
+
+    def _stream(key, nonce, n):
+        out = bytearray()
+        i = 0
+        while len(out) < n:
+            out += hmac.new(key, nonce + i.to_bytes(8, "big"), hashlib.sha256).digest()
+            i += 1
+        return bytes(out[:n])
+
+    def _protect(data):
+        mk = _master_key()
+        ek = hmac.new(mk, b"enc", hashlib.sha256).digest()
+        ak = hmac.new(mk, b"auth", hashlib.sha256).digest()
+        nonce = os.urandom(16)
+        ct = bytes(a ^ b for a, b in zip(data, _stream(ek, nonce, len(data))))
+        tag = hmac.new(ak, nonce + ct, hashlib.sha256).digest()
+        return b"SCK1" + nonce + tag + ct
+
+    def _unprotect(blob):
+        if blob[:4] != b"SCK1":
+            raise OSError("bad secrets file")
+        mk = _master_key()
+        ek = hmac.new(mk, b"enc", hashlib.sha256).digest()
+        ak = hmac.new(mk, b"auth", hashlib.sha256).digest()
+        nonce, tag, ct = blob[4:20], blob[20:52], blob[52:]
+        if not hmac.compare_digest(tag, hmac.new(ak, nonce + ct, hashlib.sha256).digest()):
+            raise OSError("secrets file was modified")
+        return bytes(a ^ b for a, b in zip(ct, _stream(ek, nonce, len(ct))))
+
+
+def load_secrets():
+    try:
+        with open(_secrets_path(), "rb") as f:
+            blob = f.read()
+        return json.loads(_unprotect(blob).decode("utf-8"))
+    except FileNotFoundError:
+        return {}
+    except Exception:
+        return {}
+
+
+def save_secrets(d):
+    blob = _protect(json.dumps(d).encode("utf-8"))
+    tmp = _secrets_path() + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(blob)
+    os.replace(tmp, _secrets_path())
+
+
+def get_api_key(profile_id):
+    """프로필 id 의 API 키(없으면 '')."""
+    return (load_secrets().get("api_keys") or {}).get(profile_id) or ""
+
+
+def set_api_key(profile_id, key):
+    """키 저장(빈 값이면 삭제)."""
+    d = load_secrets()
+    keys = d.setdefault("api_keys", {})
+    if key:
+        keys[profile_id] = key
+    else:
+        keys.pop(profile_id, None)
+    save_secrets(d)
+
+
+def prune_keys(profile_ids):
+    """삭제된 프로필의 키를 지운다."""
+    d = load_secrets()
+    keys = d.get("api_keys") or {}
+    gone = [k for k in keys if k not in set(profile_ids)]
+    if gone:
+        for k in gone:
+            keys.pop(k, None)
+        save_secrets(d)
+
+
+def mask_key(k):
+    return (k[:4] + "…" + k[-4:]) if k and len(k) > 12 else ("•" * len(k or ""))
+
+
+# ------------------------------------------------------------------
+# 구독형: 설치된 명령줄 도구 찾기·실행
+# ------------------------------------------------------------------
+def _extra_dirs():
+    h = os.path.expanduser("~")
+    if IS_MAC:
+        return [os.path.join(h, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin",
+                os.path.join(h, ".npm-global", "bin"), os.path.join(h, ".cursor", "bin")]
+    ad = os.environ.get("APPDATA", "")
+    la = os.environ.get("LOCALAPPDATA", "")
+    return [os.path.join(h, ".local", "bin"), os.path.join(ad, "npm"),
+            os.path.join(la, "Programs", "cursor-agent"),
+            os.path.join(la, "cursor-agent"), os.path.join(h, ".cursor", "bin")]
+
+
+def find_cli(provider):
+    """설치된 실행 파일 경로(없으면 None)."""
+    info = SUB_PROVIDERS[provider]
+    for exe in info["exe"]:
+        p = shutil.which(exe)
+        if p:
+            return p
+        for d in _extra_dirs():
+            for ext in ([""] if IS_MAC else [".exe", ".cmd", ".bat", ""]):
+                c = os.path.join(d, exe + ext)
+                if os.path.isfile(c):
+                    return c
+    return None
+
+
+def _no_window():
+    return {} if IS_MAC else {"creationflags": 0x08000000}   # CREATE_NO_WINDOW
+
+
+class AIError(Exception):
+    def __init__(self, message, kind="error", help_url=None):
+        super().__init__(message)
+        self.kind = kind            # not_configured / not_installed / auth / error
+        self.help_url = help_url
+
+
+def _run_cli(provider, prompt, timeout=180):
+    exe = find_cli(provider)
+    info = SUB_PROVIDERS[provider]
+    if not exe:
+        raise AIError(f"{info['name']} not installed", "not_installed", info["help"])
+    work = tempfile.mkdtemp(prefix="sc_ai_")     # 빈 작업 폴더(파일 접근 범위 최소화)
+    out_file = os.path.join(work, "answer.txt")
+    stdin = prompt
+    if provider == "claude":
+        args = [exe, "-p", "--output-format", "text"]
+    elif provider == "codex":
+        args = [exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only",
+                "--color", "never", "-o", out_file, "-"]
+    elif provider == "gemini":
+        args = [exe, "-p", "Follow the instructions given on standard input.",
+                "--output-format", "json"]
+    elif provider == "copilot":
+        args = [exe, "-s"]
+    else:   # cursor: 요청을 파일로 두고 읽게 한다(표준입력 미지원 대비)
+        with open(os.path.join(work, "request.md"), "w", encoding="utf-8") as f:
+            f.write(prompt)
+        args = [exe, "-p", "--output-format", "text",
+                "Read request.md in the current folder and answer exactly as it says."]
+        stdin = ""
+    env = dict(os.environ)
+    env.setdefault("NO_COLOR", "1")
+    try:
+        r = subprocess.run(args, input=stdin, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", cwd=work,
+                           timeout=timeout, env=env, **_no_window())
+    except subprocess.TimeoutExpired:
+        raise AIError(f"{info['name']}: no answer in {timeout}s")
+    except OSError as e:
+        raise AIError(f"{info['name']}: {e}", "not_installed", info["help"])
+    out = r.stdout or ""
+    if provider == "codex" and os.path.isfile(out_file):
+        with open(out_file, encoding="utf-8", errors="replace") as f:
+            out = f.read()
+    if provider == "gemini":
+        try:
+            out = json.loads(out).get("response", out)
+        except Exception:
+            pass
+    shutil.rmtree(work, ignore_errors=True)
+    if r.returncode != 0 or not out.strip():
+        err = ((r.stderr or "") + "\n" + (r.stdout or "")).strip()
+        low = err.lower()
+        kind = "auth" if any(k in low for k in (
+            "login", "log in", "logged", "auth", "credential", "api key", "unauthorized",
+            "401", "subscription", "sign in")) else "error"
+        raise AIError(f"{info['name']}: {err[-600:] or 'exit ' + str(r.returncode)}",
+                      kind, info["help"])
+    return out
+
+
+# ------------------------------------------------------------------
+# API 호출
+# ------------------------------------------------------------------
+def _ssl_ctx():
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+def _post_json(url, body, headers, timeout=90):
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
+                                 headers=dict(headers, **{"Content-Type": "application/json"}),
+                                 method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_ctx()) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        msg = e.read().decode("utf-8", "replace")[:600]
+        kind = "auth" if e.code in (401, 403) else "error"
+        raise AIError(f"HTTP {e.code}: {msg}", kind)
+    except urllib.error.URLError as e:
+        raise AIError(f"network: {e.reason}")
+
+
+def _call_anthropic(key, model, system, messages, schema):
+    try:
+        import anthropic
+    except ImportError:
+        raise AIError("anthropic package missing")
+    client = anthropic.Anthropic(api_key=key, timeout=120.0, max_retries=2)
+    oc = {"format": {"type": "json_schema", "schema": schema}}
+    if model in API_PROVIDERS["anthropic"]["models"]:
+        oc["effort"] = "low"             # 짧은 명령 해석 — 빠르게
+    try:
+        try:
+            resp = client.messages.create(model=model, max_tokens=16000, system=system,
+                                          messages=messages, output_config=oc)
+        except anthropic.BadRequestError:
+            # 모델이 구조화 출력/effort 를 지원하지 않으면 프롬프트 지시만으로 다시
+            resp = client.messages.create(model=model, max_tokens=16000, system=system,
+                                          messages=messages)
+    except anthropic.AuthenticationError:
+        raise AIError("Claude API key is invalid", "auth",
+                      API_PROVIDERS["anthropic"]["key_url"])
+    except anthropic.PermissionDeniedError as e:
+        raise AIError(f"Claude API: permission denied ({e.message})", "auth")
+    except anthropic.NotFoundError:
+        raise AIError(f"Claude API: model '{model}' not found")
+    except anthropic.RateLimitError:
+        raise AIError("Claude API: rate limited — try again shortly")
+    except anthropic.APIStatusError as e:
+        raise AIError(f"Claude API error {e.status_code}: {e.message}")
+    except anthropic.APIConnectionError:
+        raise AIError("Claude API: network error")
+    if resp.stop_reason == "refusal":
+        return json.dumps({"reply": "", "refused": True, "actions": []})
+    return next((b.text for b in resp.content if b.type == "text"), "")
+
+
+def _call_openai(key, model, system, messages, schema):
+    body = {"model": model,
+            "messages": [{"role": "system", "content": system}] + messages,
+            "response_format": {"type": "json_schema",
+                                "json_schema": {"name": "capture_plan", "strict": True,
+                                                "schema": schema}}}
+    r = _post_json("https://api.openai.com/v1/chat/completions", body,
+                   {"Authorization": f"Bearer {key}"})
+    try:
+        return r["choices"][0]["message"]["content"] or ""
+    except (KeyError, IndexError):
+        raise AIError("OpenAI: unexpected response")
+
+
+def _call_gemini(key, model, system, messages, schema):
+    contents = [{"role": "model" if m["role"] == "assistant" else "user",
+                 "parts": [{"text": m["content"]}]} for m in messages]
+    body = {"systemInstruction": {"parts": [{"text": system}]},
+            "contents": contents,
+            "generationConfig": {"responseMimeType": "application/json"}}
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{model}:generateContent")
+    r = _post_json(url, body, {"x-goog-api-key": key})
+    try:
+        return "".join(p.get("text", "") for p in
+                       r["candidates"][0]["content"]["parts"])
+    except (KeyError, IndexError):
+        raise AIError("Gemini: unexpected response")
+
+
+# ------------------------------------------------------------------
+# 계획(자연어 → 동작)
+# ------------------------------------------------------------------
+CMDS = ["scroll", "shot", "pick", "list_windows", "list_monitors", "crop", "open",
+        "open_folder", "copy"]
+
+
+def _nul(t):
+    return {"type": [t, "null"]}
+
+
+ACTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "cmd": {"type": "string", "enum": CMDS},
+        "window": _nul("string"),
+        "monitor": _nul("integer"),
+        "region": {"type": ["array", "null"], "items": {"type": "integer"}},
+        "pick": _nul("string"),
+        "scroll": _nul("boolean"),
+        "sticky": _nul("boolean"),
+        "from_current": _nul("boolean"),
+        "speed": _nul("number"),
+        "max_height": _nul("integer"),
+        "file": _nul("string"),
+        "box": {"type": ["array", "null"], "items": {"type": "integer"}},
+        "trim_top": _nul("integer"),
+        "trim_bottom": _nul("integer"),
+        "trim_left": _nul("integer"),
+        "trim_right": _nul("integer"),
+    },
+    "additionalProperties": False,
+}
+ACTION_SCHEMA["required"] = list(ACTION_SCHEMA["properties"])
+
+PLAN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reply": {"type": "string"},
+        "refused": {"type": "boolean"},
+        "actions": {"type": "array", "items": ACTION_SCHEMA},
+    },
+    "required": ["reply", "refused", "actions"],
+    "additionalProperties": False,
+}
+
+SYSTEM_TEMPLATE = """You are the AI assistant built into ScrollCapture, a screen-capture app on {os}.
+You ONLY help with screen capture using the actions below: capturing a window, monitor or
+screen region (once, or as a full-length scrolling capture), letting the user pick a target
+with the mouse, listing windows/monitors, and cropping / opening / copying captured images.
+You may also explain how to use ScrollCapture.
+For anything else (general questions, coding, translation, chit-chat ...) set "refused": true,
+"actions": [] and say briefly, in the user's language, that you can only help with captures.
+
+Answer with ONE JSON object only, no other text:
+{{"reply": "<1-2 short sentences in the user's language>", "refused": false, "actions": [ ... ]}}
+Each action has ALL of these keys; use null for keys that do not apply:
+  cmd: one of {cmds}
+    scroll / shot   - capture the target (scroll = whole scrolling content, shot = visible only)
+    pick            - user selects the target with the mouse; set pick and scroll
+    list_windows / list_monitors / open_folder
+    crop / open / copy - work on an image file ("file": "last" = most recent capture)
+  window: window id from the list below (preferred) or part of its title / app name
+  monitor: monitor number   region: [x, y, w, h] in screen coordinates
+  pick: "region" | "window" | "display"      scroll: true / false (for pick)
+  sticky: true if the page has fixed headers/side menus (web admin pages, docs sites)
+  from_current: true = start from the current scroll position instead of the top
+  speed: 0.5..3 (null = app setting)          max_height: stop at this height in px
+  file: "last" or a path   box: [x, y, w, h] in image pixels   trim_top/trim_bottom/trim_left/trim_right: px
+Rules: use exactly one target (window, monitor, region) for scroll/shot. If the user does not
+say which window, or several windows match, use cmd "pick" (pick: "window") instead of guessing.
+"화면/스크린/전체 화면" means a monitor (use monitor 1 = primary unless told otherwise).
+Keep the reply short; do not invent file paths.
+
+Open windows (id | app | title):
+{windows}
+Monitors: {monitors}
+Last capture: {last}
+"""
+
+
+def build_system(windows, monitors, last_file):
+    wl = "\n".join(f"{w['id']} | {w['app']} | {w['title'][:70]}"
+                   for w in windows[:40]) or "(none)"
+    ml = ", ".join(f"{m['index']}: {m['w']}x{m['h']}{' primary' if m['primary'] else ''}"
+                   for m in monitors) or "(unknown)"
+    return SYSTEM_TEMPLATE.format(os="macOS" if IS_MAC else "Windows",
+                                  cmds=", ".join(CMDS), windows=wl, monitors=ml,
+                                  last=last_file or "none")
+
+
+def extract_json(text):
+    """응답에서 첫 JSON 객체를 꺼낸다(코드 블록·앞뒤 설명이 섞여도)."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = t.strip("`")
+        t = t[t.find("\n") + 1:] if "\n" in t else t
+    start = t.find("{")
+    while start >= 0:
+        depth, in_str, esc = 0, False, False
+        for i in range(start, len(t)):
+            ch = t[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+                continue
+            if ch == '"':
+                in_str = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(t[start:i + 1])
+                    except ValueError:
+                        break
+        start = t.find("{", start + 1)
+    return None
+
+
+def validate_plan(p):
+    """AI 응답 검사 — 알려진 동작·키만 남긴다."""
+    if not isinstance(p, dict):
+        return None
+    out = {"reply": str(p.get("reply") or "")[:1000],
+           "refused": bool(p.get("refused")), "actions": []}
+    for a in (p.get("actions") or [])[:5]:
+        if not isinstance(a, dict) or a.get("cmd") not in CMDS:
+            continue
+        clean = {"cmd": a["cmd"]}
+        for k in ACTION_SCHEMA["properties"]:
+            if k != "cmd" and a.get(k) is not None:
+                clean[k] = a[k]
+        if clean.get("pick") not in (None, "region", "window", "display"):
+            clean.pop("pick")
+        out["actions"].append(clean)
+    if out["refused"]:
+        out["actions"] = []
+    return out
+
+
+def plan_with(prof, history, user_text, windows, monitors, last_file, api_key=None):
+    """prof: AI 연결 프로필. history: [{'role': 'user'|'assistant', 'content': str}]"""
+    if not prof:
+        raise AIError("no AI selected", "not_configured")
+    system = build_system(windows, monitors, last_file)
+    msgs = [m for m in history[-8:]] + [{"role": "user", "content": user_text}]
+    prov = prof.get("provider")
+    if prof.get("mode") == "sub":
+        if prov not in SUB_PROVIDERS:
+            raise AIError("no AI selected", "not_configured")
+        convo = "\n".join(f"{'User' if m['role'] == 'user' else 'Assistant'}: {m['content']}"
+                          for m in msgs)
+        prompt = (system + "\n\nConversation so far (answer the last User message):\n"
+                  + convo + "\n\nRespond with the JSON object only.")
+        raw = _run_cli(prov, prompt)
+    else:
+        if prov not in API_PROVIDERS:
+            raise AIError("no AI selected", "not_configured")
+        key = api_key or get_api_key(prof.get("id"))
+        if not key:
+            raise AIError("API key is not set", "not_configured")
+        model = (prof.get("model") or "").strip() or API_PROVIDERS[prov]["models"][0]
+        fn = {"anthropic": _call_anthropic, "openai": _call_openai,
+              "gemini": _call_gemini}[prov]
+        raw = fn(key, model, system, msgs, PLAN_SCHEMA)
+    p = validate_plan(extract_json(raw))
+    if p is None:
+        if os.environ.get("SC_AI_DEBUG"):
+            print("AI raw:", raw[:2000], file=sys.stderr)
+        # JSON 이 아니면 문장 그대로 답으로(동작 없음)
+        return {"reply": (raw or "").strip()[:800], "refused": False, "actions": []}
+    return p
+
+
+def plan(cfg, history, user_text, windows, monitors, last_file):
+    """지금 선택된(active) AI 연결로 계획."""
+    return plan_with(active_profile(cfg), history, user_text, windows, monitors,
+                     last_file)
+
+
+def profile_ready(prof):
+    if not prof:
+        return False
+    if prof.get("mode") == "sub":
+        return prof.get("provider") in SUB_PROVIDERS and bool(find_cli(prof["provider"]))
+    return prof.get("provider") in API_PROVIDERS and bool(get_api_key(prof.get("id")))
+
+
+def is_configured(cfg):
+    return profile_ready(active_profile(cfg))
+
+
+def test_connection(prof, api_key=None):
+    """설정 화면의 [연결 시험]: 짧은 요청 1번."""
+    t0 = time.time()
+    p = plan_with(prof, [], "Capture my primary monitor once.", [],
+                  [{"index": 1, "w": 1920, "h": 1080, "primary": True}], None,
+                  api_key=api_key)
+    return {"ok": True, "elapsed": round(time.time() - t0, 1), "plan": p}
+
+
+# 시험(CI)용 가짜 AI: SC_AI_FAKE=1 이면 간단한 규칙으로 계획을 만든다.
+def fake_plan(user_text, windows):
+    t = user_text.lower()
+    if any(k in t for k in ("날씨", "weather", "코드", "번역")):
+        return {"reply": "캡처 관련 요청만 도와드릴 수 있어요.", "refused": True, "actions": []}
+    for w in windows:
+        app_, tok = w["app"].lower(), w["title"].lower()[:12]
+        if (app_ and app_ in t) or (tok and tok in t):
+            return {"reply": f"{w['app']} 창을 스크롤 캡처합니다.", "refused": False,
+                    "actions": [{"cmd": "scroll" if "스크롤" in t or "scroll" in t else "shot",
+                                 "window": str(w["id"]),
+                                 "sticky": True if "고정" in t or "sticky" in t else None}]}
+    return {"reply": "캡처할 창을 선택해 주세요.", "refused": False,
+            "actions": [{"cmd": "pick", "pick": "window", "scroll": True}]}

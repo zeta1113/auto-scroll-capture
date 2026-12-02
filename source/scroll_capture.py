@@ -1851,6 +1851,11 @@ def _capture_scrolling_region(region, status_cb, opts):
     if w < 10 or h < 10:
         raise RuntimeError(S.get("err_small_region", "선택한 영역이 너무 작습니다."))
     cx, cy = x + w // 2, y + h // 2
+    if opts.get("point"):                  # CLI/AI: 스크롤할 위치 지정(화면 좌표)
+        px_, py_ = opts["point"]
+        if x <= px_ < x + w and y <= py_ < y + h:
+            cx, cy = int(px_), int(py_)
+    max_out_h = int(opts.get("max_height") or 0)   # CLI/AI: 결과 최대 높이(이미지 px)
 
     # 캡처 중 마우스 포인터를 옮기지 않는다(사용자 요청): park(커서 이동) 사용 안 함.
     park = None
@@ -2247,6 +2252,11 @@ def _capture_scrolling_region(region, status_cb, opts):
 
         def halted():
             """본 캡처 중: 취소면 예외, 중지면 True(여기까지 저장)."""
+            if max_out_h and canvas.shape[0] >= max_out_h:
+                if ctl is not None:
+                    ctl.stopped = True
+                _dbg(f"max height reached {canvas.shape[0]}")
+                return True
             if ctl is None:
                 return False
             if ctl.cancel.is_set():
@@ -4956,8 +4966,8 @@ class App:
                 self.root.tk.call("tk", "scaling", 96.0 / 72.0)
             except Exception:
                 pass
-        self.root.geometry("560x760")
-        self.root.minsize(520, 680)
+        self.root.geometry(f"{560 + self._ai_width()}x760")
+        self.root.minsize(520 + self._ai_width(), 680)
         self.root.configure(bg=MC["bg"])
         try:
             ico = resource_path("icon.ico")
@@ -4988,6 +4998,9 @@ class App:
         self.split_height_var = tk.StringVar(
             value=str(int(self.cfg.get("split_height", 4000) or 4000)))
         self.opt_expanded = tk.BooleanVar(value=bool(self.cfg.get("options_expanded", False)))
+        self.opt_ai = tk.BooleanVar(value=bool((self.cfg.get("ai") or {}).get("enabled")))
+        self._ai_cb = None          # AI 어시스턴트가 시작한 캡처의 완료 콜백
+        self._ai_last = None        # 마지막으로 저장한 캡처 파일
         self.speed_idx = tk.IntVar(value=int(self.cfg.get("speed_idx", SPEED_DEFAULT_IDX)))
         self.status = tk.StringVar()
         self._update_info = None   # 사용 가능한 업데이트 정보
@@ -5166,7 +5179,114 @@ class App:
         except Exception:
             pass
 
+    # ---------- AI 어시스턴트 ----------
+    def _ai_width(self):
+        try:
+            on = self.opt_ai.get()
+        except AttributeError:
+            on = bool((self.cfg.get("ai") or {}).get("enabled"))
+        if not on:
+            return 0
+        import ai_ui
+        return ai_ui.CHAT_W
+
+    def _make_chat(self):
+        import ai_ui
+        self.chat = ai_ui.ChatPanel(self.root, self)
+        slaves = self.root.pack_slaves()
+        kw = {"before": slaves[0]} if slaves else {}
+        self.chat.pack(side="right", fill="y", **kw)
+
+    def _toggle_ai(self):
+        import ai_ui
+        on = self.opt_ai.get()
+        self._save_cfg()
+        self.root.update_idletasks()
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        if on and getattr(self, "chat", None) is None:
+            self.root.minsize(520 + ai_ui.CHAT_W, 680)
+            self.root.geometry(f"{w + ai_ui.CHAT_W}x{h}")
+            self._make_chat()
+        elif not on and getattr(self, "chat", None) is not None:
+            try:
+                self.chat.popup.close()
+                self.chat.destroy()
+            except Exception:
+                pass
+            self.chat = None
+            self.root.minsize(520, 680)
+            self.root.geometry(f"{max(520, w - ai_ui.CHAT_W)}x{h}")
+
+    def _open_ai_settings(self):
+        import ai_ui
+
+        def saved():
+            if getattr(self, "chat", None) is not None:
+                self.chat.refresh_state()
+        ai_ui.AISettingsDialog(self, on_saved=saved)
+
+    def ai_last_file(self):
+        p = self._ai_last
+        if p and os.path.isfile(p):
+            return p
+        try:     # 저장 폴더에서 가장 최근 파일
+            d = self.save_dir.get()
+            fs = [os.path.join(d, f) for f in os.listdir(d)
+                  if f.lower().endswith((".png", ".jpg", ".jpeg"))]
+            return max(fs, key=os.path.getmtime) if fs else None
+        except OSError:
+            return None
+
+    def ai_files_added(self, paths):
+        if paths:
+            self._ai_last = paths[0]
+            try:
+                d = os.path.abspath(self.save_dir.get())
+                if os.path.dirname(os.path.abspath(paths[0])) == d:
+                    self._prepend_files(paths, None)
+            except Exception:
+                pass
+
+    def ai_capture(self, kind, target, overrides, cb):
+        """AI 어시스턴트/'/' 명령의 캡처. target: {'pick': region|window|display} 또는
+        capture_api 대상(window/monitor/region/all). 끝나면 cb(결과 dict)."""
+        if self.busy or self._starting:
+            cb({"ok": False, "error": "busy"})
+            return
+        if "pick" in target:
+            self._ai_cb = cb
+            self._ai_req = {"overrides": overrides or {}}
+            self.start_capture(f"{kind}_{target['pick']}")
+            return
+
+        def work():
+            try:
+                import capture_api as api
+                region, h, _desc = api.resolve_target(target)
+            except Exception as e:
+                msg = getattr(e, "message", None) or str(e)
+                self.root.after(0, lambda: cb({"ok": False, "error": msg}))
+                return
+
+            def go():
+                self._ai_cb = cb
+                self._ai_req = {"preset": (region, h), "overrides": overrides or {}}
+                self.start_capture(f"{kind}_window" if h else f"{kind}_region")
+            self.root.after(0, go)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _ai_finish(self, res):
+        cb, self._ai_cb = self._ai_cb, None
+        if cb is not None:
+            try:
+                cb(res)
+            except Exception:
+                pass
+
     def _save_cfg(self):
+        ai = dict(self.cfg.get("ai") or {})
+        ai["enabled"] = bool(self.opt_ai.get())
+        self.cfg["ai"] = ai
         self.cfg.update({
             "scroll_top": self.opt_scroll_top.get(),
             "multi_monitor": self.opt_multi.get(),
@@ -5349,6 +5469,11 @@ class App:
             w.destroy()
         self.root.title(f"{APP_TITLE} v{APP_VERSION}")
 
+        # AI 어시스턴트 채팅 패널(오른쪽, 세로 전체) — 다른 위젯보다 먼저 pack
+        self.chat = None
+        if self.opt_ai.get():
+            self._make_chat()
+
         # 업데이트 알림 배너(사용 가능할 때만 표시)
         self.update_bar = tk.Frame(self.root, bg=MC["list_hover"])
         self.update_lbl = tk.Label(self.update_bar, bg=MC["list_hover"],
@@ -5441,7 +5566,15 @@ class App:
         self.split_height_entry.bind("<FocusOut>", self._on_split_height_focusout)
         self._update_split_state()
 
-        # 2칸: 항상 위에 위치(맨 위) / 언어 / 단축키 매핑 / 업데이트 확인
+        # 2칸: AI Assistant 사용 + 설정 / 항상 위에 위치 / 언어 / 단축키 매핑 / 업데이트 확인
+        aif = ttk.Frame(col2)
+        aif.pack(anchor="w", fill="x", pady=(0, 2))
+        import ai_ui
+        ttk.Checkbutton(aif, text=ai_ui.T(self, "opt_ai"), variable=self.opt_ai,
+                        command=self._toggle_ai).pack(side="left")
+        RoundButton(aif, text=ai_ui.T(self, "btn_ai_settings"), kind="secondary",
+                    padx=8, pady=2, command=self._open_ai_settings).pack(
+                        side="left", padx=(6, 0))
         ttk.Checkbutton(col2, text=self.t("opt_on_top"),
                         variable=self.opt_on_top,
                         command=self._toggle_topmost).pack(anchor="w", pady=(0, 4))
@@ -5706,16 +5839,21 @@ class App:
         return region, hwnd
 
     def _start_capture(self, mode):
-        self._hidden = self.opt_hide.get()
+        req = getattr(self, "_ai_req", None)       # AI 어시스턴트 요청(대상·옵션)
+        self._ai_req = None
+        preset = (req or {}).get("preset")
+        # AI 가 시작한 캡처는 채팅 창이 대상을 가리지 않도록 항상 숨긴다
+        self._hidden = self.opt_hide.get() or req is not None
         # 캡처를 누른 '그 순간'의 화면을 가장 먼저 고정한다(마우스 오버 메뉴·영상 프레임 유지).
         # 앱 창은 숨기면 지연이 생기므로, 찍는 순간에만 캡처에서 제외한다.
         frozen = None
-        excl = self._hidden and self.root.state() == "normal"
+        excl = self._hidden and self.root.state() == "normal" and preset is None
         try:
-            if excl:
-                set_main_capture_excluded(self.root, True)
-                time.sleep(0.05)
-            frozen = freeze_screen()
+            if preset is None:
+                if excl:
+                    set_main_capture_excluded(self.root, True)
+                    time.sleep(0.05)
+                frozen = freeze_screen()
         except Exception:
             frozen = None
         finally:
@@ -5729,16 +5867,23 @@ class App:
         time.sleep(0.15 if frozen is None or mode.startswith("scroll_") else 0.05)
 
         # ---- 대상 영역 선택 ----  (선택 중 Esc 는 전역 키로도 받아 취소)
-        self._apply_hotkeys(capturing=True)
-        try:
-            region, hwnd = self._pick_target(mode, frozen)
-        finally:
-            self._apply_hotkeys()
+        if preset is not None:
+            region, hwnd = preset
+            if hwnd:
+                ensure_foreground(hwnd)
+                time.sleep(0.3)
+        else:
+            self._apply_hotkeys(capturing=True)
+            try:
+                region, hwnd = self._pick_target(mode, frozen)
+            finally:
+                self._apply_hotkeys()
 
         if not region:
             if self._hidden:
                 self.root.deiconify()
             self.status.set(self.t("status_cancelled"))
+            self._ai_finish({"ok": False, "cancelled": True})
             return
 
         self._set_busy(True)
@@ -5767,6 +5912,15 @@ class App:
         }
         if IS_MAC:
             opts["strings"]["err_no_scroll"] = self.t("err_no_scroll_mac")
+        ov = (req or {}).get("overrides") or {}
+        if ov.get("sticky") is not None:
+            opts["handle_sticky"] = bool(ov["sticky"])
+        if ov.get("from_current"):
+            opts["auto_top"] = False
+        if ov.get("speed"):
+            opts["speed"] = max(0.5, min(3.0, float(ov["speed"])))
+        if ov.get("max_height"):
+            opts["max_height"] = int(ov["max_height"])
         # 중지/취소: 떠 있는 패널 + 전역 Esc
         self._ctl = CaptureControl()
         opts["control"] = self._ctl
@@ -5824,6 +5978,7 @@ class App:
         # 준비 단계(맨 위 이동/고정 영역 감지)에서 [중지] → 이어붙인 결과가 없어 저장 안 함
         self.status.set(self.t("status_stopped_early" if early_stop
                                else "status_cancelled"))
+        self._ai_finish({"ok": False, "cancelled": True})
 
     def _worker(self, region, opts):
         try:
@@ -5909,6 +6064,10 @@ class App:
         self._prepend_files([path], img)            # 목록: 새 파일만 맨 위에 추가
         if self.opt_auto_copy.get():                 # 클립보드 복사(옵션)
             self._copy_async(done, path=path, img=img)
+        self._ai_last = path
+        h_, w_ = img.shape[:2] if img is not None else (0, 0)
+        self._ai_finish({"ok": True, "files": [path], "width": w_, "height": h_,
+                         "img": img, "stopped": stopped})
 
     def _done_split(self, paths, img=None, stopped=False):
         """높이 분할 자르기로 여러 파일이 생성된 경우의 완료 처리.
@@ -5920,6 +6079,11 @@ class App:
         self._prepend_files(list(reversed(paths)), None)
         if img is not None and self.opt_auto_copy.get():
             self._copy_async(done, img=img)
+        if paths:
+            self._ai_last = paths[0]
+        h_, w_ = img.shape[:2] if img is not None else (0, 0)
+        self._ai_finish({"ok": True, "files": paths, "width": w_, "height": h_,
+                         "img": None, "stopped": stopped})
 
     def _copy_async(self, done_text, path=None, img=None):
         """클립보드 복사. 큰 이미지는 변환·전달에 시간이 걸리므로 Windows 는
@@ -5955,6 +6119,9 @@ class App:
         else:
             self._show_progress(False)
         self.status.set(self.t("status_error"))
+        if self._ai_cb is not None:        # AI 요청이면 채팅에 알림(대화 상자 없이)
+            self._ai_finish({"ok": False, "error": msg})
+            return
         messagebox.showwarning(self.t("info_title"), msg)
 
     # ---------- 파일 목록 ----------
@@ -6511,6 +6678,156 @@ def _selftest(app, out_path):
             shutil.rmtree(tmp, ignore_errors=True)
 
     check("viewer_shapes_crop", _viewer_edit)
+
+    # ---- AI 어시스턴트 ----
+    def _ai_panel():
+        import ai_ui
+        app.root.update_idletasks()
+        w0 = app.root.winfo_width()
+        app.opt_ai.set(True)
+        app._toggle_ai()
+        app.root.update()
+        w1 = app.root.winfo_width()
+        ch = app.chat
+        if ch is None or not ch.winfo_ismapped():
+            raise RuntimeError("chat panel not shown")
+        if w1 - w0 < ai_ui.CHAT_W - 20:
+            raise RuntimeError(f"window not widened {w0}->{w1}")
+        if ch.winfo_height() < app.root.winfo_height() - 20:
+            raise RuntimeError("chat panel is not full height")
+        ch.set_input("/")
+        app.root.update()
+        n = len(ch.popup.items)
+        tip = ch.popup.tip is not None
+        ch.set_input("/cr")
+        app.root.update()
+        one = list(ch.popup.items)
+        ch.popup.close()
+        ch.set_input("")
+        if n != len(ai_ui.SLASH) or not tip or one != ["crop"]:
+            raise RuntimeError(f"slash popup {n} {tip} {one}")
+        return f"{w0}->{w1} slash={n}"
+
+    check("ai_panel_slash", _ai_panel)
+
+    def _ai_slash_parse():
+        import ai_ui
+        cases = {
+            "/scroll": {"cmd": "pick", "pick": "window", "scroll": True},
+            "/scroll chrome --sticky": {"cmd": "scroll", "window": "chrome",
+                                        "sticky": True},
+            "/shot monitor 2": {"cmd": "shot", "monitor": "2"},
+            "/scroll region --from-current": {"cmd": "pick", "pick": "region",
+                                              "scroll": True, "from_current": True},
+            "/crop --top 120": {"cmd": "crop", "file": "last", "trim_top": 120},
+        }
+        for s, want in cases.items():
+            got = ai_ui.parse_slash(s)[0]
+            if got != want:
+                raise RuntimeError(f"{s}: {got}")
+        if ai_ui.parse_slash("/nope") is not None:
+            raise RuntimeError("unknown command accepted")
+        return len(cases)
+
+    check("ai_slash_parse", _ai_slash_parse)
+
+    def _ai_chat_flow():
+        # 가짜 AI: 캡처와 무관한 질문은 거절, '/monitors' 는 AI 없이 실행
+        ch = app.chat
+        os.environ["SC_AI_FAKE"] = "1"
+        try:
+            ch.clear()
+            ch.set_input("오늘 날씨 알려줘")
+            ch.send()
+            t0 = time.time()
+            while ch.busy and time.time() - t0 < 10:
+                app.root.update()
+                time.sleep(0.05)
+            txt = ch.text.get("1.0", "end")
+            if "캡처" not in txt:
+                raise RuntimeError(f"no refusal: {txt[-200:]!r}")
+            ch.set_input("/monitors")
+            ch.send()
+            app.root.update()
+            txt = ch.text.get("1.0", "end")
+            if "1:" not in txt:
+                raise RuntimeError(f"monitors not listed: {txt[-200:]!r}")
+            return "refused + /monitors"
+        finally:
+            os.environ.pop("SC_AI_FAKE", None)
+
+    check("ai_chat_flow", _ai_chat_flow)
+
+    def _ai_secrets():
+        import ai_assist as A
+        old = A.load_secrets()
+        try:
+            A.set_api_key("anthropic", "sk-ant-selftest-0123456789")
+            with open(A._secrets_path(), "rb") as f:
+                raw = f.read()
+            if b"sk-ant" in raw or b"selftest" in raw:
+                raise RuntimeError("secret stored as plain text")
+            if A.get_api_key("anthropic") != "sk-ant-selftest-0123456789":
+                raise RuntimeError("round trip failed")
+            return f"{len(raw)} bytes encrypted"
+        finally:
+            A.save_secrets(old)
+
+    check("ai_secrets_encrypted", _ai_secrets)
+
+    def _ai_profiles():
+        # 여러 AI 연결 등록 → 선택한 것만 사용, 키는 프로필마다 따로
+        import ai_assist as A
+        cfg = {"ai": {"active": "p2", "profiles": [
+            {"id": "p1", "name": "A", "mode": "api", "provider": "anthropic"},
+            {"id": "p2", "name": "B", "mode": "api", "provider": "openai"},
+            {"id": "p3", "name": "", "mode": "sub", "provider": "codex"}]}}
+        old = A.load_secrets()
+        try:
+            A.set_api_key("p1", "key-one-0000000000")
+            A.set_api_key("p2", "key-two-0000000000")
+            if A.active_profile(cfg)["name"] != "B":
+                raise RuntimeError("active profile")
+            if A.get_api_key("p1") == A.get_api_key("p2"):
+                raise RuntimeError("keys not separate")
+            if not A.is_configured(cfg):
+                raise RuntimeError("active profile with key not ready")
+            cfg["ai"]["active"] = "gone"
+            if A.active_profile(cfg)["id"] != "p1":
+                raise RuntimeError("fallback to first profile")
+            A.prune_keys(["p1"])
+            if A.get_api_key("p2"):
+                raise RuntimeError("deleted profile key kept")
+            return A.profile_label(cfg["ai"]["profiles"][2])
+        finally:
+            A.save_secrets(old)
+
+    check("ai_profiles", _ai_profiles)
+
+    def _ai_off():
+        w1 = app.root.winfo_width()
+        app.opt_ai.set(False)
+        app._toggle_ai()
+        app.root.update()
+        if app.chat is not None:
+            raise RuntimeError("chat still open")
+        return f"{w1}->{app.root.winfo_width()}"
+
+    check("ai_panel_off", _ai_off)
+
+    def _cli_parse():
+        import sccap
+        ap = sccap.build_parser()
+        a = ap.parse_args(["scroll", "--window", "chrome", "--sticky",
+                           "--max-height", "5000"])
+        if not (a.window == "chrome" and a.sticky and a.max_height == 5000):
+            raise RuntimeError(str(a))
+        txt = sccap.skill_text()
+        if "{{SCCAP}}" in txt or "name: scroll-capture" not in txt:
+            raise RuntimeError("skill text")
+        return sccap.cli_command()
+
+    check("cli_parse_skill", _cli_parse)
     check("hotkeys", lambda: {m: v[2] for m, v in app.hotkeys.items() if v})
 
     def _panel():
@@ -6716,6 +7033,11 @@ def _selftest_finish(app, out_path, lines, failed):
 
 
 if __name__ == "__main__":
+    # 다른 모듈(capture_api, ai_ui)이 'import scroll_capture' 할 때 이 모듈을 그대로 쓰게
+    sys.modules.setdefault("scroll_capture", sys.modules[__name__])
+    if len(sys.argv) > 1 and sys.argv[1] == "cli":   # 같은 실행 파일로 CLI(macOS 앱 등)
+        import sccap
+        sys.exit(sccap.main(sys.argv[2:]))
     _st = os.environ.get("SCROLLCAPTURE_SELFTEST")
     if _st:
         os.environ["SCROLLCAPTURE_NO_PERM_PROMPT"] = "1"

@@ -175,6 +175,53 @@ def window_at_point(x, y, exclude_pid=OWN_PID):
     return None
 
 
+def list_windows(exclude_pid=OWN_PID):
+    """화면에 보이는 일반 창 목록(앞 → 뒤). 제목은 화면 기록 권한이 있어야 보인다.
+    [{'ref': WinRef, 'title': str, 'app': str, 'pid': int}]"""
+    out = []
+    for info in _window_list():
+        try:
+            if int(info.get("kCGWindowLayer", 0)) != 0:
+                continue
+            if float(info.get("kCGWindowAlpha", 1.0)) <= 0.01:
+                continue
+            pid = int(info.get("kCGWindowOwnerPID", 0))
+            if exclude_pid and pid == exclude_pid:
+                continue
+            rx, ry, rw, rh = _info_rect(info)
+            if rw < 80 or rh < 60:
+                continue
+            out.append({"ref": WinRef(pid, int(info.get("kCGWindowNumber", 0)),
+                                      (rx, ry, rw, rh)),
+                        "title": str(info.get("kCGWindowName") or ""),
+                        "app": str(info.get("kCGWindowOwnerName") or ""),
+                        "pid": pid})
+        except Exception:
+            continue
+    return out
+
+
+def window_by_id(wid):
+    """창 번호로 WinRef (화면에 없으면 None)."""
+    for info in _window_list(Quartz.kCGWindowListOptionIncludingWindow, int(wid)):
+        try:
+            if int(info.get("kCGWindowNumber", -1)) == int(wid):
+                return WinRef(int(info.get("kCGWindowOwnerPID", 0)), int(wid),
+                              _info_rect(info))
+        except Exception:
+            continue
+    return None
+
+
+def key_down(keycode):
+    """키가 지금 눌려 있는지(CLI 에서 Esc 취소 감지용)."""
+    try:
+        return bool(Quartz.CGEventSourceKeyState(
+            Quartz.kCGEventSourceStateCombinedSessionState, int(keycode)))
+    except Exception:
+        return False
+
+
 def get_window_rect(ref):
     """창의 현재 사각형(포인트). 창이 사라졌으면 마지막으로 알던 값."""
     for info in _window_list(Quartz.kCGWindowListOptionIncludingWindow,

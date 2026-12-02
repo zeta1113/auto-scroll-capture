@@ -6,6 +6,9 @@
 #ifndef SrcExe
   #define SrcExe "build\\dist\\ScrollCapture.exe"
 #endif
+#ifndef SrcCli
+  #define SrcCli "build\\dist\\sccap.exe"
+#endif
 #ifndef OutDir
   #define OutDir "release"
 #endif
@@ -33,6 +36,8 @@ WizardStyle=modern
 ; 실행 중인 이전 버전을 설치 프로그램이 감지하도록(정중히 닫기 시도)
 CloseApplications=yes
 RestartApplications=no
+; sccap(명령줄)을 어디서나 실행할 수 있도록 PATH 에 설치 폴더 추가
+ChangesEnvironment=yes
 
 [Languages]
 Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
@@ -43,6 +48,10 @@ Name: "desktopicon"; Description: "바탕화면에 아이콘 만들기"; GroupDe
 
 [Files]
 Source: "{#SrcExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SrcCli}"; DestDir: "{app}"; Flags: ignoreversion
+
+[Registry]
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))
 
 [Icons]
 Name: "{group}\{#MyAppTitleKo}"; Filename: "{app}\ScrollCapture.exe"
@@ -53,12 +62,53 @@ Name: "{autodesktop}\{#MyAppTitleKo}"; Filename: "{app}\ScrollCapture.exe"; Task
 Filename: "{app}\ScrollCapture.exe"; Description: "실행"; Flags: nowait postinstall skipifsilent
 
 [Code]
+const
+  EnvKey = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
+
+function NeedsAddPath(Dir: string): Boolean;
+var
+  OrigPath: string;
+begin
+  if not RegQueryStringValue(HKEY_LOCAL_MACHINE, EnvKey, 'Path', OrigPath) then
+  begin
+    Result := True;
+    exit;
+  end;
+  Result := Pos(';' + Uppercase(Dir) + ';', ';' + Uppercase(OrigPath) + ';') = 0;
+end;
+
+procedure RemovePath(Dir: string);
+var
+  P: string;
+  I: Integer;
+begin
+  if not RegQueryStringValue(HKEY_LOCAL_MACHINE, EnvKey, 'Path', P) then
+    exit;
+  I := Pos(';' + Uppercase(Dir) + ';', ';' + Uppercase(P) + ';');
+  if I = 0 then
+    exit;
+  { I 는 ';'+P 기준 위치 → P 에서 Dir 과 앞의 ';' 를 지운다 }
+  if I > 1 then
+    Delete(P, I - 1, Length(Dir) + 1)
+  else
+    Delete(P, 1, Length(Dir) + 1);
+  RegWriteExpandStringValue(HKEY_LOCAL_MACHINE, EnvKey, 'Path', P);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+    RemovePath(ExpandConstant('{app}'));
+end;
+
 procedure KillRunningApp;
 var
   ResultCode: Integer;
 begin
   { 실행 중인 이전 버전을 강제 종료(파일 잠금 해제) }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ScrollCapture.exe',
+       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM sccap.exe',
        '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(600);
 end;

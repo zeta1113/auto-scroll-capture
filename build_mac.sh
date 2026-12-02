@@ -24,7 +24,10 @@ mkdir -p "$OUT" "$ROOT/release"
   --paths "$ROOT/source" \
   --add-data "$ROOT/source/version.py:." \
   --add-data "$ROOT/source/assets:assets" \
+  --add-data "$ROOT/skills:skills" \
   --hidden-import updater --hidden-import platform_mac \
+  --hidden-import ai_ui --hidden-import ai_assist --hidden-import capture_api \
+  --hidden-import sccap --hidden-import anthropic \
   --hidden-import Quartz --hidden-import AppKit --hidden-import Foundation \
   --hidden-import ApplicationServices \
   --hidden-import certifi --collect-data certifi \

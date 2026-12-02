@@ -1,0 +1,75 @@
+---
+name: scroll-capture
+description: Capture screenshots of windows, monitors or screen regions on this computer, including full-length scrolling captures of long web pages, chats and documents, with the ScrollCapture CLI (sccap). Use when the user asks to capture, screenshot or save what is shown in an app or browser window, a whole scrolling page, a monitor, or a screen area, or to crop such an image.
+---
+
+# ScrollCapture CLI (`sccap`)
+
+Run: `{{SCCAP}} <command> ...` — in the examples below, `sccap` stands for that command.
+
+Every command prints **one JSON line** on stdout: `{"ok": true, ...}` or
+`{"ok": false, "error": {"code", "message", "hint"}}`. Exit code 0 = success.
+
+## Workflow
+
+1. Find the target window: `sccap windows --filter <app or title text>`.
+   Each window has an `id`, `title`, `app` (process name, e.g. `chrome`, `Code`, `KakaoTalk`).
+2. Capture by id (most reliable), or by title text / app name:
+   - Whole scrolling content: `sccap scroll --window <id>`
+   - Just what is visible: `sccap shot --window <id>`
+3. Read `files` from the JSON and **open the image to check it** before reporting
+   (look for missing parts, repeated menus, cut-off content).
+4. If the result is wrong, retry with the options below; report the file path(s) to the user.
+
+The target window is brought to the front automatically. Do not move the mouse or use
+the keyboard while a scroll capture runs. Esc cancels it.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `windows [--filter T]` | list windows (id, title, app, position, size) |
+| `monitors` | list monitors (index starts at 1) |
+| `shot <target>` | capture once, no scrolling |
+| `scroll <target>` | scrolling capture into one tall image |
+| `crop FILE --box x,y,w,h` / `--top N --bottom N --left N --right N` | crop; saves a new file (`*_crop.png`) |
+| `info FILE` | image width/height |
+| `doctor` | version, permissions (macOS), default save folder |
+
+`<target>` is exactly one of: `--window <id|title text|app>`, `--monitor N`,
+`--region x,y,w,h` (screen coordinates), `--all` (all monitors).
+
+Save options (shot/scroll): `--out <file.png|file.jpg|folder>` (default: the app's save
+folder), `--format png|jpg`, `--split <px>` (several files of that height), `--clipboard`.
+
+Scroll options:
+- `--sticky` — page has fixed headers/side menus (WordPress admin, docs sites, dashboards).
+  Use it when a plain capture repeats a header or menu.
+- `--from-current` — start at the current scroll position instead of scrolling to the top
+  (e.g. capture only the latest part of a chat).
+- `--point x,y` — screen point inside the area that should scroll (when a window has several
+  scrolling panes, e.g. a chat list and a conversation). Default: centre of the target.
+- `--max-height <px>` — stop when the image reaches this height.
+- `--speed 0.5..3` — slower is more reliable on pages that load lazily.
+- `--timeout <s>` (default 300), `--log <file>` (diagnostic log), `-v` (progress on stderr).
+
+## Errors
+
+| code | meaning / what to do |
+|---|---|
+| `window_not_found` | run `windows` and use an `id` |
+| `no_scroll` | the target did not scroll: use `shot`, or `--point` on the scrolling pane |
+| `permission_denied` | macOS: allow the app running the command in System Settings > Privacy & Security > Screen Recording (and Accessibility) |
+| `busy` | another capture is running; wait and retry |
+| `cancelled` | the user pressed Esc |
+| `bad_args` | check `usage` in the error |
+
+## Examples
+
+```
+sccap windows --filter chrome
+sccap scroll --window 328058 --sticky
+sccap scroll --window "KakaoTalk" --from-current --max-height 6000
+sccap shot --monitor 1 --out C:\Users\me\Desktop\screen.png
+sccap crop C:\captures\capture_20261202_101500_1240x8000.png --top 120
+```
