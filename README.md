@@ -42,15 +42,25 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
 
 ---
 
+## 화면 · 트레이 · 자동 업데이트
+
+- **옵션 아이콘**(메인 화면): 맨 위부터 · 고정 메뉴 · 앱 숨김 · 커서 숨김 · 자동 복사 · 높이 분할 · 항상 위 · AI — 누르면 켜짐(파랑)/꺼짐(회색). 마우스를 올리면 설명
+- **[설정]**(톱니 아이콘): 전체 옵션 · 스크롤 속도 · 언어 · 단축키 · 기본값 복원 · 업데이트 확인 · 트레이 · 시작 시 실행 · 자동 업데이트
+- **트레이**: 창을 닫아도 알림 영역(macOS 메뉴 막대)에서 계속 실행 — 아이콘 클릭 = 창 열기, 메뉴 = 캡처 7종·설정·업데이트 확인·종료
+- **컴퓨터 시작 시 실행**: 현재 사용자 시작 프로그램에 등록(트레이로 조용히 시작)
+- **자동 업데이트**: 새 버전을 내려받아(크기·SHA-256 확인) 설치할지 묻고, 설치 후 다시 실행. Windows 는 관리자 승인 창에서 [예]
+- 아이콘: [Lucide](https://lucide.dev) (ISC 라이선스, `source/assets/lucide/LICENSE`)
+
 ## AI Assistant
 
-옵션의 **AI Assistant 사용**을 켜면 창 오른쪽에 채팅 창이 열립니다(옆 **설정** 버튼 = AI 연결 설정).
+옵션 아이콘 **AI**를 켜면 창 오른쪽에 채팅 창이 열립니다(채팅 창 **설정** 버튼 = AI 연결 설정).
 
 - **말로 요청** — 예) `크롬 워드프레스 페이지를 고정 메뉴 처리해서 스크롤 캡처해줘`, `오른쪽 모니터 한 장`, `전체 화면`, `2번 모니터 크롬 콘텐츠만 스크롤 캡처`, `방금 캡처한 거 위 100px 잘라줘`
   - 모니터는 왼쪽부터 1, 2, … 번호. "전체 화면/전체 디스플레이"는 모든 모니터를 한 장으로
   - 같은 프로그램 창이 여러 개면 **채팅에 후보 창이 미리보기와 함께** 나오고, 눌러서 고릅니다.
   - 다른 창에 가려진 창도 한 장 캡처는 앞으로 가져오지 않고 그 창만 찍습니다(Windows/macOS). 스크롤 캡처는 창을 앞으로 가져와서 찍습니다.
   - 일반 질문에도 답합니다(질문에는 캡처를 실행하지 않음). 대화 내용은 프로그램을 닫을 때까지 이어집니다.
+  - "업데이트 해줘" → 새 버전을 확인하고 **[업데이트]/[나중에]를 물은 뒤** 진행. "고정 메뉴 처리 켜줘"처럼 옵션도 바꿉니다.
   - AI가 실행한 동작은 **"도구 사용 N개 · 완료"** 한 줄로 묶여 접혀 있고, 누르면 같은 일을 하는 `sccap` 명령·결과·시간이 펼쳐집니다.
 - **`/` 명령** — `/` 를 입력하면 기능 목록과 설명(툴팁)이 나옵니다. AI 연결 없이도 동작합니다.
   `/scroll`, `/shot`, `/windows`, `/monitors`, `/crop`, `/open`, `/copy`, `/folder`, `/settings`, `/clear`, `/help`
@@ -71,11 +81,16 @@ sccap scroll --window 328058 --sticky       # 창 전체 스크롤 캡처(고정
 sccap shot --monitor 1 --out D:\shot.png    # 모니터 한 장
 sccap crop D:\shot.png --top 120            # 자르기(새 파일로 저장)
 sccap log --tail 20                         # 최근 사용 기록
+sccap config set sticky on                  # 옵션 변경(실행 중인 앱에 2초 안에 반영)
+sccap update                                # 새 버전 확인 (설치: 사용자 확인 후 --install --yes)
 ```
 
 - 결과는 항상 **JSON 한 줄**: `{"ok": true, "files": [...], "width": ..., "height": ...}` / 실패 시 `{"ok": false, "error": {"code", "message", "hint"}}`
 - 종료 코드: 0 성공 · 2 잘못된 인자 · 3 대상 없음 · 4 권한 없음 · 5 취소(Esc) · 6 다른 캡처 중 · 7 스크롤 안 됨
 - 대상 옵션: `--content-only`(브라우저 창의 웹 페이지 영역만) · 모니터 번호는 왼쪽부터 1, 2, …
+- 옵션 API `config`: scroll_top · sticky · hide_app · hide_mouse · auto_copy · split · split_height · multi_monitor · on_top · speed · save_dir · lang · tray · auto_update · ai_enabled · autostart
+  (보안상 API 키·AI 연결 정보는 API 로 읽거나 바꿀 수 없습니다)
+- 업데이트 API `update`: 확인·내려받기는 바로, **설치는 사용자 확인 후 `--yes`** (없으면 `confirm_required`, 종료 코드 8). Windows 관리자 승인 창은 사용자가 직접 승인
 - 스크롤 옵션: `--sticky` `--from-current` `--point x,y` `--max-height px` `--speed 0.5~3` `--timeout 초` `--split px` `--clipboard` `--log 파일`
 - **사용 기록**: CLI 명령·AI 요청·채팅 도구 실행이 `usage_log.jsonl`(설정 폴더)에 남습니다. 50MB 를 넘으면 오래된 기록부터 지웁니다. API 키는 기록하지 않습니다.
 

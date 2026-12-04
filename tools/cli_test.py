@@ -148,8 +148,11 @@ def cli_tests(out, page):
     code, r = sccap("config", "set", "api_key", "x")
     expect("config refuses unknown/secret option", code == 2)
     code, r = sccap("update")
-    expect("update check", code == 0 and "newer" in r, str({k: r.get(k) for k in
-                                                             ("current", "latest", "newer")}))
+    if (r.get("error") or {}).get("code") == "network":     # GitHub API 한도 등(코드 문제 아님)
+        print("SKIP update check (network: " + str(r["error"].get("hint"))[:120] + ")")
+    else:
+        expect("update check", code == 0 and "newer" in r,
+               str({k: r.get(k) for k in ("current", "latest", "newer", "error")}))
     code, r = sccap("skill", "show")
     expect("skill show", code == 0 and "scroll-capture" in r.get("text", "")
            and "{{SCCAP}}" not in r.get("text", ""))
