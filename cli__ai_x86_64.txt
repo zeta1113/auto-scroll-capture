@@ -1,0 +1,10 @@
+chrome window: (40, 40, 1240, 900)
+chat: 
+PASS ai chat capture finished  (/var/folders/20/jp1_0n3n7kndh6rnbqb5344m0000gn/T/sc_ai_ci_b0pg8i90/capture_20261204_054539_1240x3659.png)
+main lines: 110 ([1]..[110])
+menu items: 36 ([1]..[36])
+margin rows not page-bg: 0 / 3396
+sidebar rows below menu not dark: 0 / 2227
+PASS ai capture image lines/menu
+PASS ai used sticky option  (1796363072.10 version=1.8.0 sticky=True speed=1.0 auto_top=True)
+ALL PASS

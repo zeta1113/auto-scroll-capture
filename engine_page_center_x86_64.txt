@@ -1,0 +1,9 @@
+target region: (40, 40, 1240, 900)
+pointer: moved max 1092px during capture (1345 samples)
+result: 1240x3323  scale=1.00  height ratio=3.7  time=36s  methods={'wheel': 11}  -> engine_page_center_x86_64.png
+log: bands top=58 bot=0 left=257 right=164 downs=3 ups=0 replay=True
+log: inner box (85, 842, 257, 996) at (660,519) -> (1076, 519)
+log: inner box: nothing moved at (1076,519) -> back to (660, 519, True), inner check off
+log: right band 164: moved rows 0/5400 -> scrollbar, clear 0 cols
+main lines: 110 ([1]..[110])
+PASS

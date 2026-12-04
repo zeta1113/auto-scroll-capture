@@ -1,0 +1,88 @@
+1796363152.88 version=1.8.0 sticky=False speed=1.0 auto_top=True
+1796363153.60 start region=(0, 25, 1200, 926) img=1200x926 sc=1 hwnd=WinRef(pid=21865, wid=151, rect=(0, 25, 1200, 926)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1796363159.45 probe key: change box None
+1796363160.52 probe -> key moved=160 methods=['key', 'send']
+1796363160.52 adapt per_notch=80px -> notches=3 top=7
+1796363169.35 bands top=90 bot=0 left=0 right=39 downs=3 ups=0 replay=True
+1796363171.30 a m=key st=0 delta=240 score=1.000 off=720
+1796363172.59 a m=key st=196 delta=240 score=1.000 off=960
+1796363173.87 a m=key st=0 delta=240 score=1.000 off=1200
+1796363175.26 a m=key st=0 delta=240 score=1.000 off=1440
+1796363176.91 a m=key st=0 delta=240 score=1.000 off=1680
+1796363178.15 a m=key st=0 delta=240 score=1.000 off=1920
+1796363179.43 a m=key st=0 delta=240 score=1.000 off=2160
+1796363180.84 a m=key st=31 delta=240 score=1.000 off=2400
+1796363182.25 a m=key st=0 delta=240 score=1.000 off=2640
+1796363183.52 a m=key st=0 delta=240 score=0.998 off=2880
+1796363185.43 inner box (45, 836, 65, 792) at (600,533) -> (976, 533)
+1796363186.63 inner box (45, 836, 65, 792) not under point (976,533) -> main scroll area, inner check off
+1796363186.81 a m=key st=53 delta=240 score=1.000 off=3120
+1796363188.09 a m=key st=377 delta=240 score=1.000 off=3360
+1796363189.19 a m=key st=137 delta=240 score=1.000 off=3600
+1796363190.35 a m=key st=56 delta=240 score=1.000 off=3840
+1796363191.52 a m=key st=54 delta=240 score=1.000 off=4080
+1796363192.68 a m=key st=60 delta=240 score=1.000 off=4320
+1796363193.95 a m=key st=244 delta=240 score=1.000 off=4560
+1796363195.09 a m=key st=54 delta=240 score=1.000 off=4800
+1796363196.48 a m=key st=53 delta=240 score=1.000 off=5040
+1796363197.71 a m=key st=418 delta=240 score=1.000 off=5280
+1796363198.80 a m=key st=325 delta=240 score=1.000 off=5520
+1796363200.07 a m=key st=85 delta=240 score=1.000 off=5760
+1796363201.27 a m=key st=368 delta=240 score=1.000 off=6000
+1796363202.49 a m=key st=128 delta=240 score=1.000 off=6240
+1796363203.72 a m=key st=53 delta=240 score=1.000 off=6480
+1796363205.02 a m=key st=59 delta=240 score=1.000 off=6720
+1796363206.35 a m=key st=57 delta=240 score=1.000 off=6960
+1796363207.72 a m=key st=53 delta=240 score=1.000 off=7200
+1796363208.82 a m=key st=53 delta=240 score=1.000 off=7440
+1796363210.10 a m=key st=53 delta=240 score=1.000 off=7680
+1796363211.40 a m=key st=58 delta=240 score=1.000 off=7920
+1796363212.89 a m=key st=55 delta=240 score=1.000 off=8160
+1796363214.14 a m=key st=53 delta=240 score=1.000 off=8400
+1796363215.34 a m=key st=53 delta=240 score=1.000 off=8640
+1796363216.55 a m=key st=53 delta=240 score=1.000 off=8880
+1796363217.51 a m=key st=53 delta=240 score=1.000 off=9120
+1796363218.58 a m=key st=60 delta=240 score=1.000 off=9360
+1796363219.77 a m=key st=55 delta=240 score=1.000 off=9600
+1796363221.03 a m=key st=319 delta=240 score=1.000 off=9840
+1796363222.35 a m=key st=79 delta=240 score=1.000 off=10080
+1796363223.65 a m=key st=53 delta=240 score=1.000 off=10320
+1796363224.99 a m=key st=53 delta=240 score=1.000 off=10560
+1796363226.16 a m=key st=64 delta=240 score=1.000 off=10800
+1796363227.50 a m=key st=385 delta=240 score=1.000 off=11040
+1796363228.76 a m=key st=145 delta=240 score=1.000 off=11280
+1796363229.91 a m=key st=53 delta=240 score=1.000 off=11520
+1796363231.08 a m=key st=362 delta=240 score=1.000 off=11760
+1796363232.21 a m=key st=122 delta=240 score=1.000 off=12000
+1796363233.35 a m=key st=53 delta=240 score=1.000 off=12240
+1796363234.51 a m=key st=293 delta=240 score=1.000 off=12480
+1796363235.62 a m=key st=58 delta=240 score=1.000 off=12720
+1796363236.91 a m=key st=56 delta=240 score=1.000 off=12960
+1796363238.25 a m=key st=60 delta=240 score=1.000 off=13200
+1796363239.45 a m=key st=413 delta=240 score=1.000 off=13440
+1796363240.63 a m=key st=409 delta=240 score=1.000 off=13680
+1796363241.93 a m=key st=169 delta=240 score=1.000 off=13920
+1796363243.22 a m=key st=53 delta=240 score=1.000 off=14160
+1796363244.52 a m=key st=53 delta=240 score=1.000 off=14400
+1796363245.85 a m=key st=53 delta=240 score=1.000 off=14640
+1796363246.80 a m=key st=63 delta=240 score=1.000 off=14880
+1796363247.89 a m=key st=53 delta=240 score=1.000 off=15120
+1796363249.14 a m=key st=53 delta=240 score=1.000 off=15360
+1796363250.43 a m=key st=53 delta=240 score=1.000 off=15600
+1796363251.61 a m=key st=340 delta=240 score=1.000 off=15840
+1796363252.80 a m=key st=100 delta=240 score=1.000 off=16080
+1796363253.83 a m=key st=59 delta=240 score=1.000 off=16320
+1796363254.93 a m=key st=57 delta=240 score=1.000 off=16560
+1796363256.04 a m=key st=372 delta=240 score=1.000 off=16800
+1796363257.26 a m=key st=132 delta=240 score=1.000 off=17040
+1796363258.40 a m=key st=63 delta=240 score=1.000 off=17280
+1796363259.56 a m=key st=64 delta=240 score=1.000 off=17520
+1796363260.77 a m=key st=62 delta=240 score=1.000 off=17760
+1796363262.12 a m=key st=53 delta=240 score=1.000 off=18000
+1796363263.32 a m=key st=56 delta=74 score=1.000 off=18240
+1796363263.32 adapt notches 3 -> 8 (delta=74)
+1796363264.97 a m=key st=0 delta=0 score=1.000 off=18314
+1796363265.83 a m=send st=0 delta=0 score=1.000 off=18314
+1796363269.30 c end (no crossing) off=18314
+1796363269.31 right band 39: moved rows 0/37144 -> scrollbar, clear 14 cols
+1796363269.38 done 1200x19240

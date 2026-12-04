@@ -1,0 +1,7 @@
+target region: (40, 40, 1240, 900)
+pointer: moved max 705px during capture (2644 samples)
+result: 1240x3323  scale=1.00  height ratio=3.7  time=70s  methods={'wheel': 19}  -> engine_page_center__opt_sticky_x86_64.png
+log: bands top=58 bot=0 left=257 right=164 downs=3 ups=0 replay=False
+log: right band 268: moved rows 0/5277 -> scrollbar, clear 252 cols
+main lines: 110 ([1]..[110])
+PASS
