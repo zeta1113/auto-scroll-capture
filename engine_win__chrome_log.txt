@@ -1,0 +1,44 @@
+1796362074.13 version=1.8.0 sticky=False speed=1.0 auto_top=True
+1796362074.60 start region=(88, 190, 860, 488) img=860x488 sc=1 hwnd=262496 methods=['send', 'key', 'wheel'] notches=2 wait=0.35
+1796362075.09 probe send: change box None
+1796362075.48 probe -> send moved=288 methods=['send']
+1796362075.48 adapt per_notch=144px -> notches=1 top=2
+1796362078.67 bands top=0 bot=0 left=0 right=24 downs=3 ups=0 replay=False
+1796362080.14 a m=send st=0 delta=200 score=1.000 off=0
+1796362080.63 a m=send st=0 delta=200 score=1.000 off=200
+1796362081.19 a m=send st=0 delta=200 score=1.000 off=400
+1796362081.71 a m=send st=0 delta=200 score=1.000 off=600
+1796362082.26 a m=send st=0 delta=200 score=1.000 off=800
+1796362082.76 a m=send st=0 delta=200 score=1.000 off=1000
+1796362083.28 a m=send st=0 delta=200 score=1.000 off=1200
+1796362083.78 a m=send st=0 delta=200 score=1.000 off=1400
+1796362084.28 a m=send st=0 delta=200 score=1.000 off=1600
+1796362084.78 a m=send st=0 delta=200 score=1.000 off=1800
+1796362085.28 a m=send st=0 delta=200 score=1.000 off=2000
+1796362085.78 a m=send st=0 delta=200 score=1.000 off=2200
+1796362086.28 a m=send st=0 delta=200 score=1.000 off=2400
+1796362086.79 a m=send st=0 delta=200 score=1.000 off=2600
+1796362087.29 a m=send st=0 delta=200 score=1.000 off=2800
+1796362087.79 a m=send st=0 delta=200 score=1.000 off=3000
+1796362088.29 a m=send st=0 delta=200 score=1.000 off=3200
+1796362088.81 a m=send st=0 delta=200 score=1.000 off=3400
+1796362089.33 a m=send st=0 delta=200 score=1.000 off=3600
+1796362089.83 a m=send st=0 delta=200 score=1.000 off=3800
+1796362090.34 a m=send st=0 delta=200 score=1.000 off=4000
+1796362090.85 a m=send st=0 delta=200 score=1.000 off=4200
+1796362091.35 a m=send st=0 delta=200 score=1.000 off=4400
+1796362091.86 a m=send st=0 delta=200 score=1.000 off=4600
+1796362092.36 a m=send st=0 delta=200 score=1.000 off=4800
+1796362092.87 a m=send st=0 delta=200 score=1.000 off=5000
+1796362093.39 a m=send st=0 delta=200 score=1.000 off=5200
+1796362093.89 a m=send st=0 delta=200 score=1.000 off=5400
+1796362094.39 a m=send st=0 delta=200 score=1.000 off=5600
+1796362094.90 a m=send st=0 delta=200 score=1.000 off=5800
+1796362095.42 a m=send st=0 delta=200 score=1.000 off=6000
+1796362095.92 a m=send st=0 delta=200 score=1.000 off=6200
+1796362096.43 a m=send st=0 delta=13 score=1.000 off=6400
+1796362096.43 adapt notches 1 -> 9 (delta=13)
+1796362096.91 a m=send st=0 delta=0 score=1.000 off=6413
+1796362098.10 c end (no crossing) off=6413
+1796362098.10 right band 24: moved rows 0/9403 -> scrollbar, clear 0 cols
+1796362098.10 done 860x6901

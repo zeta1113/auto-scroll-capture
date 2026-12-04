@@ -1,0 +1,10 @@
+target region: (40, 40, 1044, 638)
+pointer: moved max 0px during capture (2539 samples)
+result: 1044x3670  scale=1.00  height ratio=5.8  time=26s  methods={'send': 25}  -> engine_page_wp_tall__opt_sticky_win.png
+log: bands top=122 bot=0 left=16 right=347 downs=3 ups=0 replay=False
+log: right band 347: moved rows 155/4908 -> content, clear 0 cols
+main lines: 110 ([1]..[110])
+menu items: 36 ([1]..[36])
+margin rows not page-bg: 0 / 3404
+sidebar rows below menu not dark: 0 / 2238
+PASS

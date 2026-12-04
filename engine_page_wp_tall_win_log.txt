@@ -1,0 +1,27 @@
+1796362141.53 version=1.8.0 sticky=False speed=1.0 auto_top=True
+1796362142.01 start region=(40, 40, 1044, 638) img=1044x638 sc=1 hwnd=327774 methods=['send', 'key', 'wheel'] notches=2 wait=0.35
+1796362142.56 probe send: change box None
+1796362142.95 probe -> send moved=228 methods=['send']
+1796362142.95 adapt per_notch=114px -> notches=1 top=3
+1796362146.26 bands top=122 bot=0 left=16 right=347 downs=3 ups=0 replay=False
+1796362147.80 a m=send st=0 delta=200 score=1.000 off=0
+1796362148.29 a m=send st=0 delta=200 score=1.000 off=200
+1796362148.81 a m=send st=0 delta=200 score=1.000 off=400
+1796362149.38 a m=send st=0 delta=200 score=1.000 off=600
+1796362149.93 a m=send st=0 delta=200 score=1.000 off=800
+1796362150.46 a m=send st=0 delta=200 score=1.000 off=1000
+1796362150.97 a m=send st=0 delta=200 score=1.000 off=1200
+1796362151.50 a m=send st=0 delta=200 score=1.000 off=1400
+1796362152.02 a m=send st=0 delta=200 score=1.000 off=1600
+1796362152.54 a m=send st=0 delta=200 score=1.000 off=1800
+1796362153.07 a m=send st=0 delta=200 score=1.000 off=2000
+1796362153.59 a m=send st=0 delta=200 score=1.000 off=2200
+1796362154.11 a m=send st=0 delta=200 score=1.000 off=2400
+1796362154.64 a m=send st=0 delta=200 score=1.000 off=2600
+1796362155.16 a m=send st=0 delta=200 score=1.000 off=2800
+1796362155.69 a m=send st=0 delta=32 score=1.000 off=3000
+1796362155.69 adapt notches 1 -> 4 (delta=32)
+1796362156.19 a m=send st=0 delta=0 score=1.000 off=3032
+1796362157.40 c end (no crossing) off=3032
+1796362157.40 right band 347: moved rows 155/4908 -> content, clear 0 cols
+1796362157.40 done 1044x3670

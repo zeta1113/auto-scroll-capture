@@ -1,0 +1,7 @@
+target region: (40, 40, 1044, 638)
+pointer: moved max 0px during capture (1626 samples)
+result: 1044x2774  scale=1.00  height ratio=4.3  time=17s  methods={'send': 14}  -> engine_page_center_v1515_win.png
+log: bands top=146 bot=0 left=265 right=276 downs=3 ups=0 replay=False
+log: right band 276: moved rows 21/2960 -> scrollbar, clear 276 cols
+main lines: 93 ([1]..[110])
+FAIL: main: missing=[6, 7, 8, 9, 10, 11, 12, 24, 25, 26] dups=[] / main: partly lost [5, 23, 27, 41]

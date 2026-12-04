@@ -1,0 +1,8 @@
+target region: (40, 40, 1044, 638)
+pointer: moved max 0px during capture (1071 samples)
+result: 1044x2038  scale=1.00  height ratio=3.2  time=11s  methods={'send': 8}  -> engine_page_inner_v1515_win.png
+log: bands top=94 bot=0 left=28 right=192 downs=2 ups=0 replay=False
+log: right band 192: moved rows 0/2544 -> scrollbar, clear 192 cols
+main lines: 56 ([1]..[110])
+inner box lines: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 255]
+FAIL: main: missing=[4, 5, 6, 7, 8, 9, 10, 11, 12, 13] dups=[] / main: partly lost [3, 38] / inner boxes scrolled/broken: runs=[(6, 15), (255, 255)]

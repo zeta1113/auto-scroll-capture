@@ -1,0 +1,28 @@
+chrome window: (40, 40, 1044, 638)
+PASS version  (1.8.0)
+PASS monitors  ([{'index': 1, 'x': 0, 'y': 0, 'w': 1024, 'h': 768, 'primary': True}])
+PASS windows --filter  (1048908 chrome ScrollCapture Engine Test - Google Chrom)
+scroll: {"ok": true, "command": "scroll", "files": ["D:\\a\\auto-scroll-capture\\auto-scroll-capture\\cli_win_scroll.png"], "width": 977, "height": 3663, "elapsed": 26.7, "warnings": [], "target": {"window": {"id": 1048908, "title": "ScrollCapture Engine Test - Google Chrome", "app": "chrome", "pid": 8856, "x": 47, "y": 40, "w": 1030, "h": 631, "minimized": false}}, "region": [47, 40, 977, 631], "sticky":
+PASS scroll ok  (exit 0 None)
+main lines: 110 ([1]..[110])
+menu items: 36 ([1]..[36])
+margin rows not page-bg: 0 / 3397
+sidebar rows below menu not dark: 0 / 2231
+PASS scroll image lines/menu
+PASS scroll json size
+PASS crop  ({'ok': True, 'command': 'crop', 'files': ['D:\\a\\auto-scroll-capture\\auto-scroll-capture\\cli_win_scroll_crop.png'], 'width': 967, 'height': 3613, 'elapsed': 0.1, 'warnings': [], 'source': 'D:\\a\\a)
+PASS info
+PASS shot  ([47, 40, 1030, 631])
+PASS shot size  (1030x631 region [47, 40, 1030, 631])
+PASS shot --content-only  (height 543 window 631 None)
+PASS scroll --max-height  ({'height': 1500, 'warnings': ['cut at max_height'], 'elapsed': 10.6, 'error': None})
+PASS maxh image lines continuous from 1  (main lines: 41 ([1]..[41]))
+PASS scroll --max-height --sticky  ({'height': 1500, 'warnings': ['cut at max_height'], 'elapsed': 21.0, 'error': None})
+PASS maxh_sticky image lines continuous from 1  (main lines: 41 ([1]..[41]))
+PASS error window_not_found  (exit 3)
+PASS error bad_args  (exit 2)
+PASS config get/set  (False -> True)
+PASS config refuses unknown/secret option
+PASS update check  ({'current': '1.8.0', 'latest': '1.7.0', 'newer': False, 'error': None})
+PASS skill show
+ALL PASS

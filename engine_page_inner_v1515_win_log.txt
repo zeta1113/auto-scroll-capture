@@ -1,0 +1,21 @@
+1796362493.47 version=1.5.15 sticky=False speed=1.0 auto_top=True
+1796362493.94 start region=(40, 40, 1044, 638) img=1044x638 sc=1 hwnd=3015128 methods=['send', 'key', 'wheel'] notches=2 wait=0.35
+1796362494.83 probe -> send moved=48 methods=['send']
+1796362494.83 adapt per_notch=24px -> notches=7 top=17
+1796362497.77 bands top=94 bot=0 left=28 right=192 downs=2 ups=0 replay=False
+1796362499.31 a m=send st=0 delta=8 score=0.159 off=0
+1796362499.35 align failed -> notches 7 -> 3
+1796362499.37 b d=136 st=0
+1796362499.85 a m=send st=0 delta=152 score=0.811 off=136
+1796362500.35 a m=send st=0 delta=320 score=0.194 off=288
+1796362500.39 align failed -> notches 3 -> 1
+1796362500.41 b d=152 st=0
+1796362500.93 a m=send st=0 delta=200 score=1.000 off=440
+1796362501.44 a m=send st=0 delta=200 score=1.000 off=640
+1796362501.94 a m=send st=0 delta=200 score=1.000 off=840
+1796362502.46 a m=send st=0 delta=200 score=1.000 off=1040
+1796362502.94 a m=send st=0 delta=160 score=1.000 off=1240
+1796362503.43 a m=send st=0 delta=0 score=1.000 off=1400
+1796362504.65 c end (no crossing) off=1400
+1796362504.65 right band 192: moved rows 0/2544 -> scrollbar, clear 192 cols
+1796362504.66 done 1044x2038

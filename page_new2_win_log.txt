@@ -1,0 +1,114 @@
+1796362676.57 version=1.8.0 sticky=False speed=1.0 auto_top=True
+1796362677.05 start region=(7, 0, 990, 693) img=990x693 sc=1 hwnd=2097554 methods=['send', 'key', 'wheel'] notches=2 wait=0.35
+1796362677.60 probe send: change box None
+1796362678.00 probe -> send moved=200 methods=['send']
+1796362678.00 adapt per_notch=100px -> notches=2 top=4
+1796362681.34 bands top=90 bot=0 left=0 right=40 downs=3 ups=0 replay=False
+1796362682.95 a m=send st=239 delta=200 score=1.000 off=0
+1796362683.54 a m=send st=301 delta=36 score=0.421 off=200
+1796362683.57 a retry wide d=200 score=1.000
+1796362684.17 a m=send st=122 delta=200 score=1.000 off=400
+1796362684.75 a m=send st=0 delta=200 score=1.000 off=600
+1796362685.35 a m=send st=0 delta=200 score=1.000 off=800
+1796362685.96 a m=send st=0 delta=200 score=1.000 off=1000
+1796362686.56 a m=send st=0 delta=200 score=1.000 off=1200
+1796362687.16 a m=send st=0 delta=200 score=1.000 off=1400
+1796362687.79 a m=send st=36 delta=200 score=1.000 off=1600
+1796362688.40 a m=send st=0 delta=200 score=1.000 off=1800
+1796362689.04 a m=send st=0 delta=200 score=1.000 off=2000
+1796362689.64 a m=send st=0 delta=200 score=1.000 off=2200
+1796362690.26 a m=send st=0 delta=200 score=1.000 off=2400
+1796362690.87 a m=send st=0 delta=200 score=1.000 off=2600
+1796362691.47 a m=send st=0 delta=200 score=0.967 off=2800
+1796362692.35 inner box (45, 602, 50, 651) at (502,391) -> (807, 391)
+1796362692.86 inner box (45, 602, 50, 651) not under point (807,391) -> main scroll area, inner check off
+1796362692.96 a m=send st=53 delta=200 score=1.000 off=3000
+1796362693.54 a m=send st=56 delta=200 score=1.000 off=3200
+1796362694.11 a m=send st=56 delta=200 score=1.000 off=3400
+1796362694.68 a m=send st=59 delta=200 score=1.000 off=3600
+1796362695.24 a m=send st=53 delta=200 score=1.000 off=3800
+1796362695.81 a m=send st=58 delta=200 score=1.000 off=4000
+1796362696.38 a m=send st=61 delta=200 score=1.000 off=4200
+1796362696.95 a m=send st=60 delta=200 score=1.000 off=4400
+1796362697.51 a m=send st=53 delta=200 score=1.000 off=4600
+1796362698.08 a m=send st=53 delta=200 score=1.000 off=4800
+1796362698.65 a m=send st=53 delta=200 score=1.000 off=5000
+1796362699.22 a m=send st=53 delta=200 score=1.000 off=5200
+1796362699.79 a m=send st=55 delta=200 score=1.000 off=5400
+1796362700.36 a m=send st=55 delta=200 score=1.000 off=5600
+1796362700.92 a m=send st=237 delta=200 score=1.000 off=5800
+1796362701.40 a m=send st=62 delta=200 score=1.000 off=6000
+1796362701.91 a m=send st=56 delta=200 score=1.000 off=6200
+1796362702.40 a m=send st=60 delta=200 score=1.000 off=6400
+1796362702.97 a m=send st=53 delta=200 score=1.000 off=6600
+1796362703.53 a m=send st=53 delta=200 score=1.000 off=6800
+1796362704.10 a m=send st=258 delta=200 score=1.000 off=7000
+1796362704.67 a m=send st=58 delta=200 score=1.000 off=7200
+1796362705.24 a m=send st=53 delta=200 score=1.000 off=7400
+1796362705.81 a m=send st=134 delta=200 score=1.000 off=7600
+1796362706.30 a m=send st=53 delta=200 score=1.000 off=7800
+1796362706.87 a m=send st=60 delta=200 score=1.000 off=8000
+1796362707.44 a m=send st=53 delta=200 score=1.000 off=8200
+1796362708.02 a m=send st=53 delta=200 score=1.000 off=8400
+1796362708.51 a m=send st=53 delta=200 score=1.000 off=8600
+1796362709.00 a m=send st=53 delta=200 score=1.000 off=8800
+1796362709.50 a m=send st=53 delta=200 score=1.000 off=9000
+1796362710.06 a m=send st=64 delta=200 score=1.000 off=9200
+1796362710.65 a m=send st=56 delta=200 score=1.000 off=9400
+1796362711.22 a m=send st=53 delta=200 score=1.000 off=9600
+1796362711.79 a m=send st=301 delta=63 score=0.137 off=9800
+1796362711.81 a retry wide d=200 score=0.977
+1796362712.38 a m=send st=128 delta=200 score=1.000 off=10000
+1796362712.87 a m=send st=53 delta=200 score=1.000 off=10200
+1796362713.38 a m=send st=53 delta=200 score=1.000 off=10400
+1796362713.95 a m=send st=53 delta=200 score=1.000 off=10600
+1796362714.54 a m=send st=53 delta=200 score=1.000 off=10800
+1796362715.11 a m=send st=61 delta=200 score=1.000 off=11000
+1796362715.69 a m=send st=70 delta=200 score=1.000 off=11200
+1796362716.26 a m=send st=53 delta=200 score=1.000 off=11400
+1796362716.83 a m=send st=178 delta=200 score=1.000 off=11600
+1796362717.40 a m=send st=56 delta=200 score=1.000 off=11800
+1796362717.98 a m=send st=301 delta=173 score=0.253 off=12000
+1796362718.00 a retry wide d=200 score=0.901
+1796362718.57 a m=send st=142 delta=200 score=1.000 off=12200
+1796362719.16 a m=send st=53 delta=200 score=1.000 off=12400
+1796362719.74 a m=send st=53 delta=200 score=1.000 off=12600
+1796362720.31 a m=send st=65 delta=200 score=1.000 off=12800
+1796362720.89 a m=send st=60 delta=200 score=1.000 off=13000
+1796362721.47 a m=send st=301 delta=176 score=0.311 off=13200
+1796362721.48 a retry wide d=200 score=0.809
+1796362722.06 a m=send st=105 delta=200 score=1.000 off=13400
+1796362722.65 a m=send st=53 delta=200 score=1.000 off=13600
+1796362723.24 a m=send st=271 delta=199 score=0.632 off=13800
+1796362723.75 a m=send st=71 delta=200 score=1.000 off=13999
+1796362724.33 a m=send st=60 delta=200 score=1.000 off=14199
+1796362724.91 a m=send st=53 delta=200 score=1.000 off=14399
+1796362725.49 a m=send st=53 delta=200 score=1.000 off=14599
+1796362726.06 a m=send st=53 delta=200 score=1.000 off=14799
+1796362726.64 a m=send st=53 delta=200 score=1.000 off=14999
+1796362727.22 a m=send st=53 delta=200 score=1.000 off=15199
+1796362727.79 a m=send st=271 delta=199 score=0.754 off=15399
+1796362728.29 a m=send st=71 delta=200 score=1.000 off=15598
+1796362728.87 a m=send st=53 delta=200 score=1.000 off=15798
+1796362729.45 a m=send st=53 delta=200 score=1.000 off=15998
+1796362730.02 a m=send st=64 delta=200 score=1.000 off=16198
+1796362730.52 a m=send st=57 delta=200 score=1.000 off=16398
+1796362731.02 a m=send st=59 delta=200 score=1.000 off=16598
+1796362731.53 a m=send st=59 delta=200 score=1.000 off=16798
+1796362732.11 a m=send st=59 delta=200 score=1.000 off=16998
+1796362732.71 a m=send st=56 delta=200 score=1.000 off=17198
+1796362733.30 a m=send st=56 delta=200 score=1.000 off=17398
+1796362733.89 a m=send st=53 delta=200 score=1.000 off=17598
+1796362734.47 a m=send st=55 delta=200 score=1.000 off=17798
+1796362735.05 a m=send st=61 delta=200 score=1.000 off=17998
+1796362735.65 a m=send st=63 delta=200 score=1.000 off=18198
+1796362736.24 a m=send st=63 delta=200 score=1.000 off=18398
+1796362736.82 a m=send st=172 delta=200 score=1.000 off=18598
+1796362737.40 a m=send st=301 delta=172 score=0.229 off=18798
+1796362737.42 a retry wide d=200 score=0.965
+1796362738.00 a m=send st=53 delta=35 score=1.000 off=18998
+1796362738.00 adapt notches 2 -> 9 (delta=35)
+1796362738.50 a m=send st=0 delta=0 score=1.000 off=19033
+1796362739.71 c end (no crossing) off=19033
+1796362739.71 right band 40: moved rows 357/31102 -> scrollbar, clear 13 cols
+1796362739.76 done 990x19726
