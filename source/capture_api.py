@@ -42,6 +42,7 @@ EXIT_CODES = {
     "cancelled": 5,
     "busy": 6,
     "no_scroll": 7,
+    "confirm_required": 8,
 }
 
 
@@ -725,3 +726,163 @@ def doctor():
                          "System Settings > Privacy & Security > Screen Recording "
                          "and Accessibility")
     return d
+
+
+# ------------------------------------------------------------------
+# 앱 옵션(설정) — API 로 바꿀 수 있는 것만. API 키·AI 연결 등 비밀 값은 제외.
+# 실행 중인 앱은 설정 파일이 바뀌면 2초 안에 반영한다.
+# ------------------------------------------------------------------
+OPTIONS = {
+    # 이름: (설정 키, 종류, 설명)
+    "scroll_top": ("scroll_top", "bool", "scroll to the top before a scrolling capture"),
+    "sticky": ("sticky", "bool", "handle fixed (sticky) menus/headers"),
+    "hide_app": ("hide_app", "bool", "hide the app window while capturing"),
+    "hide_mouse": ("hide_mouse", "bool", "hide the mouse pointer while capturing"),
+    "auto_copy": ("auto_copy", "bool", "copy each capture to the clipboard"),
+    "split": ("split_enabled", "bool", "split tall results into several files"),
+    "split_height": ("split_height", "int", "height (px) of each split file"),
+    "multi_monitor": ("multi_monitor", "bool", "allow choosing among several monitors"),
+    "on_top": ("on_top", "bool", "keep the app window above others"),
+    "speed": ("speed_idx", "speed", "scroll speed: 0.5, 1, 1.2, 1.5, 2, 3"),
+    "save_dir": ("save_dir", "path", "folder where captures are saved"),
+    "lang": ("lang", "lang", "language: ko, en, ja, zh"),
+    "tray": ("tray", "bool", "keep running in the tray when the window is closed"),
+    "auto_update": ("auto_update", "bool", "download new versions and ask to install"),
+    "ai_enabled": ("ai.enabled", "bool", "show the AI Assistant chat panel"),
+    "autostart": (None, "autostart", "start the app when the user signs in"),
+}
+
+
+def _opt_value(cfg, name):
+    key, kind, _d = OPTIONS[name]
+    if kind == "autostart":
+        import autostart
+        return autostart.is_enabled()
+    if key == "ai.enabled":
+        return bool((cfg.get("ai") or {}).get("enabled"))
+    v = cfg.get(key, sc.DEFAULT_CFG.get(key))
+    if kind == "speed":
+        try:
+            return sc.SPEED_VALUES[int(v)]
+        except (TypeError, ValueError, IndexError):
+            return 1.0
+    if kind == "path":
+        return v or default_out_dir()
+    return v
+
+
+def config_list():
+    cfg = sc.load_cfg()
+    return {"ok": True, "command": "config",
+            "options": {n: {"value": _opt_value(cfg, n), "help": OPTIONS[n][2]}
+                        for n in OPTIONS}}
+
+
+def config_get(name):
+    if name not in OPTIONS:
+        raise ApiError("bad_args", f"unknown option '{name}'",
+                       hint="options: " + ", ".join(OPTIONS))
+    return {"ok": True, "command": "config", "option": name,
+            "value": _opt_value(sc.load_cfg(), name)}
+
+
+def _parse(kind, value):
+    v = str(value).strip()
+    if kind in ("bool", "autostart"):
+        if v.lower() in ("1", "true", "on", "yes", "y", "켜기", "켬"):
+            return True
+        if v.lower() in ("0", "false", "off", "no", "n", "끄기", "끔"):
+            return False
+        raise ApiError("bad_args", f"'{value}' is not on/off")
+    if kind == "int":
+        try:
+            n = int(float(v))
+        except ValueError:
+            raise ApiError("bad_args", f"'{value}' is not a number")
+        if not 50 <= n <= 200000:
+            raise ApiError("bad_args", "split_height must be 50..200000")
+        return n
+    if kind == "speed":
+        try:
+            f = float(v.rstrip("xX"))
+        except ValueError:
+            raise ApiError("bad_args", f"'{value}' is not a speed")
+        vals = sc.SPEED_VALUES
+        return min(range(len(vals)), key=lambda i: abs(vals[i] - f))
+    if kind == "lang":
+        if v not in ("ko", "en", "ja", "zh"):
+            raise ApiError("bad_args", "lang must be ko, en, ja or zh")
+        return v
+    if kind == "path":
+        p = os.path.abspath(os.path.expanduser(v))
+        try:
+            os.makedirs(p, exist_ok=True)
+        except OSError as e:
+            raise ApiError("io_error", f"cannot use folder: {e}")
+        return p
+    return v
+
+
+def config_set(name, value):
+    if name not in OPTIONS:
+        raise ApiError("bad_args", f"unknown option '{name}'",
+                       hint="options: " + ", ".join(OPTIONS))
+    key, kind, _d = OPTIONS[name]
+    val = _parse(kind, value)
+    if kind == "autostart":
+        import autostart
+        if not autostart.set_enabled(val):
+            raise ApiError("io_error", "could not change start-at-login")
+    else:
+        cfg = sc.load_cfg()
+        if key == "ai.enabled":
+            ai = dict(cfg.get("ai") or {})
+            ai["enabled"] = val
+            cfg["ai"] = ai
+        else:
+            cfg[key] = val
+        sc.save_cfg(cfg)
+    return config_get(name)
+
+
+# ------------------------------------------------------------------
+# 업데이트 — 확인/내려받기는 자유, 설치는 사용자 확인(yes) 필수.
+# 설치는 Windows 의 관리자 승인 창을 거친다(사용자가 직접 승인, 몰래 권한을 얻지 않음).
+# ------------------------------------------------------------------
+def update_check():
+    import updater
+    repo = getattr(sc, "GITHUB_REPO", "")
+    info = updater.check_latest(repo, sc.APP_VERSION)
+    if info is None:
+        raise ApiError("network", "could not check for updates",
+                       hint=getattr(updater, "last_error", ""))
+    return {"ok": True, "command": "update", "current": sc.APP_VERSION,
+            "latest": (info.get("tag") or "").lstrip("vV"), "newer": bool(info["newer"]),
+            "installer": info.get("asset_name"), "size": info.get("asset_size"),
+            "release_url": info.get("html_url"),
+            "notes": (info.get("notes") or "")[:600]}, info
+
+
+def update(download=False, install=False, yes=False):
+    res, info = update_check()
+    if not (download or install) or not res["newer"]:
+        return res
+    if install and not yes:
+        raise ApiError("confirm_required",
+                       f"installing v{res['latest']} needs the user's confirmation",
+                       hint="ask the user first, then run again with --yes")
+    import updater
+    try:
+        path = updater.download(info)
+    except Exception as e:
+        raise ApiError("io_error", f"download failed: {e}")
+    res["downloaded"] = path
+    if install:
+        try:
+            updater.install(path)
+        except Exception as e:
+            raise ApiError("io_error", f"could not start installer: {e}")
+        res["installing"] = True
+        res["note"] = ("the installer runs now; the app closes and restarts after it "
+                       "(Windows may ask the user for administrator approval)")
+    return res

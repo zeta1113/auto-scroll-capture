@@ -510,7 +510,7 @@ def _get_json(url, headers, timeout=30):
 # 계획(자연어 → 동작)
 # ------------------------------------------------------------------
 CMDS = ["scroll", "shot", "pick", "choose", "list_windows", "list_monitors", "crop",
-        "open", "open_folder", "copy"]
+        "open", "open_folder", "copy", "update", "set_option"]
 
 
 def _nul(t):
@@ -527,6 +527,8 @@ ACTION_SCHEMA = {
         "region": {"type": ["array", "null"], "items": {"type": "integer"}},
         "choices": {"type": ["array", "null"], "items": {"type": "string"}},
         "content_only": _nul("boolean"),
+        "option": _nul("string"),
+        "value": _nul("string"),
         "pick": _nul("string"),
         "scroll": _nul("boolean"),
         "sticky": _nul("boolean"),
@@ -572,6 +574,10 @@ Each action has ALL of these keys; use null for keys that do not apply:
     pick           - user selects the target with the mouse (only when no list helps); set pick
     list_windows / list_monitors / open_folder
     crop / open / copy - work on an image file ("file": "last" = most recent capture)
+    update         - check for a new ScrollCapture version; the app shows the user a
+                     confirmation (update / later) before installing. Use only when asked.
+    set_option     - change an app option: "option" + "value" (on/off, number or text).
+                     options: {options}
   window: window id from the list below      monitor: monitor number (see Monitors)
   all: true = every monitor together           region: [x, y, w, h] in screen coordinates
   choices: [window ids] for choose             pick: "region" | "window" | "display"
@@ -616,9 +622,14 @@ def build_system(windows, monitors, last_file):
         f"{' (leftmost)' if n > 1 and m['index'] == 1 else ''}"
         f"{' (rightmost)' if n > 1 and m['index'] == n else ''}"
         for m in monitors) or "(unknown)"
+    try:
+        import capture_api
+        opts = ", ".join(capture_api.OPTIONS)
+    except Exception:
+        opts = "sticky, scroll_top, hide_app, hide_mouse, auto_copy, split, on_top, speed"
     return SYSTEM_TEMPLATE.format(os="macOS" if IS_MAC else "Windows",
                                   cmds=", ".join(CMDS), windows=wl, monitors=ml,
-                                  last=last_file or "none")
+                                  last=last_file or "none", options=opts)
 
 
 def extract_json(text):

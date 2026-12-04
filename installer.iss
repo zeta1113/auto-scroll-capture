@@ -61,6 +61,8 @@ Name: "{autodesktop}\{#MyAppTitleKo}"; Filename: "{app}\ScrollCapture.exe"; Task
 
 [Run]
 Filename: "{app}\ScrollCapture.exe"; Description: "실행"; Flags: nowait postinstall skipifsilent
+; 앱 안에서 시작한 자동 업데이트(/SILENT): 설치가 끝나면 앱을 다시 실행(관리자 권한 없이)
+Filename: "{app}\ScrollCapture.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [Code]
 const
@@ -126,6 +128,9 @@ var
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ScrollCapture.exe',
        '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  { 시작 시 실행(현재 사용자) 등록도 지움 }
+  RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run',
+                 'ScrollCapture');
   Sleep(400);
   Result := True;
 end;

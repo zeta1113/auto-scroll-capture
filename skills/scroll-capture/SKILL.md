@@ -36,6 +36,8 @@ the keyboard while a scroll capture runs. Esc cancels it.
 | `info FILE` | image width/height |
 | `doctor` | version, permissions (macOS), default save folder |
 | `log [--tail N]` | recent usage log entries (every command is logged; file is capped at 50 MB) |
+| `config list` / `config get NAME` / `config set NAME VALUE` | app options (see below) |
+| `update` / `update --download` / `update --install --yes` | new version: check / download / install |
 
 `<target>` is exactly one of: `--window <id|title text|app>`, `--monitor N`,
 `--region x,y,w,h` (screen coordinates), `--all` (all monitors).
@@ -58,6 +60,23 @@ Scroll options:
 - `--speed 0.5..3` — slower is more reliable on pages that load lazily.
 - `--timeout <s>` (default 300), `--log <file>` (diagnostic log), `-v` (progress on stderr).
 
+## App options (`config`)
+
+`scroll_top`, `sticky`, `hide_app`, `hide_mouse`, `auto_copy`, `split`, `split_height`,
+`multi_monitor`, `on_top`, `speed` (0.5–3), `save_dir`, `lang` (ko/en/ja/zh), `tray`
+(keep running in the tray), `auto_update`, `ai_enabled`, `autostart` (start at sign-in).
+Values: `on`/`off`, numbers, paths. A running app picks up changes within 2 seconds.
+API keys and AI connections are not available through the CLI.
+
+## Updating
+
+1. `sccap update` → `{"newer": true, "latest": "1.7.0", "notes": ...}`
+2. **Ask the user before installing** (e.g. with AskUserQuestion: "Update ScrollCapture
+   from 1.6.1 to 1.7.0 now? The app will close and restart."). Never install without a yes.
+3. Only after the user agrees: `sccap update --install --yes`. Without `--yes` it fails with
+   `confirm_required` (exit 8). On Windows the installer shows the normal administrator
+   approval prompt to the user; do not try to bypass it.
+
 ## Errors
 
 | code | meaning / what to do |
@@ -68,6 +87,7 @@ Scroll options:
 | `busy` | another capture is running; wait and retry |
 | `cancelled` | the user pressed Esc |
 | `bad_args` | check `usage` in the error |
+| `confirm_required` | ask the user, then repeat with `--yes` |
 
 ## Examples
 

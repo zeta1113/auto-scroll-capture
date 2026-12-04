@@ -13,6 +13,8 @@ sccap — ScrollCapture 명령줄 도구(에이전트·스크립트용).
                [--max-height px] [--timeout 초] [--split px] [--out 경로] [--clipboard] [--log 파일]
   sccap crop 파일 (--box x,y,w,h | --top N --bottom N --left N --right N) [--out 경로]
   sccap info 파일
+  sccap config list | get 이름 | set 이름 값     (앱 옵션 — API 키 등 비밀 값 제외)
+  sccap update [--download | --install --yes]  (설치는 사용자 확인 후 --yes)
   sccap skill install [--dir 폴더] | sccap skill path | sccap skill show
   sccap version
 """
@@ -93,6 +95,17 @@ def build_parser(prog="sccap"):
 
     p = sub.add_parser("info", help="image size")
     p.add_argument("file")
+
+    p = sub.add_parser("config", help="app options (list / get NAME / set NAME VALUE)")
+    p.add_argument("action", choices=["list", "get", "set"])
+    p.add_argument("name", nargs="?")
+    p.add_argument("value", nargs="?")
+
+    p = sub.add_parser("update", help="check for a new version / download / install")
+    p.add_argument("--download", action="store_true", help="download the installer")
+    p.add_argument("--install", action="store_true",
+                   help="download and install (needs --yes: ask the user first)")
+    p.add_argument("--yes", action="store_true", help="the user confirmed the install")
 
     p = sub.add_parser("log", help="recent usage log entries")
     p.add_argument("--tail", type=int, default=20)
@@ -183,6 +196,20 @@ def run(argv):
     import capture_api as api            # (무거운 모듈은 필요할 때만)
     if args.cmd == "doctor":
         return api.doctor()
+    if args.cmd == "config":
+        if args.action == "list":
+            return api.config_list()
+        if not args.name:
+            raise _ArgError("config get/set needs an option name")
+        if args.action == "get":
+            return api.config_get(args.name)
+        if args.value is None:
+            raise _ArgError("config set needs a value")
+        return api.config_set(args.name, args.value)
+    if args.cmd == "update":
+        if args.install or args.download:
+            return api.update(download=args.download, install=args.install, yes=args.yes)
+        return api.update_check()[0]
     if args.cmd == "windows":
         r = api.list_windows()
         if args.filter:

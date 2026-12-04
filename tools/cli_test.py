@@ -138,6 +138,18 @@ def cli_tests(out, page):
     code, r = sccap("scroll")
     expect("error bad_args", code == 2 and r.get("error", {}).get("code") == "bad_args",
            f"exit {code}")
+    # 옵션 API(비밀 값 제외) / 업데이트 확인
+    code, r = sccap("config", "get", "sticky")
+    old = r.get("value")
+    code2, r2 = sccap("config", "set", "sticky", "off" if old else "on")
+    sccap("config", "set", "sticky", "on" if old else "off")
+    expect("config get/set", code == 0 and code2 == 0 and r2.get("value") == (not old),
+           f"{old} -> {r2.get('value')}")
+    code, r = sccap("config", "set", "api_key", "x")
+    expect("config refuses unknown/secret option", code == 2)
+    code, r = sccap("update")
+    expect("update check", code == 0 and "newer" in r, str({k: r.get(k) for k in
+                                                             ("current", "latest", "newer")}))
     code, r = sccap("skill", "show")
     expect("skill show", code == 0 and "scroll-capture" in r.get("text", "")
            and "{{SCCAP}}" not in r.get("text", ""))

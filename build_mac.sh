@@ -28,6 +28,7 @@ mkdir -p "$OUT" "$ROOT/release"
   --hidden-import updater --hidden-import platform_mac \
   --hidden-import ai_ui --hidden-import ai_assist --hidden-import capture_api \
   --hidden-import sccap --hidden-import anthropic --hidden-import usage_log \
+  --hidden-import tray --hidden-import autostart --hidden-import lucide \
   --hidden-import Quartz --hidden-import AppKit --hidden-import Foundation \
   --hidden-import ApplicationServices \
   --hidden-import certifi --collect-data certifi \

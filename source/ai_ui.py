@@ -122,6 +122,15 @@ S = {
         "help_text": "말로 요청하거나 '/' 명령을 쓰세요.\n• 크롬 창 전체를 스크롤 캡처해줘\n• 카톡 대화 지금 위치부터 캡처, 고정 메뉴 처리\n• 모니터 2 한 장 찍어줘\n• 방금 캡처한 거 위 100px 잘라줘\n캡처 중 Esc 를 누르면 취소됩니다.",
         "unknown_cmd": "알 수 없는 명령입니다. '/' 를 입력해 목록을 보세요.",
         "choose_title": "어느 창을 캡처할까요? (눌러서 선택)",
+        "upd_checking": "새 버전을 확인하는 중…",
+        "upd_ask": "새 버전 {ver} 이(가) 있습니다 (지금 {cur}). 업데이트하고 다시 시작할까요?",
+        "upd_yes": "업데이트", "upd_no": "나중에",
+        "upd_later": "업데이트를 미뤘습니다.",
+        "upd_latest": "최신 버전입니다 (v{cur}).",
+        "upd_started": "업데이트를 설치합니다. 잠시 후 다시 시작됩니다.",
+        "opt_changed": "{name} = {value}",
+        "c_update": "업데이트", "c_update_h": "새 버전을 확인하고, 물어본 뒤 설치합니다.",
+        "c_update_u": "/update",
         "win_not_found": "'{q}' 창을 찾지 못했습니다.",
         "show_windows": "창 목록 보기",
         "model_default": "(기본값)",
@@ -203,6 +212,14 @@ S = {
         "help_text": "Ask in words or use '/' commands.\n• scroll-capture the whole Chrome window\n• capture the chat from the current position, handle fixed menus\n• take a shot of monitor 2\n• crop 100px off the top of the last capture\nPress Esc during a capture to cancel.",
         "unknown_cmd": "Unknown command. Type '/' to see the list.",
         "choose_title": "Which window? (click to choose)",
+        "upd_checking": "Checking for a new version…",
+        "upd_ask": "Version {ver} is available (you have {cur}). Update and restart?",
+        "upd_yes": "Update", "upd_no": "Later", "upd_later": "Update postponed.",
+        "upd_latest": "You have the latest version (v{cur}).",
+        "upd_started": "Installing the update. The app will restart shortly.",
+        "opt_changed": "{name} = {value}",
+        "c_update": "Update", "c_update_h": "Check for a new version and install it after asking.",
+        "c_update_u": "/update",
         "win_not_found": "No window matches '{q}'.", "show_windows": "Show windows",
         "model_default": "(default)", "load_models": "List",
         "loading_models": "Loading models…", "models_loaded": "{n} models",
@@ -237,7 +254,7 @@ S["zh"] = dict(S["en"], **{
 })
 
 SLASH = ["scroll", "shot", "windows", "monitors", "crop", "open", "copy", "folder",
-         "settings", "clear", "help"]
+         "update", "settings", "clear", "help"]
 
 
 def T(app, key, **kw):
@@ -320,6 +337,8 @@ def parse_slash(text):
         return [{"cmd": cmd, "file": words[0] if words else "last"}]
     if cmd == "folder":
         return [{"cmd": "open_folder"}]
+    if cmd == "update":
+        return [{"cmd": "update"}]
     if cmd in ("settings", "clear", "help"):
         return [{"cmd": "_" + cmd}]
     return None
@@ -496,7 +515,7 @@ class ChatPanel(tk.Frame):
         tk.Label(head, text=self.t("title"), bg=MC["bg"], fg=MC["text"],
                  font=self.app.f_title).pack(side="left")
         sc.RoundButton(head, text=self.t("btn_ai_settings"), kind="secondary",
-                       command=self.open_settings).pack(side="right")
+                       icon="settings", command=self.open_settings).pack(side="right")
         self.prof_cb = ttk.Combobox(head, state="readonly", width=18)
         self.prof_cb.pack(side="right", padx=(0, 6))
         self.prof_cb.bind("<<ComboboxSelected>>", self._switch_profile)
@@ -524,14 +543,15 @@ class ChatPanel(tk.Frame):
         box = tk.Frame(bottom, bg="white", highlightthickness=1,
                        highlightbackground=MC["border"], highlightcolor=MC["primary"])
         box.pack(fill="x")
+        # 보내기 버튼을 먼저 배치(입력칸이 남은 폭을 차지)
+        self.send_btn = sc.RoundButton(box, text=self.t("send"), kind="primary",
+                                       icon="send", command=self.send)
+        self.send_btn.configure(bg="white")
+        self.send_btn.pack(side="right", anchor="s", padx=6, pady=6)
         self.input = tk.Text(box, height=3, wrap="word", bd=0, font=f,
                              fg=MC["text"], bg="white", insertbackground=MC["text"],
                              padx=8, pady=6, undo=True)
         self.input.pack(side="left", fill="both", expand=True)
-        self.send_btn = sc.RoundButton(box, text=self.t("send"), kind="primary",
-                                       command=self.send)
-        self.send_btn.configure(bg="white")
-        self.send_btn.pack(side="right", anchor="s", padx=6, pady=6)
         self.ph = tk.Label(box, text=self.t("placeholder"), bg="white", fg=MC["muted"],
                            font=self.app.f_cap)
         self.ph.place(x=10, y=8)
@@ -716,6 +736,10 @@ class ChatPanel(tk.Frame):
             return " ".join(parts)
         if cmd == "choose":
             return f"choose {len(a.get('choices') or [])} windows"
+        if cmd == "update":
+            return "sccap update (ask before install)"
+        if cmd == "set_option":
+            return f"sccap config set {a.get('option')} {a.get('value')}"
         if cmd == "pick":
             kind = "kind_scroll" if a.get("scroll", True) else "kind_shot"
             return self.t("pick_desc", what=self.t("what_" + (a.get("pick") or "window")),
@@ -1080,7 +1104,12 @@ class ChatPanel(tk.Frame):
             self.app.ai_capture(kind, target, ov, self._capture_done)
             return
         ok, detail, files = True, "", None
-        if cmd == "choose":
+        if cmd == "update":
+            self._check_update_card()
+            ok, detail = True, ""
+        elif cmd == "set_option":
+            ok, detail = self._set_option(a.get("option"), a.get("value"))
+        elif cmd == "choose":
             ok, detail = self._show_choices(a)
         elif cmd == "list_windows":
             wins = api.list_windows()["windows"]
@@ -1152,6 +1181,76 @@ class ChatPanel(tk.Frame):
                             files=res.get("files"))
             self._show_result(res)
         self.after(0, self._next)
+
+    # ---------- 업데이트(묻고 나서) / 옵션 변경 ----------
+    def _check_update_card(self):
+        import updater
+        self.add("sys", self.t("upd_checking"))
+        cur = sc.APP_VERSION
+
+        def work():
+            info = updater.check_latest(sc.GITHUB_REPO, cur)
+            self.after(0, lambda: self._update_card(info, cur))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_card(self, info, cur):
+        if info is None:
+            import updater
+            self.add("err", self.t("error", msg=getattr(updater, "last_error", "") or "network"))
+            return
+        if not info.get("newer"):
+            self.add("bot", self.t("upd_latest", cur=cur))
+            return
+        ver = (info.get("tag") or "").lstrip("vV")
+        self.ask_card(self.t("upd_ask", ver=ver, cur=cur),
+                      [(self.t("upd_yes"), "primary", "download",
+                        lambda: self._do_update(info)),
+                       (self.t("upd_no"), "secondary", "x",
+                        lambda: self.add("sys", self.t("upd_later")))])
+
+    def _do_update(self, info):
+        def done(r):
+            if r.get("ok"):
+                self.add("bot", self.t("upd_started"))
+            elif not r.get("cancelled"):
+                self.add("err", self.t("error", msg=r.get("error", "")))
+        self.app.update_now(info, ask=False, done_cb=done)
+
+    def ask_card(self, question, options):
+        """질문 + 선택 버튼(한 번만 누를 수 있음) — 실행 전에 사용자에게 확인."""
+        self.add("bot", question)
+        tx = self.text
+        row = tk.Frame(tx, bg=MC["bg"])
+        btns = []
+
+        def pick(cb):
+            for b in btns:
+                b.set_enabled(False)
+            cb()
+        for label, kind, icon, cb in options:
+            b = sc.RoundButton(row, text=label, kind=kind, icon=icon,
+                               command=lambda c=cb: pick(c))
+            b.pack(side="left", padx=(0, 6))
+            btns.append(b)
+        tx.configure(state="normal")
+        tx.insert("end", "\n", ("bot",))
+        tx.window_create("end", window=row, padx=8, pady=4)
+        tx.configure(state="disabled")
+        tx.see("end")
+
+    def _set_option(self, name, value):
+        import capture_api as api
+        try:
+            r = api.config_set(str(name or ""), value)
+        except api.ApiError as e:
+            self.add("err", self.t("error", msg=e.message))
+            return False, e.message
+        try:
+            self.app._reload_cfg()          # 앱에 바로 반영
+        except Exception:
+            pass
+        self.add("sys", self.t("opt_changed", name=name, value=r.get("value")))
+        return True, f"{name}={r.get('value')}"
 
     def _show_choices(self, a):
         """여러 창 중 고르기: 창마다 이름(눌러서 캡처)과 미리보기(가려진 창도 직접 캡처)."""

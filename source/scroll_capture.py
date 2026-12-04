@@ -124,6 +124,8 @@ DEFAULT_CFG = {
     "save_dir": "",
     "hotkeys": {},           # {mode: {"mods":int, "vk":int, "text":str}} (비면 기본값)
     "options_expanded": False,  # 옵션 영역 더보기 펼침 상태
+    "tray": True,            # 창을 닫아도 트레이에서 계속 실행
+    "auto_update": True,     # 새 버전 자동 내려받기 + 설치 여부 묻기
     "panel_pos": None,       # 캡처 중 떠 있는 패널 위치 [x, y] (끌어서 옮긴 위치 기억)
 }
 
@@ -248,22 +250,35 @@ CAPTURE_ICON_MODES = ["shot_region", "shot_window", "shot_display", "shot_all",
                       "scroll_region", "scroll_window", "scroll_display"]
 
 
+# 캡처 버튼 아이콘(Lucide): 영역/창/디스플레이/전체 + 스크롤 캡처는 파란 ↓ 배지
+CAPTURE_LUCIDE = {"region": "square-dashed", "window": "app-window",
+                  "display": "monitor", "all": "fullscreen"}
+ICON_DARK = "#263238"
+
+
 def make_capture_icons(target_h=56):
-    """제공된 SVG를 렌더한 assets/cap_{mode}.png 를 '변형 없이' 로드.
-    원본 가로세로 비율(240:190)을 유지한 채 높이 target_h 로만 맞춰 축소한다."""
+    import lucide
     icons = {}
     for m in CAPTURE_ICON_MODES:
+        kind, what = m.split("_", 1)
+        name = CAPTURE_LUCIDE.get(what, "monitor")
+        size = max(16, int(target_h * 0.78))
         try:
-            p = resource_path(os.path.join("assets", f"cap_{m}.png"))
-            im = Image.open(p).convert("RGBA")
-            w, h = im.size
-            nw = max(1, round(target_h * w / h))     # 비율 유지
-            im = im.resize((nw, target_h), Image.LANCZOS)
+            if kind == "scroll":
+                im = lucide.with_badge(name, size, ICON_DARK, "circle-arrow-down",
+                                       MC["primary_hover"], stroke=1.8,
+                                       bg=_hex_to_rgba(MC["card"]))
+            else:
+                im = lucide.icon(name, size, ICON_DARK, stroke=1.8)
             icons[m] = ImageTk.PhotoImage(im)
         except Exception:
-            icons[m] = ImageTk.PhotoImage(
-                Image.new("RGBA", (target_h, target_h), (0, 0, 0, 0)))
+            icons[m] = ImageTk.PhotoImage(Image.new("RGBA", (size, size), (0, 0, 0, 0)))
     return icons
+
+
+def _hex_to_rgba(c):
+    c = c.lstrip("#")
+    return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), 255)
 
 
 # ------------------------------------------------------------------
@@ -841,6 +856,95 @@ TR = {
         "btn_download": "下载",
     },
 }
+
+
+TR_EXTRA = {
+    "ko": {
+        "tg_scroll_top": "맨 위부터", "tg_sticky": "고정 메뉴", "tg_hide_app": "앱 숨김",
+        "tg_hide_mouse": "커서 숨김", "tg_auto_copy": "자동 복사", "tg_split": "높이 분할",
+        "tg_on_top": "항상 위", "tg_ai": "AI",
+        "tgt_scroll_top": "맨 위부터 캡처", "tgt_sticky": "웹페이지 고정 메뉴 처리",
+        "tgt_hide_app": "캡처 중 프로그램 숨기기", "tgt_hide_mouse": "캡처 시 마우스 숨기기",
+        "tgt_auto_copy": "캡처 후 클립보드에 자동 복사", "tgt_split": "높이 분할 자르기",
+        "tgt_on_top": "항상 위에 위치", "tgt_ai": "AI Assistant",
+        "tgh_scroll_top": "켜면 맨 위로 올린 뒤 끝까지 캡처, 끄면 지금 위치부터",
+        "tgh_sticky": "WordPress 관리자처럼 위·옆 메뉴가 고정된 페이지에서 켜세요",
+        "tgh_hide_app": "캡처하는 동안 이 창을 숨깁니다",
+        "tgh_hide_mouse": "결과 이미지에 마우스 포인터가 찍히지 않게",
+        "tgh_auto_copy": "저장과 함께 이미지를 클립보드에 복사",
+        "tgh_split": "긴 결과를 설정한 높이마다 나눠 저장(높이는 설정에서)",
+        "tgh_on_top": "이 창을 다른 창 위에 둡니다",
+        "tgh_ai": "오른쪽에 AI 채팅을 엽니다 — 말로 캡처 요청",
+        "tgh_settings": "모든 옵션·언어·단축키·업데이트·시작 시 실행",
+        "btn_settings": "설정", "btn_close": "닫기", "btn_update_now": "업데이트",
+        "opt_tray": "창을 닫아도 트레이에서 계속 실행",
+        "opt_autostart": "컴퓨터 시작 시 프로그램 실행",
+        "opt_auto_update": "새 버전을 자동으로 받아 두고 설치 여부 묻기",
+        "tray_open": "열기", "tray_scroll": "스크롤 캡처", "tray_shot": "한 장 캡처",
+        "tray_quit": "종료", "tray_running": "트레이에서 계속 실행 중입니다. 종료하려면 트레이 아이콘 메뉴에서 [종료]를 누르세요.",
+        "tray_done": "캡처 완료: {name}",
+        "upd_confirm": "새 버전 {ver} 이(가) 있습니다.\n지금 업데이트하고 다시 시작할까요?\n\n(설치 중 Windows 관리자 승인 창이 나오면 [예]를 눌러 주세요)",
+        "upd_confirm_mac": "새 버전 {ver} 이(가) 있습니다.\n지금 업데이트하고 다시 시작할까요?",
+        "upd_downloading": "업데이트 내려받는 중… {pct}%",
+        "upd_ready": "업데이트 {ver} 준비됨 — 프로그램을 끝낼 때 설치합니다",
+        "upd_installing": "업데이트를 설치합니다. 잠시 후 다시 시작됩니다.",
+        "upd_failed": "업데이트 실패: {msg}",
+        "upd_latest": "최신 버전입니다 (v{ver})",
+        "region": "영역", "window": "창", "display": "화면", "all": "전체 화면",
+    },
+    "en": {
+        "tg_scroll_top": "From top", "tg_sticky": "Sticky", "tg_hide_app": "Hide app",
+        "tg_hide_mouse": "No cursor", "tg_auto_copy": "Auto copy", "tg_split": "Split",
+        "tg_on_top": "On top", "tg_ai": "AI",
+        "tgt_scroll_top": "Capture from the top", "tgt_sticky": "Handle sticky menus",
+        "tgt_hide_app": "Hide this window while capturing",
+        "tgt_hide_mouse": "Hide the mouse pointer", "tgt_auto_copy": "Copy to clipboard",
+        "tgt_split": "Split tall images", "tgt_on_top": "Always on top", "tgt_ai": "AI Assistant",
+        "tgh_scroll_top": "On: scroll to the top first. Off: start from the current position",
+        "tgh_sticky": "Turn on for pages with fixed top/side menus (e.g. WordPress admin)",
+        "tgh_hide_app": "Hides this window during the capture",
+        "tgh_hide_mouse": "Keeps the pointer out of the image",
+        "tgh_auto_copy": "Also copies the image to the clipboard",
+        "tgh_split": "Saves tall results as several files (height in Settings)",
+        "tgh_on_top": "Keeps this window above others",
+        "tgh_ai": "Opens the AI chat on the right — ask for captures in words",
+        "tgh_settings": "All options, language, hotkeys, updates, start at login",
+        "btn_settings": "Settings", "btn_close": "Close", "btn_update_now": "Update",
+        "opt_tray": "Keep running in the tray when the window is closed",
+        "opt_autostart": "Start when I sign in",
+        "opt_auto_update": "Download new versions automatically and ask to install",
+        "tray_open": "Open", "tray_scroll": "Scrolling capture", "tray_shot": "Single shot",
+        "tray_quit": "Quit", "tray_running": "Still running in the tray. Use Quit in the tray menu to exit.",
+        "tray_done": "Captured: {name}",
+        "upd_confirm": "Version {ver} is available.\nUpdate now and restart?\n\n(Click Yes if Windows asks for administrator approval)",
+        "upd_confirm_mac": "Version {ver} is available.\nUpdate now and restart?",
+        "upd_downloading": "Downloading update… {pct}%",
+        "upd_ready": "Update {ver} is ready — it will be installed when you quit",
+        "upd_installing": "Installing the update. The app will restart shortly.",
+        "upd_failed": "Update failed: {msg}", "upd_latest": "You have the latest version (v{ver})",
+        "region": "Region", "window": "Window", "display": "Display", "all": "All displays",
+    },
+}
+TR_EXTRA["ja"] = dict(TR_EXTRA["en"], **{
+    "tg_scroll_top": "先頭から", "tg_sticky": "固定メニュー", "tg_hide_app": "アプリ非表示",
+    "tg_hide_mouse": "カーソル非表示", "tg_auto_copy": "自動コピー", "tg_split": "分割",
+    "tg_on_top": "最前面", "btn_settings": "設定", "btn_close": "閉じる",
+    "btn_update_now": "更新", "tray_open": "開く", "tray_quit": "終了",
+    "tray_scroll": "スクロールキャプチャ", "tray_shot": "キャプチャ",
+    "opt_tray": "ウィンドウを閉じてもトレイで実行を続ける",
+    "opt_autostart": "サインイン時に起動", "opt_auto_update": "新しいバージョンを自動でダウンロードし、インストールを確認",
+})
+TR_EXTRA["zh"] = dict(TR_EXTRA["en"], **{
+    "tg_scroll_top": "从顶部", "tg_sticky": "固定菜单", "tg_hide_app": "隐藏程序",
+    "tg_hide_mouse": "隐藏鼠标", "tg_auto_copy": "自动复制", "tg_split": "分割",
+    "tg_on_top": "置顶", "btn_settings": "设置", "btn_close": "关闭",
+    "btn_update_now": "更新", "tray_open": "打开", "tray_quit": "退出",
+    "tray_scroll": "滚动截图", "tray_shot": "截图",
+    "opt_tray": "关闭窗口后在托盘中继续运行", "opt_autostart": "登录时启动",
+    "opt_auto_update": "自动下载新版本并询问是否安装",
+})
+for _lg, _d in TR_EXTRA.items():
+    TR.setdefault(_lg, {}).update(_d)
 
 
 def tr(lang, key, **kw):
@@ -3355,8 +3459,9 @@ class RoundButton(tk.Canvas):
     kind: 'secondary'(흰 배경+연한 테두리) 또는 'primary'(파란 배경)."""
 
     def __init__(self, master, text="", command=None, kind="secondary",
-                 font=None, padx=12, pady=5, radius=8, min_width=0):
+                 font=None, padx=12, pady=5, radius=8, min_width=0, icon=None):
         self.kind = kind
+        self.icon = icon            # Lucide 아이콘 이름(글자 왼쪽에 표시)
         self.command = command
         self.radius = radius
         self.padx = padx
@@ -3374,10 +3479,15 @@ class RoundButton(tk.Canvas):
         self.bind("<ButtonRelease-1>", self._on_release)
         self._draw()
 
+    ICON_PX = 14
+    ICON_GAP = 5
+
     def _size(self):
         f = tkfont.Font(font=self.font)
-        w = max(self.min_width, f.measure(self._text) + self.padx * 2)
-        h = f.metrics("linespace") + self.pady * 2
+        tw = f.measure(self._text) if self._text else 0
+        iw = (self.ICON_PX + (self.ICON_GAP if self._text else 0)) if self.icon else 0
+        w = max(self.min_width, tw + iw + self.padx * 2)
+        h = max(f.metrics("linespace"), self.ICON_PX if self.icon else 0) + self.pady * 2
         return int(w), int(h)
 
     def _draw(self, press=False):
@@ -3401,6 +3511,21 @@ class RoundButton(tk.Canvas):
         self.create_polygon(_round_rect_points(1, 1, w - 1, h - 1, self.radius),
                             smooth=True, splinesteps=24, fill=fill,
                             outline=bd, width=1)
+        if self.icon:
+            try:
+                import lucide
+                f = tkfont.Font(font=self.font)
+                tw = f.measure(self._text) if self._text else 0
+                total = self.ICON_PX + (self.ICON_GAP + tw if self._text else 0)
+                x0 = (w - total) // 2
+                self._icon_ph = lucide.photo(self.icon, self.ICON_PX, fg, 2.2)
+                self.create_image(x0, h // 2, image=self._icon_ph, anchor="w")
+                if self._text:
+                    self.create_text(x0 + self.ICON_PX + self.ICON_GAP, h // 2 + 1,
+                                     text=self._text, fill=fg, font=self.font, anchor="w")
+                return
+            except Exception:
+                pass
         self.create_text(w // 2, h // 2 + 1, text=self._text, fill=fg,
                          font=self.font)
 
@@ -3540,6 +3665,77 @@ class IconRoundButton(tk.Canvas):
         self._enabled = bool(enabled)
         self.configure(cursor="hand2" if self._enabled else "arrow")
         self._draw()
+
+
+class IconToggle(tk.Canvas):
+    """메인 화면 옵션 아이콘(둥근 정사각형). 켜짐: 파란 배경 + 흰색 굵은 아이콘·글자,
+    꺼짐: 회색 배경 + 검정 굵은 아이콘·글자. variable 이 없으면 일반 버튼(설정 등)."""
+
+    ON_BG, OFF_BG, OFF_HOVER = "#03A9F4", "#E3E6EA", "#D3D8DE"
+
+    def __init__(self, master, icon, text, variable=None, command=None, size=52,
+                 font=None):
+        super().__init__(master, width=size, height=size, highlightthickness=0, bd=0,
+                         bg=MC["bg"], cursor="hand2", takefocus=0)
+        self.icon, self.text, self.var, self.command = icon, text, variable, command
+        self.size = size
+        self.font = font or (pick_font_family(), -10, "bold")
+        self._hover = False
+        self._ph = None
+        self.bind("<Enter>", lambda e: self._set_hover(True))
+        self.bind("<Leave>", lambda e: self._set_hover(False))
+        self.bind("<ButtonRelease-1>", self._click)
+        if variable is not None:
+            self._trace = variable.trace_add("write", lambda *a: self._draw())
+            self.bind("<Destroy>", self._untrace, add="+")
+        self._draw()
+
+    def _untrace(self, _=None):
+        try:
+            self.var.trace_remove("write", self._trace)
+        except Exception:
+            pass
+
+    def _set_hover(self, v):
+        self._hover = v
+        self._draw()
+
+    def is_on(self):
+        try:
+            return bool(self.var.get()) if self.var is not None else False
+        except tk.TclError:
+            return False
+
+    def _draw(self):
+        try:
+            self.delete("all")
+        except tk.TclError:
+            return
+        s = self.size
+        on = self.is_on()
+        if on:
+            bg = MC["primary_hover"] if self._hover else self.ON_BG
+            fg = "#FFFFFF"
+        else:
+            bg = self.OFF_HOVER if self._hover else self.OFF_BG
+            fg = "#111111"
+        self.create_polygon(_round_rect_points(1, 1, s - 1, s - 1, 11), smooth=True,
+                            splinesteps=24, fill=bg, outline=bg)
+        try:
+            import lucide
+            self._ph = lucide.photo(self.icon, int(s * 0.40), fg, 2.4)
+            self.create_image(s // 2, int(s * 0.38), image=self._ph)
+        except Exception:
+            pass
+        self.create_text(s // 2, int(s * 0.80), text=self.text, fill=fg, font=self.font)
+
+    def _click(self, e):
+        if not (0 <= e.x < self.size and 0 <= e.y < self.size):
+            return
+        if self.var is not None:
+            self.var.set(not self.is_on())
+        if self.command:
+            self.command()
 
 
 class HotkeyDialog:
@@ -3723,10 +3919,10 @@ class CapturePanel:
         self.info.pack(fill="x", padx=10, pady=(4, 0))
         btns = tk.Frame(body, bg=C["white"])
         btns.pack(fill="x", padx=10, pady=(8, 0))
-        self.b_stop = RoundButton(btns, text=t("btn_stop"), kind="primary",
+        self.b_stop = RoundButton(btns, text=t("btn_stop"), kind="primary", icon="square",
                                   min_width=96, command=on_stop)
         self.b_stop.pack(side="left")
-        self.b_cancel = RoundButton(btns, text=t("btn_cancel_cap"), kind="danger",
+        self.b_cancel = RoundButton(btns, text=t("btn_cancel_cap"), kind="danger", icon="x",
                                     min_width=96, command=on_cancel)
         self.b_cancel.pack(side="left", padx=(8, 0))
         hint = tk.Label(body, text=t("panel_hint"), bg=C["white"], fg=C["muted"],
@@ -4206,9 +4402,15 @@ class ImageViewer:
         inner = tk.Frame(bar, bg=C["surface"])
         inner.pack(side="left", padx=8, pady=6)
 
-        def btn(parent, key, cmd, kind="secondary", text=None):
-            b = RoundButton(parent, text=text or self.t(key), kind=kind, command=cmd,
-                            font=app_.f_cap, padx=10, pady=4)
+        icons = {"viewer_view": "zoom-in", "viewer_edit": "pencil", "viewer_crop": "crop",
+                 "viewer_crop_apply": "check", "viewer_undo": "undo-2",
+                 "viewer_save": "save", "viewer_save_as": "download",
+                 "viewer_fit": "maximize"}
+
+        def btn(parent, key, cmd, kind="secondary", text=None, icon=None):
+            b = RoundButton(parent, text=text if text is not None else self.t(key),
+                            kind=kind, command=cmd, font=app_.f_cap, padx=10, pady=4,
+                            icon=icon or icons.get(key))
             b.configure(bg=C["surface"])
             b.pack(side="left", padx=2)
             return b
@@ -4224,11 +4426,11 @@ class ImageViewer:
 
         zf = tk.Frame(bar, bg=C["surface"])
         zf.pack(side="right", padx=8, pady=6)
-        btn(zf, None, lambda: self.zoom_step(-1), text="−")
+        btn(zf, None, lambda: self.zoom_step(-1), text="", icon="zoom-out")
         self.zoom_lbl = tk.Label(zf, text="100%", width=6, bg=C["surface"],
                                  fg=C["text"], font=app_.f_cap)
         self.zoom_lbl.pack(side="left")
-        btn(zf, None, lambda: self.zoom_step(1), text="+")
+        btn(zf, None, lambda: self.zoom_step(1), text="", icon="zoom-in")
         btn(zf, "viewer_fit", self.fit)
         btn(zf, None, lambda: self.set_zoom(1.0), text="100%")
 
@@ -4324,11 +4526,23 @@ class ImageViewer:
         return self.tool in self.SHAPES
 
     # ---------- 도구 막대 그리기 ----------
+    TOOL_LUCIDE = {"pen": "pencil", "line": "slash", "arrow_l": "arrow-left",
+                   "arrow_r": "arrow-right", "arrow_b": "move-horizontal", "rect": "square",
+                   "tri": "triangle", "oval": "circle"}
+
     def _tool_icon(self, c, tl, sel):
         c.delete("all")
         if sel:
             c.create_rectangle(1, 1, 33, 29, outline=MC["primary"], fill="#E1F5FE", width=1)
         k = "#333333"
+        try:
+            import lucide
+            ph = lucide.photo(self.TOOL_LUCIDE[tl], 20, MC["primary_hover"] if sel else k, 2.0)
+            c._ph = ph
+            c.create_image(17, 15, image=ph)
+            return
+        except Exception:
+            pass
         if tl == "pen":
             c.create_line(8, 21, 12, 13, 17, 18, 22, 9, 26, 12, fill=k, width=2, smooth=True,
                           capstyle="round")
@@ -5011,6 +5225,18 @@ class App:
             value=str(int(self.cfg.get("split_height", 4000) or 4000)))
         self.opt_expanded = tk.BooleanVar(value=bool(self.cfg.get("options_expanded", False)))
         self.opt_ai = tk.BooleanVar(value=bool((self.cfg.get("ai") or {}).get("enabled")))
+        self.opt_tray = tk.BooleanVar(value=bool(self.cfg.get("tray", True)))
+        self.opt_auto_update = tk.BooleanVar(value=bool(self.cfg.get("auto_update", True)))
+        try:
+            import autostart
+            self.opt_autostart = tk.BooleanVar(value=autostart.is_enabled())
+        except Exception:
+            self.opt_autostart = tk.BooleanVar(value=False)
+        self.tray = None
+        self._tray_q = collections.deque()
+        self._from_tray = False
+        self._pending_update = None      # 받아 둔 설치 파일(종료할 때 설치)
+        self._updating = False
         self._ai_cb = None          # AI 어시스턴트가 시작한 캡처의 완료 콜백
         self._ai_last = None        # 마지막으로 저장한 캡처 파일
         self.speed_idx = tk.IntVar(value=int(self.cfg.get("speed_idx", SPEED_DEFAULT_IDX)))
@@ -5028,6 +5254,16 @@ class App:
         self.root.attributes("-topmost", self.opt_on_top.get())
         self.refresh_list()
         self._apply_hotkeys()
+        self._start_tray()
+        if "--tray" in sys.argv and self.tray is not None and self.tray.running:
+            self.root.withdraw()             # 시작 시 실행: 트레이로 조용히
+        if IS_MAC:
+            try:      # Dock 아이콘을 누르면 창 다시 보이기
+                self.root.createcommand("::tk::mac::ReopenApplication", self.show_main)
+            except Exception:
+                pass
+        self._cfg_mtime = self._cfg_stamp()
+        self.root.after(2000, self._watch_cfg)
         self._auto_check_update()
         if IS_MAC:
             self.root.after(50, self._pump_hotkeys)
@@ -5326,8 +5562,11 @@ class App:
             "speed_idx": self.speed_idx.get(),
             "save_dir": self.save_dir.get(),
             "options_expanded": self.opt_expanded.get(),
+            "tray": bool(self.opt_tray.get()),
+            "auto_update": bool(self.opt_auto_update.get()),
         })
         save_cfg(self.cfg)
+        self._own_save = self._cfg_stamp()
 
     def _split_height(self):
         try:
@@ -5365,6 +5604,8 @@ class App:
         self._save_cfg()
 
     def _apply_options_expanded(self):
+        if not getattr(self, "opt_clip", None):     # (옵션은 설정 창으로 옮김)
+            return
         try:
             self.opt_content.update_idletasks()
         except Exception:
@@ -5469,12 +5710,140 @@ class App:
         self.hotkeys = self._load_hotkeys()
         # 재등록은 _open_hotkeys 의 wait_window 종료 후 일괄 처리
 
+    # ---------- 트레이 / 종료 ----------
+    def _start_tray(self):
+        if os.environ.get("SCROLLCAPTURE_NO_TRAY"):
+            return
+        try:
+            import tray
+            ico = resource_path("icon.ico")
+            self.tray = tray.Tray(f"{APP_TITLE} v{APP_VERSION}", ico, self._tray_items,
+                                  self.show_main, self._tray_q.append)
+            if not self.tray.start():
+                self.tray = None
+        except Exception:
+            self.tray = None
+        self.root.after(100, self._pump_tray)
+
+    def _pump_tray(self):
+        while self._tray_q:
+            cb = self._tray_q.popleft()
+            try:
+                cb()
+            except Exception:
+                pass
+        try:
+            self.root.after(100, self._pump_tray)
+        except tk.TclError:
+            pass
+
+    def _tray_items(self):
+        t = self.t
+        items = [(t("tray_open"), self.show_main), None]
+        for kind in ("scroll", "shot"):
+            for what in (("region", "window", "display") if kind == "scroll"
+                         else ("region", "window", "display", "all")):
+                items.append((f"{t('tray_' + kind)} · {t(what)}",
+                              lambda m=f"{kind}_{what}": self.start_capture(m)))
+            items.append(None)
+        items += [(t("btn_settings"), lambda: (self.show_main(), self._open_settings())),
+                  (t("btn_check_update"), self._check_update_manual), None,
+                  (t("tray_quit"), self.quit_app)]
+        return items
+
+    def show_main(self):
+        try:
+            self.root.deiconify()
+            self.root.lift()
+            self.root.focus_force()
+        except tk.TclError:
+            pass
+
     def _on_close(self):
+        """창 닫기: 트레이가 있으면 트레이로(계속 실행), 아니면 종료."""
+        if self.opt_tray.get() and self.tray is not None and self.tray.running:
+            self.root.withdraw()
+            if not self.cfg.get("tray_hint_shown"):
+                self.cfg["tray_hint_shown"] = True
+                save_cfg(self.cfg)
+                self.tray.notify(APP_TITLE, self.t("tray_running"))
+            return
+        self.quit_app()
+
+    def quit_app(self):
         try:
             self.hotkeys_mgr.stop()
         except Exception:
             pass
+        if self.tray is not None:
+            self.tray.stop()
+        if self._pending_update and not self._updating:   # 받아 둔 업데이트는 끝낼 때 설치
+            try:
+                updater.install(self._pending_update)
+            except Exception:
+                pass
         self.root.destroy()
+
+    def _restore_after_capture(self):
+        """캡처가 끝나면 창 다시 보이기 — 트레이에서 시작한 캡처면 트레이에 둔 채 알림만."""
+        if self._from_tray:
+            self._from_tray = False
+            return
+        self.root.deiconify()
+
+    def _toggle_autostart(self):
+        import autostart
+        want = bool(self.opt_autostart.get())
+        if not autostart.set_enabled(want):
+            self.opt_autostart.set(autostart.is_enabled())
+
+    # ---------- 설정 파일 변경 감시(sccap config 등 다른 곳에서 바꾼 옵션 반영) ----------
+    def _cfg_stamp(self):
+        try:
+            return os.path.getmtime(config_path())
+        except OSError:
+            return 0
+
+    def _watch_cfg(self):
+        try:
+            st = self._cfg_stamp()
+            if st and st != self._cfg_mtime and abs(st - getattr(self, "_own_save", 0)) > 1.0:
+                self._cfg_mtime = st
+                self._reload_cfg()
+            else:
+                self._cfg_mtime = st
+            self.root.after(2000, self._watch_cfg)
+        except tk.TclError:
+            pass
+
+    def _reload_cfg(self):
+        new = load_cfg()
+        pairs = [("scroll_top", self.opt_scroll_top), ("multi_monitor", self.opt_multi),
+                 ("hide_app", self.opt_hide), ("on_top", self.opt_on_top),
+                 ("sticky", self.opt_sticky), ("hide_mouse", self.opt_hide_mouse),
+                 ("auto_copy", self.opt_auto_copy), ("split_enabled", self.opt_split_enabled),
+                 ("tray", self.opt_tray), ("auto_update", self.opt_auto_update)]
+        for k, var in pairs:
+            if k in new and bool(new[k]) != bool(var.get()):
+                var.set(bool(new[k]))
+        if "split_height" in new:
+            self.split_height_var.set(str(new["split_height"]))
+        if "speed_idx" in new:
+            self.speed_idx.set(int(new["speed_idx"]))
+        if new.get("save_dir") and new["save_dir"] != self.save_dir.get():
+            self.save_dir.set(new["save_dir"])
+            self.refresh_list()
+        self.root.attributes("-topmost", self.opt_on_top.get())
+        ai_on = bool((new.get("ai") or {}).get("enabled"))
+        self.cfg.update({k: v for k, v in new.items() if k != "ai"})
+        if ai_on != bool(self.opt_ai.get()):
+            self.opt_ai.set(ai_on)
+            self._toggle_ai()
+        try:
+            import autostart
+            self.opt_autostart.set(autostart.is_enabled())
+        except Exception:
+            pass
 
     # ---------- UI 구성 ----------
     def _titled_box(self, title, expand=False, pad=(12, 8)):
@@ -5505,8 +5874,8 @@ class App:
         self.update_lbl = tk.Label(self.update_bar, bg=MC["list_hover"],
                                    fg=MC["primary_hover"], font=self.f_cap)
         self.update_lbl.pack(side="left", padx=12, pady=5)
-        dlbtn = RoundButton(self.update_bar, text=self.t("btn_download"),
-                            kind="primary", command=self._open_update)
+        dlbtn = RoundButton(self.update_bar, text=self.t("btn_update_now"),
+                            kind="primary", icon="download", command=self._open_update)
         dlbtn.configure(bg=MC["list_hover"])
         dlbtn.pack(side="right", padx=10, pady=5)
 
@@ -5538,18 +5907,131 @@ class App:
                                 bg=MC["bg"], fg=MC["primary"], font=self.f_bold)
         # prog_frame 은 필요할 때만 pack (여기서는 숨김)
 
-        # ===== 옵션 영역 =====
-        optf = self._titled_box(self.t("lf_options"), pad=(12, 8))
+        # ===== 옵션: 자주 쓰는 캡처 옵션 아이콘 + [설정](전체 옵션은 새 창) =====
+        optf = self._titled_box(self.t("lf_options"), pad=(10, 8))
+        row = tk.Frame(optf, bg=MC["bg"])
+        row.pack(fill="x")
+        self.opt_toggles = {}
+        for i, (key, var, icon, cmd) in enumerate(self._toggle_defs()):
+            tg = IconToggle(row, icon, self.t("tg_" + key), variable=var, command=cmd)
+            tg.grid(row=0, column=i, padx=2)
+            Tooltip(tg, self.t("tgt_" + key), self.t("tgh_" + key))
+            self.opt_toggles[key] = tg
+        n = len(self.opt_toggles)
+        gear = IconToggle(row, "settings", self.t("btn_settings"), command=self._open_settings)
+        gear.grid(row=0, column=n, padx=(6, 2))
+        Tooltip(gear, self.t("btn_settings"), self.t("tgh_settings"))
+        for c in range(n + 1):
+            row.columnconfigure(c, weight=1)
 
-        # 접었을 때 높이(약 2.5줄)로 잘라 보여주는 클리핑 컨테이너
-        self.opt_clip = ttk.Frame(optf)
-        self.opt_clip.pack(fill="x")
-        opt_content = ttk.Frame(self.opt_clip)
-        opt_content.pack(fill="x", anchor="n")
-        self.opt_content = opt_content
+        # 저장 폴더
+        dirf = self._titled_box(self.t("lf_save_folder"), pad=(12, 8))
+        ttk.Entry(dirf, textvariable=self.save_dir).pack(
+            side="left", fill="x", expand=True)
+        RoundButton(dirf, text=self.t("btn_change"), kind="secondary", icon="folder-pen",
+                    min_width=52, command=self.change_dir).pack(
+                        side="left", padx=(8, 0))
+        RoundButton(dirf, text=self.t("btn_open"), kind="secondary", icon="folder-open",
+                    min_width=52, command=self.open_dir).pack(
+                        side="left", padx=(4, 0))
 
+        # 상태
+        if not self.status.get():
+            self.status.set(self.t("status_ready"))
+        ttk.Label(self.root, textvariable=self.status, style="Primary.TLabel",
+                  wraplength=470).pack(fill="x", padx=14, pady=(0, 4))
+
+        # 파일 목록
+        listf = self._titled_box(self.t("lf_captured"), expand=True, pad=(10, 8))
+        head = ttk.Frame(listf)
+        head.pack(fill="x")
+        # 새로고침: 아래 열기/복사 버튼과 오른쪽 끝이 맞도록 스크롤바 폭만큼 띄움
+        RoundButton(head, text=self.t("btn_refresh"), kind="secondary", icon="refresh-cw",
+                    min_width=52, command=self.refresh_list).pack(
+                        side="right", padx=(0, 8))
+
+        canvas = tk.Canvas(listf, borderwidth=0, highlightthickness=0,
+                           bg=MC["bg"], height=345)   # 약 4개 항목이 보이는 높이
+        vsb = tk.Scrollbar(listf, orient="vertical", command=canvas.yview,
+                           width=12, bd=0, relief="flat",
+                           troughcolor=MC["surface"], bg=MC["thumb"],
+                           activebackground=MC["thumb_hover"],
+                           highlightthickness=0, elementborderwidth=0)
+        canvas.configure(yscrollcommand=vsb.set)
+        vsb.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        self.list_inner = tk.Frame(canvas, bg=MC["bg"])
+        self._win = canvas.create_window((0, 0), window=self.list_inner, anchor="nw")
+        self.list_inner.bind(
+            "<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfig(self._win, width=e.width))
+        if IS_MAC:   # macOS 는 delta 가 ±1~수 단위(트랙패드 포함)
+            canvas.bind_all(
+                "<MouseWheel>", lambda e: canvas.yview_scroll(-e.delta, "units"))
+        else:
+            canvas.bind_all(
+                "<MouseWheel>",
+                lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
+        self._list_canvas = canvas
+
+        # 이미 발견된 업데이트가 있으면 배너 복원(언어 전환 후 등)
+        if self._update_info and self._update_info.get("newer"):
+            self._show_update_banner(self._update_info)
+
+    # ---------- 옵션 아이콘 / 설정 창 ----------
+    def _toggle_defs(self):
+        """메인 화면에 아이콘으로 두는 캡처 옵션: (키, 변수, Lucide 아이콘, 바뀔 때 할 일)"""
+        return [
+            ("scroll_top", self.opt_scroll_top, "arrow-up-to-line", self._save_cfg),
+            ("sticky", self.opt_sticky, "panel-top", self._save_cfg),
+            ("hide_app", self.opt_hide, "eye-off", self._save_cfg),
+            ("hide_mouse", self.opt_hide_mouse, "mouse-pointer-ban", self._save_cfg),
+            ("auto_copy", self.opt_auto_copy, "clipboard-copy", self._save_cfg),
+            ("split", self.opt_split_enabled, "scissors", self._on_split_toggle),
+            ("on_top", self.opt_on_top, "pin", self._toggle_topmost),
+            ("ai", self.opt_ai, "bot", self._toggle_ai),
+        ]
+
+    def _open_settings(self):
+        """전체 옵션을 새 창에서 설정(바꾸는 즉시 저장·적용)."""
+        w = getattr(self, "_settings_win", None)
+        if w is not None:
+            try:
+                w.deiconify()
+                w.lift()
+                w.focus_force()
+                return
+            except tk.TclError:
+                pass
+        top = tk.Toplevel(self.root)
+        self._settings_win = top
+        top.title(self.t("btn_settings"))
+        top.configure(bg=MC["bg"])
+        top.resizable(False, False)
+        top.transient(self.root)
+
+        def close():
+            self._on_split_height_focusout()
+            self._settings_win = None
+            top.destroy()
+        top.protocol("WM_DELETE_WINDOW", close)
+        top.bind("<Escape>", lambda e: close())
+        body = ttk.Frame(top, padding=(18, 14, 18, 8))
+        body.pack(fill="both", expand=True)
+        self._build_settings_body(body)
+        bar = ttk.Frame(top, padding=(18, 0, 18, 14))
+        bar.pack(fill="x")
+        RoundButton(bar, text=self.t("btn_close"), kind="primary", icon="check",
+                    command=close).pack(side="right")
+        top.update_idletasks()
+        x = self.root.winfo_rootx() + 40
+        y = self.root.winfo_rooty() + 60
+        top.geometry(f"+{x}+{y}")
+        top.minsize(top.winfo_reqwidth(), top.winfo_reqheight())
+
+    def _build_settings_body(self, body):
         # 텍스트 옵션 2칸
-        cols = ttk.Frame(opt_content)
+        cols = ttk.Frame(body)
         cols.pack(fill="x")
         col1 = ttk.Frame(cols)
         col1.pack(side="left", fill="both", expand=True, anchor="nw")
@@ -5599,7 +6081,7 @@ class App:
         ttk.Checkbutton(aif, text=ai_ui.T(self, "opt_ai"), variable=self.opt_ai,
                         command=self._toggle_ai).pack(side="left")
         RoundButton(aif, text=ai_ui.T(self, "btn_ai_settings"), kind="secondary",
-                    padx=8, pady=2, command=self._open_ai_settings).pack(
+                    icon="settings", padx=8, pady=2, command=self._open_ai_settings).pack(
                         side="left", padx=(6, 0))
         ttk.Checkbutton(col2, text=self.t("opt_on_top"),
                         variable=self.opt_on_top,
@@ -5614,17 +6096,17 @@ class App:
         self.lang_cb.pack(side="left", padx=(6, 0))
         self.lang_cb.bind("<<ComboboxSelected>>", self._on_lang)
         # 단축키 매핑 버튼 (언어 밑)
-        RoundButton(col2, text=self.t("btn_hotkeys"), kind="secondary",
+        RoundButton(col2, text=self.t("btn_hotkeys"), kind="secondary", icon="keyboard",
                     command=self._open_hotkeys).pack(anchor="w", pady=(6, 0))
         # 기본값 복원 버튼 (업데이트 확인 위) — 모든 옵션을 기본값으로
-        RoundButton(col2, text=self.t("btn_reset_all"), kind="secondary",
+        RoundButton(col2, text=self.t("btn_reset_all"), kind="secondary", icon="rotate-ccw",
                     command=self._reset_all).pack(anchor="w", pady=(4, 0))
         if GITHUB_REPO and updater is not None:
             RoundButton(col2, text=self.t("btn_check_update"), kind="secondary",
-                        command=self._check_update_manual).pack(anchor="w", pady=(4, 0))
+                        icon="refresh-cw", command=self._check_update_manual).pack(anchor="w", pady=(4, 0))
 
         # 스크롤 속도 (옵션 영역 내)
-        spd = ttk.Frame(opt_content)
+        spd = ttk.Frame(body)
         spd.pack(fill="x", pady=(6, 0))
         ttk.Label(spd, text=self.t("lbl_speed")).pack(side="left")
         self.speed_lbl = ttk.Label(spd, width=4, style="Primary.TLabel")
@@ -5632,11 +6114,11 @@ class App:
         ttk.Label(spd, text=self.t("speed_hint"),
                   style="Muted.TLabel").pack(side="left")
         self.speed_scale = SpeedSlider(
-            opt_content, SPEED_VALUES, self.speed_idx, on_change=self._on_speed,
+            body, SPEED_VALUES, self.speed_idx, on_change=self._on_speed,
             height=14)
         self.speed_scale.pack(fill="x", pady=(4, 0))
         # 배속 눈금 라벨(가독성) — 슬라이더 아래 균등 배치, 현재 값은 강조
-        self.speed_ticks = ttk.Frame(opt_content)
+        self.speed_ticks = ttk.Frame(body)
         self.speed_ticks.pack(fill="x")
         self._tick_lbls = []
         for i, v in enumerate(SPEED_VALUES):
@@ -5646,69 +6128,18 @@ class App:
             self._tick_lbls.append(lb)
         self._update_speed_label()
 
-        # 더보기/숨기기 버튼(옵션 영역 하단 가운데) — 펼치면 옵션 영역이 늘어나고
-        # 아래 파일 목록 영역이 줄어든다.
-        morebar = ttk.Frame(optf)
-        morebar.pack(fill="x", pady=(4, 0))
-        self.more_btn = RoundButton(
-            morebar, kind="secondary", command=self._toggle_options,
-            text=self.t("btn_less") if self.opt_expanded.get() else self.t("btn_more"))
-        self.more_btn.pack(anchor="center")
-        self.root.after_idle(self._apply_options_expanded)
+        # 실행·업데이트
+        sysf = ttk.Frame(body)
+        sysf.pack(fill="x", pady=(10, 0))
+        ttk.Checkbutton(sysf, text=self.t("opt_tray"), variable=self.opt_tray,
+                        command=self._save_cfg).pack(anchor="w")
+        ttk.Checkbutton(sysf, text=self.t("opt_autostart"), variable=self.opt_autostart,
+                        command=self._toggle_autostart).pack(anchor="w")
+        ttk.Checkbutton(sysf, text=self.t("opt_auto_update"), variable=self.opt_auto_update,
+                        command=self._save_cfg).pack(anchor="w")
+        ttk.Label(sysf, text=f"{APP_TITLE} v{APP_VERSION}", style="Muted.TLabel").pack(
+            anchor="w", pady=(6, 0))
 
-        # 저장 폴더
-        dirf = self._titled_box(self.t("lf_save_folder"), pad=(12, 8))
-        ttk.Entry(dirf, textvariable=self.save_dir).pack(
-            side="left", fill="x", expand=True)
-        RoundButton(dirf, text=self.t("btn_change"), kind="secondary",
-                    min_width=52, command=self.change_dir).pack(
-                        side="left", padx=(8, 0))
-        RoundButton(dirf, text=self.t("btn_open"), kind="secondary",
-                    min_width=52, command=self.open_dir).pack(
-                        side="left", padx=(4, 0))
-
-        # 상태
-        if not self.status.get():
-            self.status.set(self.t("status_ready"))
-        ttk.Label(self.root, textvariable=self.status, style="Primary.TLabel",
-                  wraplength=470).pack(fill="x", padx=14, pady=(0, 4))
-
-        # 파일 목록
-        listf = self._titled_box(self.t("lf_captured"), expand=True, pad=(10, 8))
-        head = ttk.Frame(listf)
-        head.pack(fill="x")
-        # 새로고침: 아래 열기/복사 버튼과 오른쪽 끝이 맞도록 스크롤바 폭만큼 띄움
-        RoundButton(head, text=self.t("btn_refresh"), kind="secondary",
-                    min_width=52, command=self.refresh_list).pack(
-                        side="right", padx=(0, 8))
-
-        canvas = tk.Canvas(listf, borderwidth=0, highlightthickness=0,
-                           bg=MC["bg"], height=345)   # 약 4개 항목이 보이는 높이
-        vsb = tk.Scrollbar(listf, orient="vertical", command=canvas.yview,
-                           width=12, bd=0, relief="flat",
-                           troughcolor=MC["surface"], bg=MC["thumb"],
-                           activebackground=MC["thumb_hover"],
-                           highlightthickness=0, elementborderwidth=0)
-        canvas.configure(yscrollcommand=vsb.set)
-        vsb.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-        self.list_inner = tk.Frame(canvas, bg=MC["bg"])
-        self._win = canvas.create_window((0, 0), window=self.list_inner, anchor="nw")
-        self.list_inner.bind(
-            "<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>", lambda e: canvas.itemconfig(self._win, width=e.width))
-        if IS_MAC:   # macOS 는 delta 가 ±1~수 단위(트랙패드 포함)
-            canvas.bind_all(
-                "<MouseWheel>", lambda e: canvas.yview_scroll(-e.delta, "units"))
-        else:
-            canvas.bind_all(
-                "<MouseWheel>",
-                lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
-        self._list_canvas = canvas
-
-        # 이미 발견된 업데이트가 있으면 배너 복원(언어 전환 후 등)
-        if self._update_info and self._update_info.get("newer"):
-            self._show_update_banner(self._update_info)
 
     # ---------- 옵션 콜백 ----------
     def _speed(self):
@@ -5717,7 +6148,10 @@ class App:
 
     def _update_speed_label(self):
         v = self._speed()
-        self.speed_lbl.config(text=("%gx" % v))
+        try:
+            self.speed_lbl.config(text=("%gx" % v))
+        except (AttributeError, tk.TclError):      # 설정 창이 닫혀 있음
+            return
         # 현재 배속 눈금만 강조(파란색), 나머지는 흐린 회색
         idx = self.speed_idx.get()
         for i, lb in enumerate(getattr(self, "_tick_lbls", [])):
@@ -5780,8 +6214,12 @@ class App:
         self.cfg["lang"] = code
         save_cfg(self.cfg)
         self.status.set(self.t("status_ready"))
+        reopen = getattr(self, "_settings_win", None) is not None
+        self._settings_win = None
         self._build_ui()          # 즉시 반영(재시작 불필요)
         self.refresh_list()
+        if reopen:
+            self._open_settings()
 
     def set_status(self, text):
         def apply():
@@ -5865,6 +6303,10 @@ class App:
         return region, hwnd
 
     def _start_capture(self, mode):
+        try:          # 트레이(창 숨김 상태)에서 시작한 캡처는 끝나도 창을 띄우지 않는다
+            self._from_tray = self.root.state() == "withdrawn"
+        except tk.TclError:
+            self._from_tray = False
         req = getattr(self, "_ai_req", None)       # AI 어시스턴트 요청(대상·옵션)
         self._ai_req = None
         preset = (req or {}).get("preset")
@@ -5907,7 +6349,7 @@ class App:
 
         if not region:
             if self._hidden:
-                self.root.deiconify()
+                self._restore_after_capture()
             self.status.set(self.t("status_cancelled"))
             self._ai_finish({"ok": False, "cancelled": True})
             return
@@ -5998,7 +6440,7 @@ class App:
         self._close_busy()
         self._set_busy(False)
         if getattr(self, "_hidden", True):
-            self.root.deiconify()
+            self._restore_after_capture()
         else:
             self._show_progress(False)
         # 준비 단계(맨 위 이동/고정 영역 감지)에서 [중지] → 이어붙인 결과가 없어 저장 안 함
@@ -6076,7 +6518,7 @@ class App:
         self._close_busy()
         self._set_busy(False)
         if getattr(self, "_hidden", True):
-            self.root.deiconify()
+            self._restore_after_capture()
         else:
             # 노출 모드: 진행 바를 100%로 채우고 잠시 후 숨김
             self._set_progress(100)
@@ -6088,6 +6530,8 @@ class App:
                       name=os.path.basename(path))
         self.status.set(done)
         self._prepend_files([path], img)            # 목록: 새 파일만 맨 위에 추가
+        if self.root.state() == "withdrawn" and self.tray is not None:
+            self.tray.notify(APP_TITLE, self.t("tray_done", name=os.path.basename(path)))
         if self.opt_auto_copy.get():                 # 클립보드 복사(옵션)
             self._copy_async(done, path=path, img=img)
         self._ai_last = path
@@ -6141,7 +6585,7 @@ class App:
         self._close_busy()
         self._set_busy(False)
         if getattr(self, "_hidden", True):
-            self.root.deiconify()
+            self._restore_after_capture()
         else:
             self._show_progress(False)
         self.status.set(self.t("status_error"))
@@ -6296,13 +6740,14 @@ class App:
         btns = tk.Frame(inner, bg=C["white"])
         btns.pack(side="right")
         obtn = RoundButton(btns, text=self.t("btn_open_item"), kind="secondary",
+                           icon="external-link",
                            min_width=52, command=lambda p=path: open_path(p))
         obtn.pack(anchor="e")
-        copy_btn = RoundButton(btns, text=self.t("btn_copy"), kind="secondary",
+        copy_btn = RoundButton(btns, text=self.t("btn_copy"), kind="secondary", icon="copy",
                                min_width=52)
         copy_btn.command = (lambda p=path, b=copy_btn: self._copy_image(p, b))
         copy_btn.pack(anchor="e", pady=(4, 0))
-        del_btn = RoundButton(btns, text=self.t("btn_delete"), kind="danger",
+        del_btn = RoundButton(btns, text=self.t("btn_delete"), kind="danger", icon="trash-2",
                               min_width=52,
                               command=lambda p=path: self._delete_image(p))
         del_btn.pack(anchor="e", pady=(4, 0))
@@ -6452,6 +6897,9 @@ class App:
     def _on_update_found(self, info):
         self._update_info = info
         self._show_update_banner(info)
+        if (self.opt_auto_update.get() and info.get("download_url")
+                and not self._pending_update and not os.environ.get("SCROLLCAPTURE_SELFTEST")):
+            self._download_update(info, then="ask")
 
     def _show_update_banner(self, info):
         try:
@@ -6462,10 +6910,81 @@ class App:
             pass
 
     def _open_update(self):
+        """[업데이트]: 확인 후 내려받아 설치하고 다시 시작."""
         info = self._update_info or {}
-        url = info.get("download_url") or info.get("html_url")
-        if url:
-            webbrowser.open(url)
+        if not info.get("download_url"):
+            url = info.get("html_url")
+            if url:
+                webbrowser.open(url)
+            return
+        self.update_now(info, ask=True)
+
+    def update_now(self, info, ask=True, done_cb=None):
+        """새 버전으로 업데이트(AI Assistant·CLI 와 같은 흐름). ask=True 면 먼저 확인."""
+        ver = info.get("tag") or ".".join(map(str, info.get("version", ())))
+        if ask:
+            q = self.t("upd_confirm_mac" if IS_MAC else "upd_confirm", ver=ver)
+            if not messagebox.askyesno(self.t("info_title"), q, parent=self.root):
+                if done_cb:
+                    done_cb({"ok": False, "cancelled": True})
+                return
+        if self._pending_update:
+            self._install_update(self._pending_update, done_cb)
+            return
+        self._download_update(info, then="install", done_cb=done_cb)
+
+    def _download_update(self, info, then="ask", done_cb=None):
+        if self._updating:
+            return
+        self._updating = True
+        ver = info.get("tag") or ""
+
+        def prog(got, total):
+            pct = int(got * 100 / total) if total else 0
+            self.root.after(0, lambda: self.status.set(self.t("upd_downloading", pct=pct)))
+
+        def work():
+            try:
+                path = updater.download(info, progress_cb=prog)
+            except Exception as e:
+                msg = str(e)
+
+                def fail():
+                    self._updating = False
+                    self.status.set(self.t("upd_failed", msg=msg))
+                    if done_cb:
+                        done_cb({"ok": False, "error": msg})
+                self.root.after(0, fail)
+                return
+
+            def ok():
+                self._updating = False
+                self._pending_update = path
+                if then == "install":
+                    self._install_update(path, done_cb)
+                    return
+                self.status.set(self.t("upd_ready", ver=ver))
+                if then == "ask":
+                    q = self.t("upd_confirm_mac" if IS_MAC else "upd_confirm", ver=ver)
+                    if messagebox.askyesno(self.t("info_title"), q, parent=self.root):
+                        self._install_update(path, done_cb)
+            self.root.after(0, ok)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _install_update(self, path, done_cb=None):
+        try:
+            updater.install(path)
+        except Exception as e:
+            self.status.set(self.t("upd_failed", msg=str(e)))
+            if done_cb:
+                done_cb({"ok": False, "error": str(e)})
+            return
+        self.status.set(self.t("upd_installing"))
+        if done_cb:
+            done_cb({"ok": True, "installing": True})
+        self._updating = True              # quit_app 에서 다시 설치하지 않게
+        self.root.after(800, self.quit_app)
 
     def _check_update_manual(self):
         if not (GITHUB_REPO and updater is not None):
@@ -6959,6 +7478,134 @@ def _selftest(app, out_path):
         return f"anthropic {anthropic.__version__} {type(c.messages).__name__}"
 
     check("ai_sdk_bundled", _ai_sdk)
+
+    # ---- 메인 화면 아이콘 토글 / 설정 창 / Lucide ----
+    def _lucide():
+        import lucide
+        im = lucide.icon("settings", 24, "#000000")
+        a_ = im.getchannel("A")
+        n = sum(1 for v in a_.getdata() if v > 128)
+        if n < 30:
+            raise RuntimeError(f"icon empty ({n})")
+        return f"{len(os.listdir(lucide._base_dir()))} files, settings={n}px"
+
+    check("lucide_icons", _lucide)
+
+    def _toggles():
+        tg = app.opt_toggles
+        if len(tg) != 8:
+            raise RuntimeError(f"{len(tg)} toggles")
+        before = app.opt_sticky.get()
+        t = tg["sticky"]
+        t.update()
+        ev = type("E", (), {"x": 5, "y": 5})()
+        t._click(ev)                               # 누르면 켜짐/꺼짐
+        app.root.update()
+        after = app.opt_sticky.get()
+        t._click(ev)
+        app.root.update()
+        if after == before or app.opt_sticky.get() != before:
+            raise RuntimeError("toggle did not flip")
+        app._open_settings()
+        app.root.update()
+        w = app._settings_win
+        n = 0
+        stack = [w]
+        while stack:
+            x = stack.pop()
+            stack.extend(x.winfo_children())
+            n += x.winfo_class() == "TCheckbutton"
+        geo = (w.winfo_width(), w.winfo_height())
+        w.destroy()
+        app._settings_win = None
+        if n < 10:
+            raise RuntimeError(f"settings has {n} checkboxes")
+        return f"8 toggles, settings {geo} {n} options"
+
+    check("option_toggles_settings", _toggles)
+
+    def _tray():
+        if app.tray is None or not app.tray.running:
+            raise RuntimeError("tray not running")
+        items = [i for i in app._tray_items() if i]
+        app.opt_tray.set(True)
+        app._on_close()                            # 닫기 → 트레이로(계속 실행)
+        app.root.update()
+        st = app.root.state()
+        app.show_main()
+        app.root.update()
+        if st != "withdrawn" or app.root.state() == "withdrawn":
+            raise RuntimeError(f"close->tray state {st}")
+        return f"{len(items)} menu items, close -> {st}"
+
+    check("tray_close_to_tray", _tray)
+
+    def _autostart():
+        if not os.environ.get("CI"):               # 사용자 PC 의 시작 프로그램은 건드리지 않음
+            return "skipped (not CI)"
+        import autostart
+        was = autostart.is_enabled()
+        try:
+            autostart.set_enabled(True)
+            on = autostart.is_enabled()
+            autostart.set_enabled(False)
+            off = autostart.is_enabled()
+        finally:
+            autostart.set_enabled(was)
+        if not on or off:
+            raise RuntimeError(f"on={on} off={off}")
+        return "on/off ok"
+
+    check("autostart", _autostart)
+
+    def _config_api():
+        import capture_api as api
+        old = app.opt_sticky.get()
+        try:
+            api.config_set("sticky", "off" if old else "on")
+            app._reload_cfg()
+            if app.opt_sticky.get() == old:
+                raise RuntimeError("app did not pick up config change")
+            try:
+                api.config_set("api_key", "x")
+                raise RuntimeError("secret option accepted")
+            except api.ApiError as e:
+                if e.code != "bad_args":
+                    raise
+            return f"sticky {old} -> {app.opt_sticky.get()}"
+        finally:
+            api.config_set("sticky", "on" if old else "off")
+            app._reload_cfg()
+
+    check("config_api", _config_api)
+
+    def _update_confirm():
+        # 설치는 사용자 확인(--yes) 없이는 거부, 채팅은 먼저 묻는 카드
+        import capture_api as api
+        saved = api.sc.APP_VERSION
+        api.sc.APP_VERSION = "0.0.1"
+        try:
+            try:
+                api.update(install=True, yes=False)
+                code = "no error"
+            except api.ApiError as e:
+                code = e.code
+        finally:
+            api.sc.APP_VERSION = saved
+        if code not in ("confirm_required", "network"):
+            raise RuntimeError(f"install without --yes: {code}")
+        if app.chat is None:
+            app.opt_ai.set(True)
+            app._toggle_ai()
+        ch = app.chat
+        n0 = len(ch.text.window_names())
+        ch._update_card({"newer": True, "tag": "v9.9.9"}, "1.0.0")
+        app.root.update()
+        if len(ch.text.window_names()) <= n0 or "9.9.9" not in ch.text.get("1.0", "end"):
+            raise RuntimeError("no confirm card")
+        return f"no --yes -> {code}, chat asks first"
+
+    check("update_confirm", _update_confirm)
     check("hotkeys", lambda: {m: v[2] for m, v in app.hotkeys.items() if v})
 
     def _panel():
