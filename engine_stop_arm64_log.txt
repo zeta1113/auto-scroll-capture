@@ -1,0 +1,14 @@
+1796362052.14 version=1.8.0 sticky=False speed=1.0 auto_top=True
+1796362052.62 start region=(124, 172, 552, 452) img=552x452 sc=1 hwnd=None methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1796362053.43 probe send: change box None
+1796362054.18 probe -> send moved=240 methods=['send', 'key']
+1796362054.18 adapt per_notch=120px -> notches=1 top=2
+1796362059.74 bands top=0 bot=0 left=56 right=24 downs=3 ups=0 replay=True
+1796362060.63 a m=send st=0 delta=120 score=1.000 off=360
+1796362061.43 a m=send st=0 delta=120 score=1.000 off=480
+1796362062.20 a m=send st=0 delta=120 score=1.000 off=600
+1796362063.06 a m=send st=0 delta=120 score=1.000 off=720
+1796362063.76 a m=send st=0 delta=120 score=1.000 off=840
+1796362064.57 a m=send st=0 delta=120 score=1.000 off=960
+1796362064.58 right band 24: moved rows 972/2656 -> content, clear 0 cols
+1796362064.58 done 552x1532

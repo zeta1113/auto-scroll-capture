@@ -1,0 +1,7 @@
+target region: (0, 25, 1024, 684)
+pointer: moved max 563px during capture (933 samples)
+result: 1024x3323  scale=1.00  height ratio=4.9  time=34s  methods={'hid': 17}  -> engine_page_center_arm64.png
+log: bands top=146 bot=0 left=257 right=268 downs=3 ups=0 replay=True
+log: right band 268: moved rows 114/6129 -> scrollbar, clear 255 cols
+main lines: 110 ([1]..[110])
+PASS

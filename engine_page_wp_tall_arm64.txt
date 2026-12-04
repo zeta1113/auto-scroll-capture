@@ -1,0 +1,10 @@
+target region: (0, 25, 1024, 684)
+pointer: moved max 0px during capture (951 samples)
+result: 1024x3659  scale=1.00  height ratio=5.3  time=32s  methods={'key': 19}  -> engine_page_wp_tall_arm64.png
+log: bands top=122 bot=0 left=8 right=27 downs=3 ups=0 replay=True
+log: right band 27: moved rows 0/7301 -> scrollbar, clear 14 cols
+main lines: 110 ([1]..[110])
+menu items: 36 ([1]..[36])
+margin rows not page-bg: 0 / 3396
+sidebar rows below menu not dark: 0 / 2227
+PASS
