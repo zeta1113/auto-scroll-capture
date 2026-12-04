@@ -35,6 +35,7 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
 - 🎯 **영역 지정** — 선택한 영역만 원래 밝기로(나머지는 어둡게), 가운데 공백 없는 흰색 줄 십자 포인터
 - 📸 **순간 고정 캡처** — 단축키/버튼을 누른 순간의 화면을 고정해 저장(마우스 오버 메뉴가 닫히기 전 · 재생 중인 영상 프레임 그대로). 즉시 캡처 4종에 적용
 - 🖼 **파일 목록(썸네일)** — 캡처 결과를 프로그램 안에서 바로 확인 / 열기 / **클립보드 복사**
+- 🖊 **보기 창** — 이전/다음 이미지(마우스를 올리면 좌우 동그라미 버튼과 `1/120` 표시, ←/→ 키) · 편집 도구 · **선택 도구**(복사·잘라내기·지우기·잡고 끌어 옮기기·이미지 붙여넣기) · 자르기(선·모서리로 크기 조절)
 - 🔄 **자동 업데이트 확인** — GitHub 릴리즈를 주기적으로 확인해 새 버전 알림(설정 시)
 - 💾 **설정 자동 저장** — 옵션·언어·저장 폴더를 기억(`%APPDATA%\ScrollCapture\settings.json`)
 - 🤖 **AI Assistant** — 말로 캡처 요청("크롬 창 전체를 스크롤 캡처해줘"), `/` 명령 목록 · 여러 AI 연결 등록/선택
@@ -44,12 +45,26 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
 
 ## 화면 · 트레이 · 자동 업데이트
 
-- **옵션 아이콘**(메인 화면): 맨 위부터 · 고정 메뉴 · 앱 숨김 · 커서 숨김 · 자동 복사 · 높이 분할 · 항상 위 · AI — 누르면 켜짐(파랑)/꺼짐(회색). 마우스를 올리면 설명
-- **[설정]**(톱니 아이콘): 전체 옵션 · 스크롤 속도 · 언어 · 단축키 · 기본값 복원 · 업데이트 확인 · 트레이 · 시작 시 실행 · 자동 업데이트
+- **옵션 아이콘**(메인 화면): 맨 위부터 · 고정 메뉴 · 앱 숨김 · 커서 숨김 · 자동 복사 · 속도 · 높이 분할 · 항상 위 · AI — 누르면 켜짐(파랑)/꺼짐(회색). 마우스를 올리면 설명
+  - **속도**를 켜면 바로 아래에 스크롤 속도 조절 막대(0.5x ~ 3x). 끄면 기본 1x
+  - **높이 분할**을 켜면 높이 조절 막대(100 ~ 10,000px) — 눈금 가까이 놓으면 눈금에 붙고, 그 사이는 100(~1,000) · 500(~5,000) · 1,000(~10,000) 단위
+  - 막대가 하나면 전체 폭, 둘 다 켜면 반씩
+- **[설정]**(옵션 제목 오른쪽): 전체 옵션 · 스크롤 속도 · 언어 · 단축키 · 기본값 복원 · 업데이트 확인 · 트레이 · 시작 시 실행 · 자동 업데이트
 - **트레이**: 창을 닫아도 알림 영역(macOS 메뉴 막대)에서 계속 실행 — 아이콘 클릭 = 창 열기, 메뉴 = 캡처 7종·설정·업데이트 확인·종료
 - **컴퓨터 시작 시 실행**: 현재 사용자 시작 프로그램에 등록(트레이로 조용히 시작)
 - **자동 업데이트**: 새 버전을 내려받아(크기·SHA-256 확인) 설치할지 묻고, 설치 후 다시 실행. Windows 는 관리자 승인 창에서 [예]
 - 아이콘: [Lucide](https://lucide.dev) (ISC 라이선스, `source/assets/lucide/LICENSE`)
+
+## 보기 창(편집)
+
+캡처 목록에서 항목을 누르면 보기 창이 열립니다.
+
+- **이전/다음**: 보기 모드에서 이미지 위에 마우스를 올리면 좌우 가운데에 동그라미 버튼, 아래 가운데에 `2/120` 같은 순번이 나타납니다. ←/→ 키로도 이동(목록과 같은 최신순)
+- **선택 도구**(편집 → 첫 번째 도구): 끌어서 영역 선택 → 선·모서리의 작은 사각형을 끌어 크기 조절
+  - `Ctrl+C` 복사 · `Ctrl+X` 잘라내기(클립보드로 복사하고 흰색으로 채움) · `Delete`/`BackSpace` 지우기(흰색) · 오른쪽 클릭 메뉴
+  - 선택 영역 안을 잡고 끌면 잘라 내어 옮길 수 있는 조각이 됩니다(원래 자리는 흰색)
+  - `Ctrl+V`: 다른 이미지를 붙여 넣으면 선택 도구로 바뀌고 붙여 넣은 이미지를 옮기거나 크기를 바꿀 수 있습니다
+- **자르기**: 영역을 고른 뒤 선·모서리를 끌어 넓히거나 줄이고, 바깥을 끌면 새로 고릅니다. `Enter` 적용
 
 ## AI Assistant
 
@@ -66,6 +81,7 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
   `/scroll`, `/shot`, `/windows`, `/monitors`, `/crop`, `/open`, `/copy`, `/folder`, `/settings`, `/clear`, `/help`
 - **AI 연결(여러 개 등록 → 하나 선택)** — 설정 창에서 **[+ API 추가] / [+ 구독 추가]**, 채팅 창 위 선택 상자로 바로 전환
   - API 키: Claude(Anthropic), ChatGPT(OpenAI), Gemini(Google) — 모델 선택, **[목록]**으로 쓸 수 있는 모델 불러오기
+  - **커스텀**: 직접 입력한 LLM 주소(OpenAI 호환 — Ollama `http://localhost:11434/v1`, LM Studio, vLLM, OpenRouter 등). 모델·API 키는 선택
   - 구독(이 PC에 설치·로그인된 AI 앱): Claude Code, Codex CLI, Gemini CLI, GitHub Copilot CLI, Cursor CLI — 모델 선택 가능(비우면 앱 기본값)
   - API 키는 **평문으로 저장하지 않습니다** — Windows: 사용자 계정 암호화(DPAPI), macOS: 키체인 키로 암호화 (`ai_secrets.bin`)
   - 요청할 때 열린 창의 제목 목록이 선택한 AI로 함께 전송됩니다(창을 고르기 위해).
@@ -88,7 +104,7 @@ sccap update                                # 새 버전 확인 (설치: 사용�
 - 결과는 항상 **JSON 한 줄**: `{"ok": true, "files": [...], "width": ..., "height": ...}` / 실패 시 `{"ok": false, "error": {"code", "message", "hint"}}`
 - 종료 코드: 0 성공 · 2 잘못된 인자 · 3 대상 없음 · 4 권한 없음 · 5 취소(Esc) · 6 다른 캡처 중 · 7 스크롤 안 됨
 - 대상 옵션: `--content-only`(브라우저 창의 웹 페이지 영역만) · 모니터 번호는 왼쪽부터 1, 2, …
-- 옵션 API `config`: scroll_top · sticky · hide_app · hide_mouse · auto_copy · split · split_height · multi_monitor · on_top · speed · save_dir · lang · tray · auto_update · ai_enabled · autostart
+- 옵션 API `config`: scroll_top · sticky · hide_app · hide_mouse · auto_copy · split · split_height(100~10000) · multi_monitor · on_top · speed_enabled · speed · save_dir · lang · tray · auto_update · ai_enabled · autostart
   (보안상 API 키·AI 연결 정보는 API 로 읽거나 바꿀 수 없습니다)
 - 업데이트 API `update`: 확인·내려받기는 바로, **설치는 사용자 확인 후 `--yes`** (없으면 `confirm_required`, 종료 코드 8). Windows 관리자 승인 창은 사용자가 직접 승인
 - 스크롤 옵션: `--sticky` `--from-current` `--point x,y` `--max-height px` `--speed 0.5~3` `--timeout 초` `--split px` `--clipboard` `--log 파일`
@@ -139,11 +155,13 @@ auto-capture/
 ## 릴리즈 정보
 
 - 최신 빌드 및 전체 이력은 [`release/RELEASES.md`](release/RELEASES.md) 참고.
-- 📥 **다운로드**: [최신 릴리스(v1.6.0)](https://github.com/zeta1113/auto-scroll-capture/releases/latest)
-  - Windows: `ScrollCapture_Setup_v1.6.0.exe`
-  - macOS: `ScrollCapture_mac_arm64_v1.6.0.dmg`(Apple Silicon) / `ScrollCapture_mac_x86_64_v1.6.0.dmg`(Intel)
+- 📥 **다운로드**: [최신 릴리스(v1.8.0)](https://github.com/zeta1113/auto-scroll-capture/releases/latest)
+  - Windows: `ScrollCapture_Setup_v1.8.0.exe`
+  - macOS: `ScrollCapture_mac_arm64_v1.8.0.dmg`(Apple Silicon) / `ScrollCapture_mac_x86_64_v1.8.0.dmg`(Intel)
 - 🔔 자동 업데이트: `GITHUB_REPO = "zeta1113/auto-scroll-capture"` 설정됨 — 새 릴리스가 올라오면 앱이 자동 감지해 알림
-- 현재 최신: **v1.6.0** — Windows `ScrollCapture_Setup_v1.6.0.exe` + macOS DMG(arm64/x86_64)
+- 현재 최신: **v1.8.0** — Windows `ScrollCapture_Setup_v1.8.0.exe` + macOS DMG(arm64/x86_64)
+  - v1.8.0: 보기 창 **이전/다음**·순번 표시 · **선택 도구**(복사·잘라내기·지우기·옮기기·붙여넣기) · 자르기 조절선 · 옵션 아이콘 **속도** · 속도/높이 분할 조절 막대 · [설정]을 옵션 제목 오른쪽으로 · 채팅 말풍선 · AI **커스텀 주소**(OpenAI 호환) · [연결 시험] 오류 수정
+  - v1.7.0: 새 화면(Lucide 아이콘·옵션 아이콘 토글·설정 창) · 트레이 · 시작 시 실행 · 자동 업데이트 · AI Assistant 개선(모니터·창 자동 선택, 채팅에서 창 고르기, 일반 질문 답변, 모델 선택) · 옵션/업데이트 API
   - v1.6.0: **AI Assistant**(말로 캡처 요청·`/` 명령·여러 AI 연결 등록/선택·도구 사용 묶음 표시) · **명령줄 도구 `sccap`** · **에이전트 스킬** · 사용 기록(50MB 제한) · 페이지 맨 아래에서 시작한 스크롤 캡처가 줄을 건너뛰던 문제 수정
   - v1.5.17: **Sticky(고정) 메뉴 처리** — WordPress 관리자처럼 왼쪽 메뉴 옆에 조각이 반복되던 문제·아래쪽에 붙는 긴 메뉴 · 안쪽 스크롤 상자 처리 보완 · 실제 Chrome 시험 페이지 자동 검증 추가
   - v1.5.16: **뷰어 편집** — 툴박스(선 그리기·직선·화살표·사각형·삼각형·원)·면 색·Windows 기본 색 팔레트·선 두께 1~15px·자르기 · 웹페이지 안쪽 스크롤 상자를 피해 스크롤 · 표 오른쪽 틀 유지 · 왼쪽 메뉴 배경 끝까지
@@ -325,7 +343,7 @@ python3 -m pip install -r source/requirements-mac.txt pyinstaller
   끄면 창이 그대로 보이고, 캡처 버튼 아래에 **진행률(%) 바**가 표시됩니다
   (스크롤바가 있으면 스크롤 위치 기반 실제 %, 없으면 완만히 상승 후 완료 시 100%).
   (끈 경우, 캡처할 화면 영역을 프로그램 창이 가리지 않도록 창을 옆으로 옮겨두세요.)
-- **스크롤 속도**: 0.5x ~ 3x 슬라이더(+초기화). 빠를수록 캡처가 빠르지만
+- **스크롤 속도**: 옵션 아이콘 **속도**를 켜면 0.5x ~ 3x 조절 막대(끄면 1x). 빠를수록 캡처가 빠르지만
   내용이 복잡하면 낮추는 게 안전합니다.
 - **언어**: 영어/한국어/일본어/중국어. 선택 즉시 모든 문구가 바뀝니다(재시작 불필요).
 

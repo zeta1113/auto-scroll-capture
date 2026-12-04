@@ -86,6 +86,12 @@ S = {
         "test_fail": "연결 실패: {msg}",
         "saved": "AI 설정을 저장했습니다.",
         "need_key": "API 키를 입력해 주세요.",
+        "custom_name": "커스텀 (직접 입력한 LLM 주소)",
+        "endpoint": "URL",
+        "endpoint_hint": "OpenAI 호환 주소 예: http://localhost:11434/v1 (…/chat/completions 도 가능)",
+        "model_opt": "모델(선택)",
+        "need_url": "LLM 엔드포인트 URL을 입력해 주세요 (http:// 또는 https:// 로 시작).",
+        "key_optional": "API 키(선택)",
         "c_scroll": "스크롤 캡처",
         "c_scroll_h": "대상의 스크롤 내용 전체를 한 장으로.\n대상: 창 제목·프로그램명·#번호 / region(영역 선택) / display(모니터 선택) / 없으면 마우스로 창 선택\n옵션: --sticky(고정 메뉴) --from-current(현재 위치부터) --max-height 8000",
         "c_scroll_u": "/scroll chrome --sticky",
@@ -192,6 +198,11 @@ S = {
         "switch_tip": "Choose the AI to use",
         "testing": "Testing…", "test_ok": "Connected ({s}s)", "test_fail": "Failed: {msg}",
         "saved": "AI settings saved.", "need_key": "Please enter an API key.",
+        "custom_name": "Custom (your own LLM URL)", "endpoint": "URL",
+        "endpoint_hint": "OpenAI-compatible URL, e.g. http://localhost:11434/v1 (…/chat/completions also works)",
+        "model_opt": "Model (optional)",
+        "need_url": "Please enter the LLM endpoint URL (starting with http:// or https://).",
+        "key_optional": "API key (optional)",
         "c_scroll": "Scrolling capture",
         "c_scroll_h": "Whole scrolling content in one image.\nTarget: window title / app / #id, region, display, or none to pick a window\nOptions: --sticky --from-current --max-height 8000",
         "c_scroll_u": "/scroll chrome --sticky",
@@ -579,8 +590,11 @@ class ChatPanel(tk.Frame):
         vsb.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         tx = self.text
-        tx.tag_configure("user", justify="left", lmargin1=56, lmargin2=56, rmargin=6,
-                         background="#E1F5FE", spacing1=8, spacing3=6)
+        tx.tag_configure("user", justify="right", lmargin1=56, lmargin2=56, rmargin=6,
+                         spacing1=8, spacing3=6)
+        tx.tag_configure("userhide", elide=True)
+        self._bubbles = []
+        tx.bind("<Configure>", self._wrap_bubbles, add="+")
         tx.tag_configure("bot", lmargin1=6, lmargin2=6, rmargin=40, spacing1=8)
         tx.tag_configure("sys", lmargin1=6, lmargin2=6, foreground=MC["muted"],
                          font=self.app.f_cap)
@@ -660,6 +674,11 @@ class ChatPanel(tk.Frame):
         tx.configure(state="normal")
         if tx.index("end-1c") != "1.0":
             tx.insert("end", "\n")
+        if kind == "user" and not links:
+            self._add_bubble(text)
+            tx.configure(state="disabled")
+            tx.see("end")
+            return
         tx.insert("end", text, (kind,))
         for label, cb in (links or []):
             self._link_n += 1
@@ -669,6 +688,36 @@ class ChatPanel(tk.Frame):
             tx.tag_bind(tag, "<Button-1>", lambda e, f=cb: f())
         tx.configure(state="disabled")
         tx.see("end")
+
+    def _bubble_wrap(self):
+        w = self.text.winfo_width()
+        if w <= 1:
+            w = CHAT_W - 30
+        return max(120, w - 56 - 6 - 2 * 10 - 12)
+
+    def _add_bubble(self, text):
+        """사용자 말풍선: 오른쪽 정렬, 글 길이에 맞춘 연한 파란 상자(안의 글은 왼쪽 정렬)."""
+        tx = self.text
+        lb = tk.Label(tx, text=text, bg="#E1F5FE", fg=MC["text"], font=tx.cget("font"),
+                      justify="left", anchor="w", padx=10, pady=6,
+                      wraplength=self._bubble_wrap())
+        lb.bind("<MouseWheel>", self._wheel)
+        start = tx.index("end-1c")
+        tx.window_create("end", window=lb)
+        tx.insert("end", text, ("userhide",))     # 검색·복사용 원문(화면에는 숨김)
+        tx.tag_add("user", start, "end-1c")
+        self._bubbles.append(lb)
+
+    def _wrap_bubbles(self, _e=None):
+        wl = self._bubble_wrap()
+        alive = []
+        for lb in self._bubbles:
+            try:
+                lb.configure(wraplength=wl)
+                alive.append(lb)
+            except tk.TclError:
+                pass
+        self._bubbles = alive
 
     def add_image(self, path, img=None):
         try:
@@ -706,6 +755,7 @@ class ChatPanel(tk.Frame):
         self.app._ai_transcript[:] = []
         self.app._ai_notes[:] = []
         self._imgs = []
+        self._bubbles = []
         self.groups = {}
 
     # ---------- 도구 사용 묶음(접기/펼치기) ----------
@@ -1412,35 +1462,45 @@ class AISettingsDialog:
         lbl = tk.Label(g, text=self.t("provider"), bg=MC["bg"])
         lbl.grid(row=1, column=0, sticky="w")
         self.prov = ttk.Combobox(g, state="readonly", width=28,
-                                 values=[v["name"] for v in A.API_PROVIDERS.values()])
+                                 values=[self.t("custom_name") if k == "custom" else v["name"]
+                                         for k, v in A.API_PROVIDERS.items()])
         self.prov.grid(row=1, column=1, sticky="w", pady=2, padx=(8, 0))
         self.prov.bind("<<ComboboxSelected>>", lambda e: self._prov_changed())
         self.prov_keys = list(A.API_PROVIDERS)
+        # 커스텀: 모델 자리에 LLM 엔드포인트 주소
+        self.url_lbl = tk.Label(g, text=self.t("endpoint"), bg=MC["bg"])
+        self.url = ttk.Entry(g, width=42)
+        self.url.bind("<KeyRelease>", lambda e: self._store())
+        self.url_hint = tk.Label(g, text=self.t("endpoint_hint"), bg=MC["bg"],
+                                 fg=MC["muted"], font=self.app.f_cap, wraplength=330,
+                                 justify="left")
         lbl2 = tk.Label(g, text=self.t("model"), bg=MC["bg"])
-        lbl2.grid(row=2, column=0, sticky="w")
+        lbl2.grid(row=3, column=0, sticky="w")
+        self.model_lbl = lbl2
         self.model = ttk.Combobox(g, width=28)
-        self.model.grid(row=2, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.model.grid(row=3, column=1, sticky="w", pady=2, padx=(8, 0))
         self.list_btn = sc.RoundButton(g, text=self.t("load_models"), kind="secondary",
                                        padx=8, pady=2, command=self._load_models)
-        self.list_btn.grid(row=2, column=2, sticky="w", padx=(4, 0))
+        self.list_btn.grid(row=3, column=2, sticky="w", padx=(4, 0))
         self.model.bind("<<ComboboxSelected>>", lambda e: self._store())
         self.model.bind("<KeyRelease>", lambda e: self._store())
         lbl3 = tk.Label(g, text=self.t("api_key"), bg=MC["bg"])
-        lbl3.grid(row=3, column=0, sticky="w")
+        lbl3.grid(row=4, column=0, sticky="w")
+        self.key_lbl = lbl3
         self.key = ttk.Entry(g, width=31, show="•")
-        self.key.grid(row=3, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.key.grid(row=4, column=1, sticky="w", pady=2, padx=(8, 0))
         self.key.bind("<KeyRelease>", lambda e: self._store())
         self.key_info = tk.Label(g, bg=MC["bg"], fg=MC["muted"], font=self.app.f_cap)
-        self.key_info.grid(row=4, column=1, sticky="w", padx=(8, 0))
+        self.key_info.grid(row=5, column=1, sticky="w", padx=(8, 0))
         self.key_link = tk.Label(g, text=self.t("key_link"), bg=MC["bg"],
                                  fg=MC["primary_hover"], cursor="hand2",
                                  font=self.app.f_cap + ("underline",))
-        self.key_link.grid(row=5, column=1, sticky="w", padx=(8, 0))
+        self.key_link.grid(row=6, column=1, sticky="w", padx=(8, 0))
         self.key_link.bind("<Button-1>", lambda e: webbrowser.open(
             A.API_PROVIDERS[self._prov()]["key_url"]))
         note = tk.Label(g, text=self.t("key_note"), bg=MC["bg"], fg=MC["muted"],
                         font=self.app.f_cap, wraplength=400, justify="left")
-        note.grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        note.grid(row=7, column=0, columnspan=3, sticky="w", pady=(4, 0))
         self.api_rows = [lbl, self.prov, lbl2, self.model, self.list_btn, lbl3, self.key,
                          self.key_info, self.key_link, note]
         # 구독
@@ -1467,10 +1527,10 @@ class AISettingsDialog:
         self.sub_model.bind("<KeyRelease>", lambda e: self._store())
         self.test_btn = sc.RoundButton(g, text=self.t("test"), kind="secondary",
                                        command=self.test)
-        self.test_btn.grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.test_btn.grid(row=13, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.msg = tk.Label(g, bg=MC["bg"], fg=MC["text"], font=self.app.f_cap,
                             wraplength=400, justify="left")
-        self.msg.grid(row=10, column=0, columnspan=2, sticky="w")
+        self.msg.grid(row=14, column=0, columnspan=3, sticky="w")
 
         tk.Label(f, text=self.t("privacy_note"), bg=MC["bg"], fg=MC["muted"],
                  font=self.app.f_cap, wraplength=440, justify="left").pack(
@@ -1521,6 +1581,7 @@ class AISettingsDialog:
                 w.grid()
             else:
                 w.grid_remove()
+        self._custom_rows(api and p.get("provider") == "custom")
         if api:
             self.sub_lbl.grid_remove()
             self.sub_f.grid_remove()
@@ -1530,20 +1591,35 @@ class AISettingsDialog:
             self.prov.current(self.prov_keys.index(prov))
             models = A.API_PROVIDERS[prov]["models"]
             self.model.configure(values=models)
-            self.model.set(p.get("model") or models[0])
+            self.model.set(p.get("model") or (models[0] if models else ""))
+            self.url.delete(0, "end")
+            self.url.insert(0, p.get("url") or "")
             self.key.delete(0, "end")
             if p["id"] in self.new_keys:
                 self.key.insert(0, self.new_keys[p["id"]])
             k = A.get_api_key(p["id"])
             self.key_info.configure(text=self.t("key_saved", k=A.mask_key(k)) if k else "")
         else:
-            self.sub_lbl.grid(row=7, column=0, sticky="nw", pady=(2, 0))
-            self.sub_f.grid(row=7, column=1, columnspan=2, sticky="w", padx=(8, 0))
+            self.sub_lbl.grid(row=11, column=0, sticky="nw", pady=(2, 0))
+            self.sub_f.grid(row=11, column=1, columnspan=2, sticky="w", padx=(8, 0))
             self.sub.set(p.get("provider") or "claude")
-            self.sub_mlbl.grid(row=8, column=0, sticky="w", pady=(6, 0))
-            self.sub_model.grid(row=8, column=1, sticky="w", padx=(8, 0), pady=(6, 0))
+            self.sub_mlbl.grid(row=12, column=0, sticky="w", pady=(6, 0))
+            self.sub_model.grid(row=12, column=1, sticky="w", padx=(8, 0), pady=(6, 0))
             self._sub_models()
             self.sub_model.set(p.get("model") or self.t("model_default"))
+
+    def _custom_rows(self, custom):
+        """커스텀이면 모델 자리에 URL 입력(모델은 아래 줄에 선택 사항으로), 키는 선택."""
+        if custom:
+            self.url_lbl.grid(row=2, column=0, sticky="w")
+            self.url.grid(row=2, column=1, columnspan=2, sticky="w", pady=2, padx=(8, 0))
+            self.url_hint.grid(row=8, column=0, columnspan=3, sticky="w", pady=(2, 0))
+            self.key_link.grid_remove()
+        else:
+            for w in (self.url_lbl, self.url, self.url_hint):
+                w.grid_remove()
+        self.model_lbl.configure(text=self.t("model_opt" if custom else "model"))
+        self.key_lbl.configure(text=self.t("key_optional" if custom else "api_key"))
 
     def _on_select(self, _=None):
         cs = self.lb.curselection()
@@ -1594,7 +1670,10 @@ class AISettingsDialog:
     def _prov_changed(self):
         models = A.API_PROVIDERS[self._prov()]["models"]
         self.model.configure(values=models)
-        self.model.set(models[0])
+        self.model.set(models[0] if models else "")
+        self._custom_rows(self._prov() == "custom")
+        if self._prov() != "custom":
+            self.key_link.grid()
         self._store(refresh=True)
 
     def _store(self, refresh=False):
@@ -1617,6 +1696,10 @@ class AISettingsDialog:
         else:
             p["provider"] = self._prov()
             p["model"] = self.model.get().strip()
+            if p["provider"] == "custom":
+                p["url"] = self.url.get().strip()
+            else:
+                p.pop("url", None)
             k = self.key.get().strip()
             if k:
                 self.new_keys[p["id"]] = k
@@ -1674,7 +1757,15 @@ class AISettingsDialog:
     # ---------- 저장/시험 ----------
     def save(self):
         self._store()
-        for p in self.profiles:            # API 는 키가 있어야 저장
+        for p in self.profiles:            # 커스텀은 주소, 나머지 API 는 키가 있어야 저장
+            if p.get("mode") != "sub" and p.get("provider") == "custom":
+                try:
+                    A.custom_urls(p.get("url"))
+                except A.AIError:
+                    self._fill_list(self.profiles.index(p))
+                    self.msg.configure(text=self.t("need_url"), fg="#D32F2F")
+                    return
+                continue
             if p.get("mode") != "sub" and not (self.new_keys.get(p["id"])
                                               or A.get_api_key(p["id"])):
                 self._fill_list(self.profiles.index(p))

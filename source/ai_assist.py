@@ -39,7 +39,26 @@ API_PROVIDERS = {
     "gemini": {"name": "Gemini (Google)",
                "models": ["gemini-2.5-flash", "gemini-2.5-pro"],
                "key_url": "https://aistudio.google.com/apikey"},
+    # 커스텀: OpenAI 호환 엔드포인트(Ollama · LM Studio · vLLM · OpenRouter 등). 키는 선택
+    "custom": {"name": "Custom (OpenAI compatible)", "models": [], "key_url": None,
+               "custom": True},
 }
+
+
+def custom_urls(url):
+    """커스텀 엔드포인트 주소 → (채팅 주소, 모델 목록 주소).
+    'http://localhost:11434/v1' 처럼 기본 주소나 '.../chat/completions' 전체 주소 모두 받는다."""
+    u = (url or "").strip().rstrip("/")
+    if not u.lower().startswith(("http://", "https://")):
+        raise AIError("endpoint URL must start with http:// or https://", "not_configured")
+    if u.endswith("/chat/completions"):
+        base = u[:-len("/chat/completions")]
+        return u, base + "/models"
+    return u + "/chat/completions", u + "/models"
+
+
+def _custom_headers(key):
+    return {"Authorization": f"Bearer {key}"} if key else {}
 
 # 구독형: 대표 AI 5종(설치된 명령줄 도구를 로그인 상태 그대로 사용)
 SUB_PROVIDERS = {
@@ -464,12 +483,44 @@ def _call_gemini(key, model, system, messages, schema):
         raise AIError("Gemini: unexpected response")
 
 
+def _call_custom(key, model, system, messages, schema, url):
+    chat_url, _m = custom_urls(url)
+    body = {"messages": [{"role": "system", "content": system}] + messages,
+            "response_format": {"type": "json_schema",
+                                "json_schema": {"name": "capture_plan", "strict": True,
+                                                "schema": schema}}}
+    if model:
+        body["model"] = model
+    try:
+        r = _post_json(chat_url, body, _custom_headers(key), timeout=180)
+    except AIError as e:
+        if e.kind == "auth" or "HTTP 4" not in str(e):
+            raise
+        # JSON 형식 지정을 지원하지 않는 서버: 형식 없이 다시(지시문이 JSON 을 요구함)
+        body.pop("response_format", None)
+        r = _post_json(chat_url, body, _custom_headers(key), timeout=180)
+    try:
+        u = r.get("usage") or {}
+        _LAST_USAGE.update(input_tokens=u.get("prompt_tokens"),
+                           output_tokens=u.get("completion_tokens"))
+        return r["choices"][0]["message"]["content"] or ""
+    except (KeyError, IndexError, TypeError):
+        raise AIError("custom endpoint: unexpected response (OpenAI chat format expected)")
+
+
 def fetch_models(prof, api_key=None):
     """선택한 연결에서 쓸 수 있는 모델 목록. API 는 제공자에게 물어보고,
     구독형은 알려진 후보(명령줄 도구 기본값은 빈 값)."""
     prov = prof.get("provider")
     if prof.get("mode") == "sub":
         return list(SUB_PROVIDERS.get(prov, {}).get("models", []))
+    if prov == "custom":
+        _c, murl = custom_urls(prof.get("url"))
+        key = api_key or get_api_key(prof.get("id"))
+        r = _get_json(murl, _custom_headers(key))
+        data = r.get("data") or r.get("models") or []
+        return sorted({(m.get("id") or m.get("name") or "") for m in data
+                       if isinstance(m, dict)} - {""})
     key = api_key or get_api_key(prof.get("id"))
     if not key:
         raise AIError("API key is not set", "not_configured")
@@ -733,6 +784,12 @@ def _plan_with(prof, history, user_text, windows, monitors, last_file, api_key=N
         if prov not in API_PROVIDERS:
             raise AIError("no AI selected", "not_configured")
         key = api_key or get_api_key(prof.get("id"))
+        if prov == "custom":
+            raw = _call_custom(key, (prof.get("model") or "").strip(), system, msgs,
+                               PLAN_SCHEMA, prof.get("url"))
+            p = validate_plan(extract_json(raw))
+            return p if p is not None else {"reply": (raw or "").strip()[:4000],
+                                            "actions": []}
         if not key:
             raise AIError("API key is not set", "not_configured")
         model = (prof.get("model") or "").strip() or API_PROVIDERS[prov]["models"][0]
@@ -759,6 +816,8 @@ def profile_ready(prof):
         return False
     if prof.get("mode") == "sub":
         return prof.get("provider") in SUB_PROVIDERS and bool(find_cli(prof["provider"]))
+    if prof.get("provider") == "custom":
+        return bool((prof.get("url") or "").strip())
     return prof.get("provider") in API_PROVIDERS and bool(get_api_key(prof.get("id")))
 
 
@@ -770,7 +829,7 @@ def test_connection(prof, api_key=None):
     """설정 화면의 [연결 시험]: 짧은 요청 1번."""
     t0 = time.time()
     p = plan_with(prof, [], "Capture my primary monitor once.", [],
-                  [{"index": 1, "w": 1920, "h": 1080, "primary": True}], None,
+                  [{"index": 1, "x": 0, "y": 0, "w": 1920, "h": 1080, "primary": True}], None,
                   api_key=api_key)
     return {"ok": True, "elapsed": round(time.time() - t0, 1), "plan": p}
 

@@ -62,8 +62,9 @@ Scroll options:
 
 ## App options (`config`)
 
-`scroll_top`, `sticky`, `hide_app`, `hide_mouse`, `auto_copy`, `split`, `split_height`,
-`multi_monitor`, `on_top`, `speed` (0.5–3), `save_dir`, `lang` (ko/en/ja/zh), `tray`
+`scroll_top`, `sticky`, `hide_app`, `hide_mouse`, `auto_copy`, `split`, `split_height`
+(100–10000), `multi_monitor`, `on_top`, `speed_enabled` (off = 1x), `speed` (0.5–3, also turns
+`speed_enabled` on), `save_dir`, `lang` (ko/en/ja/zh), `tray`
 (keep running in the tray), `auto_update`, `ai_enabled`, `autostart` (start at sign-in).
 Values: `on`/`off`, numbers, paths. A running app picks up changes within 2 seconds.
 API keys and AI connections are not available through the CLI.

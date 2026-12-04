@@ -600,10 +600,7 @@ def scroll(target, out=None, fmt=None, clipboard=False, split=0, sticky=None,
     if sticky is None:
         sticky = bool(cfg.get("sticky", False))
     if speed is None:
-        try:
-            speed = sc.SPEED_VALUES[int(cfg.get("speed_idx", sc.SPEED_DEFAULT_IDX))]
-        except Exception:
-            speed = 1.0
+        speed = sc.capture_speed(cfg)        # 속도 조절을 끄면 1x
     speed = max(0.5, min(3.0, float(speed)))
     if log:
         os.environ["SC_LOG"] = os.path.abspath(str(log))
@@ -740,10 +737,11 @@ OPTIONS = {
     "hide_mouse": ("hide_mouse", "bool", "hide the mouse pointer while capturing"),
     "auto_copy": ("auto_copy", "bool", "copy each capture to the clipboard"),
     "split": ("split_enabled", "bool", "split tall results into several files"),
-    "split_height": ("split_height", "int", "height (px) of each split file"),
+    "split_height": ("split_height", "int", "height (px) of each split file: 100..10000"),
     "multi_monitor": ("multi_monitor", "bool", "allow choosing among several monitors"),
     "on_top": ("on_top", "bool", "keep the app window above others"),
-    "speed": ("speed_idx", "speed", "scroll speed: 0.5, 1, 1.2, 1.5, 2, 3"),
+    "speed_enabled": ("speed_enabled", "speedon", "use the scroll speed setting (off = 1x)"),
+    "speed": ("speed_idx", "speed", "scroll speed: 0.5, 1, 1.2, 1.5, 2, 3 (turns speed_enabled on)"),
     "save_dir": ("save_dir", "path", "folder where captures are saved"),
     "lang": ("lang", "lang", "language: ko, en, ja, zh"),
     "tray": ("tray", "bool", "keep running in the tray when the window is closed"),
@@ -760,6 +758,8 @@ def _opt_value(cfg, name):
         return autostart.is_enabled()
     if key == "ai.enabled":
         return bool((cfg.get("ai") or {}).get("enabled"))
+    if kind == "speedon":
+        return sc.speed_enabled(cfg)
     v = cfg.get(key, sc.DEFAULT_CFG.get(key))
     if kind == "speed":
         try:
@@ -788,7 +788,7 @@ def config_get(name):
 
 def _parse(kind, value):
     v = str(value).strip()
-    if kind in ("bool", "autostart"):
+    if kind in ("bool", "autostart", "speedon"):
         if v.lower() in ("1", "true", "on", "yes", "y", "켜기", "켬"):
             return True
         if v.lower() in ("0", "false", "off", "no", "n", "끄기", "끔"):
@@ -799,8 +799,8 @@ def _parse(kind, value):
             n = int(float(v))
         except ValueError:
             raise ApiError("bad_args", f"'{value}' is not a number")
-        if not 50 <= n <= 200000:
-            raise ApiError("bad_args", "split_height must be 50..200000")
+        if not sc.SPLIT_MIN <= n <= sc.SPLIT_MAX:
+            raise ApiError("bad_args", f"split_height must be {sc.SPLIT_MIN}..{sc.SPLIT_MAX}")
         return n
     if kind == "speed":
         try:
@@ -841,6 +841,8 @@ def config_set(name, value):
             cfg["ai"] = ai
         else:
             cfg[key] = val
+            if kind == "speed":              # 속도를 정하면 속도 조절도 켬
+                cfg["speed_enabled"] = True
         sc.save_cfg(cfg)
     return config_get(name)
 
