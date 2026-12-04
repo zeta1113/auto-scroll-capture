@@ -8803,9 +8803,14 @@ if __name__ == "__main__":
     _st = os.environ.get("SCROLLCAPTURE_SELFTEST")
     if _st:
         os.environ["SCROLLCAPTURE_NO_PERM_PROMPT"] = "1"
-        import faulthandler           # 멈추거나 죽으면 호출 위치를 stderr 로 출력
-        faulthandler.enable()
-        faulthandler.dump_traceback_later(100, exit=True)
+        import faulthandler           # 멈추거나 죽으면 호출 위치를 출력
+        try:                          # 창 모드 exe 는 stderr 가 없으므로 파일로
+            _fh = sys.stderr if sys.stderr is not None else open(
+                _st + ".fault.txt", "w", encoding="utf-8")
+            faulthandler.enable(_fh)
+            faulthandler.dump_traceback_later(150, exit=True, file=_fh)
+        except Exception:
+            pass
     app = App()
     if _st:
         app.root.after(2500, lambda: _selftest(app, _st))
