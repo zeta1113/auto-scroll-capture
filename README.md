@@ -46,14 +46,17 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
 
 옵션의 **AI Assistant 사용**을 켜면 창 오른쪽에 채팅 창이 열립니다(옆 **설정** 버튼 = AI 연결 설정).
 
-- **말로 요청** — 예) `크롬 워드프레스 페이지를 고정 메뉴 처리해서 스크롤 캡처해줘`, `모니터 2 한 장 찍어줘`, `방금 캡처한 거 위 100px 잘라줘`
-  - 캡처와 관계없는 질문(날씨·번역 등)은 처리하지 않고 안내만 합니다.
+- **말로 요청** — 예) `크롬 워드프레스 페이지를 고정 메뉴 처리해서 스크롤 캡처해줘`, `오른쪽 모니터 한 장`, `전체 화면`, `2번 모니터 크롬 콘텐츠만 스크롤 캡처`, `방금 캡처한 거 위 100px 잘라줘`
+  - 모니터는 왼쪽부터 1, 2, … 번호. "전체 화면/전체 디스플레이"는 모든 모니터를 한 장으로
+  - 같은 프로그램 창이 여러 개면 **채팅에 후보 창이 미리보기와 함께** 나오고, 눌러서 고릅니다.
+  - 다른 창에 가려진 창도 한 장 캡처는 앞으로 가져오지 않고 그 창만 찍습니다(Windows/macOS). 스크롤 캡처는 창을 앞으로 가져와서 찍습니다.
+  - 일반 질문에도 답합니다(질문에는 캡처를 실행하지 않음). 대화 내용은 프로그램을 닫을 때까지 이어집니다.
   - AI가 실행한 동작은 **"도구 사용 N개 · 완료"** 한 줄로 묶여 접혀 있고, 누르면 같은 일을 하는 `sccap` 명령·결과·시간이 펼쳐집니다.
 - **`/` 명령** — `/` 를 입력하면 기능 목록과 설명(툴팁)이 나옵니다. AI 연결 없이도 동작합니다.
   `/scroll`, `/shot`, `/windows`, `/monitors`, `/crop`, `/open`, `/copy`, `/folder`, `/settings`, `/clear`, `/help`
 - **AI 연결(여러 개 등록 → 하나 선택)** — 설정 창에서 **[+ API 추가] / [+ 구독 추가]**, 채팅 창 위 선택 상자로 바로 전환
-  - API 키: Claude(Anthropic), ChatGPT(OpenAI), Gemini(Google)
-  - 구독(이 PC에 설치·로그인된 AI 앱): Claude Code, Codex CLI, Gemini CLI, GitHub Copilot CLI, Cursor CLI
+  - API 키: Claude(Anthropic), ChatGPT(OpenAI), Gemini(Google) — 모델 선택, **[목록]**으로 쓸 수 있는 모델 불러오기
+  - 구독(이 PC에 설치·로그인된 AI 앱): Claude Code, Codex CLI, Gemini CLI, GitHub Copilot CLI, Cursor CLI — 모델 선택 가능(비우면 앱 기본값)
   - API 키는 **평문으로 저장하지 않습니다** — Windows: 사용자 계정 암호화(DPAPI), macOS: 키체인 키로 암호화 (`ai_secrets.bin`)
   - 요청할 때 열린 창의 제목 목록이 선택한 AI로 함께 전송됩니다(창을 고르기 위해).
 
@@ -72,6 +75,7 @@ sccap log --tail 20                         # 최근 사용 기록
 
 - 결과는 항상 **JSON 한 줄**: `{"ok": true, "files": [...], "width": ..., "height": ...}` / 실패 시 `{"ok": false, "error": {"code", "message", "hint"}}`
 - 종료 코드: 0 성공 · 2 잘못된 인자 · 3 대상 없음 · 4 권한 없음 · 5 취소(Esc) · 6 다른 캡처 중 · 7 스크롤 안 됨
+- 대상 옵션: `--content-only`(브라우저 창의 웹 페이지 영역만) · 모니터 번호는 왼쪽부터 1, 2, …
 - 스크롤 옵션: `--sticky` `--from-current` `--point x,y` `--max-height px` `--speed 0.5~3` `--timeout 초` `--split px` `--clipboard` `--log 파일`
 - **사용 기록**: CLI 명령·AI 요청·채팅 도구 실행이 `usage_log.jsonl`(설정 폴더)에 남습니다. 50MB 를 넘으면 오래된 기록부터 지웁니다. API 키는 기록하지 않습니다.
 

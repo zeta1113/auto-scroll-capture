@@ -28,9 +28,9 @@ the keyboard while a scroll capture runs. Esc cancels it.
 
 | Command | Purpose |
 |---|---|
-| `windows [--filter T]` | list windows (id, title, app, position, size) |
-| `monitors` | list monitors (index starts at 1) |
-| `shot <target>` | capture once, no scrolling |
+| `windows [--filter T]` | list windows (id, title, app, monitor, position, size), front-most first |
+| `monitors` | list monitors, numbered left to right from 1 |
+| `shot <target>` | capture once, no scrolling (a window hidden behind others is captured directly when possible) |
 | `scroll <target>` | scrolling capture into one tall image |
 | `crop FILE --box x,y,w,h` / `--top N --bottom N --left N --right N` | crop; saves a new file (`*_crop.png`) |
 | `info FILE` | image width/height |
@@ -39,6 +39,10 @@ the keyboard while a scroll capture runs. Esc cancels it.
 
 `<target>` is exactly one of: `--window <id|title text|app>`, `--monitor N`,
 `--region x,y,w,h` (screen coordinates), `--all` (all monitors).
+Add `--content-only` with a browser window to capture only the web page (no tabs/address bar).
+"Right monitor" = the highest monitor number; "full screen / all displays" = `--all`.
+If several windows match the user's words (e.g. two Explorer windows), list them and ask
+which one, or pick by monitor/title.
 
 Save options (shot/scroll): `--out <file.png|file.jpg|folder>` (default: the app's save
 folder), `--format png|jpg`, `--split <px>` (several files of that height), `--clipboard`.

@@ -145,17 +145,64 @@ def _raw_windows():
     return out
 
 
+def monitors_sorted():
+    """모니터 사각형 목록 — 왼쪽→오른쪽(같으면 위→아래) 순서. 번호는 이 순서로 1, 2, ..."""
+    return sorted((tuple(m) for m in sc.get_monitors()), key=lambda m: (m[0], m[1]))
+
+
+def _monitor_of(x, y, w, h, mons=None):
+    mons = mons or monitors_sorted()
+    cx, cy = x + w // 2, y + h // 2
+    for i, (mx, my, mw, mh) in enumerate(mons, start=1):
+        if mx <= cx < mx + mw and my <= cy < my + mh:
+            return i
+    best, area = None, 0                    # 가운데가 화면 밖이면 가장 많이 겹치는 모니터
+    for i, (mx, my, mw, mh) in enumerate(mons, start=1):
+        a = max(0, min(x + w, mx + mw) - max(x, mx)) * max(0, min(y + h, my + mh) - max(y, my))
+        if a > area:
+            best, area = i, a
+    return best
+
+
 def list_windows():
-    return {"ok": True, "windows": [info for _h, info in _raw_windows()]}
+    mons = monitors_sorted()
+    wins = []
+    for _h, info in _raw_windows():
+        info = dict(info)
+        info["monitor"] = (None if info.get("minimized")
+                           else _monitor_of(info["x"], info["y"], info["w"], info["h"], mons))
+        wins.append(info)
+    return {"ok": True, "windows": wins}
 
 
 def list_monitors():
-    prim = sc.primary_screen()
+    prim = tuple(sc.primary_screen())
     mons = []
-    for i, (x, y, w, h) in enumerate(sc.get_monitors(), start=1):
+    for i, (x, y, w, h) in enumerate(monitors_sorted(), start=1):
         mons.append({"index": i, "x": x, "y": y, "w": w, "h": h,
-                     "primary": (x, y, w, h) == tuple(prim)})
+                     "primary": (x, y, w, h) == prim})
     return {"ok": True, "monitors": mons}
+
+
+def find_windows(spec):
+    """창 지정에 맞는 창 전부 [(handle, info)] — 번호면 하나, 글자면 일치하는 것 모두(앞 창 먼저)."""
+    spec = str(spec or "").strip()
+    if not spec:
+        return []
+    if spec.lstrip("#").isdigit():
+        try:
+            return [find_window(spec)]
+        except ApiError:
+            return []
+    wins = _raw_windows()
+    low = spec.lower()
+    for test in (lambda i: i["app"].lower() == low,
+                 lambda i: low in i["title"].lower(),
+                 lambda i: low in i["app"].lower()):
+        hit = [(h, i) for h, i in wins if test(i)]
+        if hit:
+            return hit
+    return []
 
 
 def find_window(spec):
@@ -202,19 +249,109 @@ def _clamp_to_screen(region):
     return (x0, y0, x1 - x0, y1 - y0)
 
 
-def resolve_target(target):
-    """target dict → (region, handle|None, 설명 dict)."""
+def content_rect(h):
+    """브라우저 창의 '웹 페이지' 영역(탭·주소창 제외). 모르면 None.
+    Windows: Chrome/Edge/Whale/Opera 등 Chromium 계열의 페이지 자식 창(Chrome_RenderWidgetHostHWND).
+    가려진 창은 그 자식 창 위치가 (0,0)으로 나오므로 크기만 쓰고 창 아래쪽에 맞춘다."""
+    if IS_MAC:
+        return None
+    vis, hid = [], []
+
+    def cb(c, _):
+        try:
+            if win32gui.GetClassName(c) == "Chrome_RenderWidgetHostHWND":
+                l, t_, r, b = win32gui.GetWindowRect(c)
+                if r - l > 100 and b - t_ > 100:
+                    (vis if win32gui.IsWindowVisible(c) else hid).append(
+                        ((r - l) * (b - t_), (l, t_, r - l, b - t_)))
+        except Exception:
+            pass
+        return True
+
+    try:
+        win32gui.EnumChildWindows(h, cb, None)
+    except Exception:
+        return None
+    if vis:
+        return max(vis)[1]
+    if hid:
+        _a, (_l, _t, cw, ch) = max(hid)
+        wx, wy, ww, wh = sc.get_window_rect(h)
+        if cw <= ww and ch < wh:
+            return (wx + (ww - cw) // 2, wy + wh - ch, cw, ch)
+    return None
+
+
+def window_image(h):
+    """가려진 창도 그 창 내용만 직접 캡처(BGR). 실패하거나 빈 화면이면 None.
+    Windows: PrintWindow(PW_RENDERFULLCONTENT), macOS: 창 단독 캡처."""
+    if IS_MAC:
+        return pm.grab_window(h)
+    try:
+        import win32ui
+        if win32gui.IsIconic(h):
+            return None
+        l, t_, r, b = win32gui.GetWindowRect(h)
+        w, hh = r - l, b - t_
+        if w < 10 or hh < 10:
+            return None
+        hdc = win32gui.GetWindowDC(h)
+        mdc = win32ui.CreateDCFromHandle(hdc)
+        sdc = mdc.CreateCompatibleDC()
+        bmp = win32ui.CreateBitmap()
+        bmp.CreateCompatibleBitmap(mdc, w, hh)
+        sdc.SelectObject(bmp)
+        try:
+            ok = ctypes.windll.user32.PrintWindow(h, sdc.GetSafeHdc(), 2)
+            bits = bmp.GetBitmapBits(True)
+        finally:
+            win32gui.DeleteObject(bmp.GetHandle())
+            sdc.DeleteDC()
+            mdc.DeleteDC()
+            win32gui.ReleaseDC(h, hdc)
+        if not ok:
+            return None
+        img = np.frombuffer(bits, np.uint8).reshape(hh, w, 4)[:, :, :3].copy()
+        # 보이지 않는 창 테두리(그림자 영역) 잘라 '보이는' 사각형만
+        vx, vy, vw, vh = sc.get_window_rect(h)
+        x0, y0 = max(0, vx - l), max(0, vy - t_)
+        img = img[y0:y0 + vh, x0:x0 + vw]
+        if img.size == 0 or float(img.mean()) < 2.0 or float(img.std()) < 1.0:
+            return None                    # 검은/빈 화면(하드웨어 가속 창 등) → 앞으로 가져와 캡처
+        return img
+    except Exception:
+        return None
+
+
+def window_thumbnail(h, max_w=160, max_h=110):
+    img = window_image(h)
+    if img is None:
+        return None
+    H, W = img.shape[:2]
+    k = max(1, int(max(W / max_w, H / max_h)))
+    return img[::k, ::k]
+
+
+def resolve_target(target, raise_window=True):
+    """target dict → (region, handle|None, 설명 dict).
+    content_only: 브라우저 창이면 웹 페이지 영역만."""
     t = target or {}
     if t.get("window") not in (None, ""):
         h, info = find_window(t["window"])
-        sc.ensure_foreground(h)                 # 앞으로(최소화면 복원)
-        time.sleep(0.5)
+        if raise_window:
+            sc.ensure_foreground(h)                 # 앞으로(최소화면 복원)
+            time.sleep(0.5)
         region = sc.get_window_rect(h)
+        if t.get("content_only"):
+            cr = content_rect(h)
+            if cr:
+                region = cr
+                info = dict(info, content_only=True)
         info = dict(info, x=region[0], y=region[1], w=region[2], h=region[3],
                     minimized=False)
         return _clamp_to_screen(region), h, {"window": info}
     if t.get("monitor") not in (None, ""):
-        mons = sc.get_monitors()
+        mons = monitors_sorted()
         try:
             n = int(t["monitor"])
         except (TypeError, ValueError):
@@ -420,16 +557,24 @@ def shot(target, out=None, fmt=None, clipboard=False, split=0, lock=True):
     t0 = time.time()
     _check_permission()
     with (_Lock() if lock else _nolock()):
-        region, h, desc = resolve_target(target)
         img = None
-        if IS_MAC and h is not None:          # macOS: 창만 직접(가려져도)
+        warns = []
+        if (target or {}).get("window") not in (None, "") and not target.get("content_only"):
+            # 가려진 창도 앞으로 가져오지 않고 그 창만 직접 캡처(안 되면 앞으로 가져와서)
+            h0, _info = find_window(target["window"])
+            img = window_image(h0)
+            if img is not None:
+                region = sc.get_window_rect(h0)
+                desc = {"window": dict(_info, direct=True)}
+        if img is None:
+            region, h, desc = resolve_target(target)
+        if img is None and IS_MAC and h is not None:   # macOS: 창만 직접(가려져도)
             img = pm.grab_window(h)
         if img is None:
             time.sleep(0.25)
             with sc.screen_grabber() as sct:
                 img = sc.grab(sct, region)
         paths = save_image(img, out, fmt, split)
-        warns = []
         if clipboard and not sc.copy_ndarray_to_clipboard(img):
             warns.append("clipboard copy failed")
         return _result("shot", img, paths, t0, {"target": desc,

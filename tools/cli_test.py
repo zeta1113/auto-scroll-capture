@@ -100,6 +100,14 @@ def cli_tests(out, page):
         expect("shot size", abs(im.shape[0] - r["region"][3] * sc_) < 4 * sc_ + 2,
                f"{im.shape[1]}x{im.shape[0]} region {r['region']}")
 
+    # 브라우저 페이지 영역만(탭·주소창 제외) — Windows 만(Chromium 페이지 자식 창)
+    if not IS_MAC:
+        code, r = sccap("shot", "--window", wid, "--content-only", "--out", f"{out}_content.png")
+        ok = code == 0 and r.get("ok")
+        win_h = wins[0]["h"]
+        expect("shot --content-only", ok and 0 < r.get("height", 0) < win_h - 40,
+               f"height {r.get('height')} window {win_h} {r.get('error')}")
+
     # 최대 높이(고정 메뉴 처리 끔/켬)
     for extra in ([], ["--sticky"]):
         tag = "maxh" + ("_sticky" if extra else "")

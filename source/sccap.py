@@ -6,7 +6,7 @@ sccap — ScrollCapture 명령줄 도구(에이전트·스크립트용).
 종료 코드: 0 성공, 1 기타 오류, 2 잘못된 인자, 3 대상 없음, 4 권한 없음, 5 취소, 6 다른 캡처 중, 7 스크롤 안 됨
 
   sccap windows [--filter 텍스트]
-  sccap monitors
+  sccap monitors                       (번호: 왼쪽 → 오른쪽)
   sccap doctor
   sccap shot   (--window W | --monitor N | --region x,y,w,h | --all) [--out 경로] [--format png|jpg] [--clipboard]
   sccap scroll (대상 동일) [--sticky|--no-sticky] [--from-current] [--speed 1] [--point x,y]
@@ -41,6 +41,8 @@ def _add_target(p):
     g.add_argument("--monitor", "-m", type=int, help="monitor number (1, 2, ...)")
     g.add_argument("--region", "-r", help="screen region x,y,w,h")
     g.add_argument("--all", action="store_true", help="all monitors")
+    p.add_argument("--content-only", action="store_true",
+                   help="browser window: only the web page area (no tabs / address bar)")
 
 
 def _add_save(p):
@@ -192,7 +194,8 @@ def run(argv):
         return api.list_monitors()
     if args.cmd in ("shot", "scroll"):
         target = {"window": args.window, "monitor": args.monitor,
-                  "region": args.region, "all": args.all}
+                  "region": args.region, "all": args.all,
+                  "content_only": args.content_only}
         if args.cmd == "shot":
             return api.shot(target, args.out, args.format, args.clipboard, args.split)
         cb = None

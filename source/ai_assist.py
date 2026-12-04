@@ -44,18 +44,24 @@ API_PROVIDERS = {
 # 구독형: 대표 AI 5종(설치된 명령줄 도구를 로그인 상태 그대로 사용)
 SUB_PROVIDERS = {
     "claude": {"name": "Claude Code (Claude Pro/Max)", "exe": ["claude"],
+               "models": ["sonnet", "opus", "haiku", "claude-opus-5-5",
+                          "claude-sonnet-5-5", "claude-haiku-5-5"],
                "login": "claude  →  /login",
                "help": "https://code.claude.com/docs/en/quickstart"},
     "codex": {"name": "Codex CLI (ChatGPT Plus/Pro)", "exe": ["codex"],
+              "models": ["gpt-5", "gpt-5-codex", "gpt-5-mini"],
               "login": "codex login",
               "help": "https://developers.openai.com/codex/cli"},
     "gemini": {"name": "Gemini CLI (Google)", "exe": ["gemini"],
+               "models": ["gemini-2.5-pro", "gemini-2.5-flash"],
                "login": "gemini  →  Login with Google",
                "help": "https://geminicli.com/docs/"},
     "copilot": {"name": "GitHub Copilot CLI", "exe": ["copilot"],
+                "models": ["claude-sonnet-4.5", "gpt-5"],
                 "login": "copilot  →  /login",
                 "help": "https://docs.github.com/copilot/how-tos/copilot-cli"},
     "cursor": {"name": "Cursor CLI (Cursor Pro)", "exe": ["cursor-agent"],
+               "models": ["auto", "sonnet-4.5", "gpt-5"],
                "login": "cursor-agent login",
                "help": "https://cursor.com/docs/cli/overview"},
 }
@@ -294,7 +300,7 @@ class AIError(Exception):
         self.help_url = help_url
 
 
-def _run_cli(provider, prompt, timeout=180):
+def _run_cli(provider, prompt, timeout=180, model=None):
     exe = find_cli(provider)
     info = SUB_PROVIDERS[provider]
     if not exe:
@@ -318,6 +324,12 @@ def _run_cli(provider, prompt, timeout=180):
         args = [exe, "-p", "--output-format", "text",
                 "Read request.md in the current folder and answer exactly as it says."]
         stdin = ""
+    model = (model or "").strip()
+    if model and all(c.isalnum() or c in "-._:/" for c in model):   # 모델 지정(선택)
+        if provider == "codex":
+            args[2:2] = ["-m", model]          # codex exec -m <model> ...
+        else:
+            args[1:1] = ["-m" if provider == "gemini" else "--model", model]
     env = dict(os.environ)
     env.setdefault("NO_COLOR", "1")
     try:
@@ -452,11 +464,53 @@ def _call_gemini(key, model, system, messages, schema):
         raise AIError("Gemini: unexpected response")
 
 
+def fetch_models(prof, api_key=None):
+    """선택한 연결에서 쓸 수 있는 모델 목록. API 는 제공자에게 물어보고,
+    구독형은 알려진 후보(명령줄 도구 기본값은 빈 값)."""
+    prov = prof.get("provider")
+    if prof.get("mode") == "sub":
+        return list(SUB_PROVIDERS.get(prov, {}).get("models", []))
+    key = api_key or get_api_key(prof.get("id"))
+    if not key:
+        raise AIError("API key is not set", "not_configured")
+    if prov == "anthropic":
+        try:
+            import anthropic
+            client = anthropic.Anthropic(api_key=key, timeout=30.0)
+            return [m.id for m in client.models.list()]
+        except ImportError:
+            raise AIError("anthropic package missing")
+        except Exception as e:
+            raise AIError(f"Claude API: {e}", "auth" if "401" in str(e) else "error")
+    if prov == "openai":
+        r = _get_json("https://api.openai.com/v1/models", {"Authorization": f"Bearer {key}"})
+        ids = sorted(m["id"] for m in r.get("data", []))
+        return [i for i in ids if i.startswith(("gpt", "o1", "o3", "o4", "chatgpt"))] or ids
+    if prov == "gemini":
+        r = _get_json("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                      {"x-goog-api-key": key})
+        return [m["name"].split("/", 1)[-1] for m in r.get("models", [])
+                if "generateContent" in (m.get("supportedGenerationMethods") or [])]
+    return []
+
+
+def _get_json(url, headers, timeout=30):
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_ctx()) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise AIError(f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}",
+                      "auth" if e.code in (401, 403) else "error")
+    except urllib.error.URLError as e:
+        raise AIError(f"network: {e.reason}")
+
+
 # ------------------------------------------------------------------
 # 계획(자연어 → 동작)
 # ------------------------------------------------------------------
-CMDS = ["scroll", "shot", "pick", "list_windows", "list_monitors", "crop", "open",
-        "open_folder", "copy"]
+CMDS = ["scroll", "shot", "pick", "choose", "list_windows", "list_monitors", "crop",
+        "open", "open_folder", "copy"]
 
 
 def _nul(t):
@@ -469,7 +523,10 @@ ACTION_SCHEMA = {
         "cmd": {"type": "string", "enum": CMDS},
         "window": _nul("string"),
         "monitor": _nul("integer"),
+        "all": _nul("boolean"),
         "region": {"type": ["array", "null"], "items": {"type": "integer"}},
+        "choices": {"type": ["array", "null"], "items": {"type": "string"}},
+        "content_only": _nul("boolean"),
         "pick": _nul("string"),
         "scroll": _nul("boolean"),
         "sticky": _nul("boolean"),
@@ -491,53 +548,74 @@ PLAN_SCHEMA = {
     "type": "object",
     "properties": {
         "reply": {"type": "string"},
-        "refused": {"type": "boolean"},
         "actions": {"type": "array", "items": ACTION_SCHEMA},
     },
-    "required": ["reply", "refused", "actions"],
+    "required": ["reply", "actions"],
     "additionalProperties": False,
 }
 
 SYSTEM_TEMPLATE = """You are the AI assistant built into ScrollCapture, a screen-capture app on {os}.
-You ONLY help with screen capture using the actions below: capturing a window, monitor or
-screen region (once, or as a full-length scrolling capture), letting the user pick a target
-with the mouse, listing windows/monitors, and cropping / opening / copying captured images.
-You may also explain how to use ScrollCapture.
-For anything else (general questions, coding, translation, chit-chat ...) set "refused": true,
-"actions": [] and say briefly, in the user's language, that you can only help with captures.
+Talk with the user naturally in their language. You can answer any question (general topics
+too), explain how to use ScrollCapture, and run screen captures with the actions below.
+
+IMPORTANT: run actions ONLY when the user clearly asks you to capture / crop / open / copy /
+list something now. If the user asks a question ("can you ...?", "why ...?", "is it possible
+...?", "안되니?", "왜 ...?"), just answer it with "actions": [] — do not start a capture.
 
 Answer with ONE JSON object only, no other text:
-{{"reply": "<1-2 short sentences in the user's language>", "refused": false, "actions": [ ... ]}}
+{{"reply": "<your answer / what you will do, in the user's language>", "actions": [ ... ]}}
 Each action has ALL of these keys; use null for keys that do not apply:
   cmd: one of {cmds}
-    scroll / shot   - capture the target (scroll = whole scrolling content, shot = visible only)
-    pick            - user selects the target with the mouse; set pick and scroll
+    scroll / shot  - capture the target (scroll = whole scrolling content, shot = visible only)
+    choose         - several windows could be meant: put their ids in "choices" (best first),
+                     set scroll true/false; the user picks one in the chat
+    pick           - user selects the target with the mouse (only when no list helps); set pick
     list_windows / list_monitors / open_folder
     crop / open / copy - work on an image file ("file": "last" = most recent capture)
-  window: window id from the list below (preferred) or part of its title / app name
-  monitor: monitor number   region: [x, y, w, h] in screen coordinates
-  pick: "region" | "window" | "display"      scroll: true / false (for pick)
+  window: window id from the list below      monitor: monitor number (see Monitors)
+  all: true = every monitor together           region: [x, y, w, h] in screen coordinates
+  choices: [window ids] for choose             pick: "region" | "window" | "display"
+  scroll: true / false (for choose / pick)
+  content_only: true = only the web page area of a browser window (no tabs/address bar),
+                when the user says "콘텐츠만/페이지만/본문만/content only"
   sticky: true if the page has fixed headers/side menus (web admin pages, docs sites)
   from_current: true = start from the current scroll position instead of the top
   speed: 0.5..3 (null = app setting)          max_height: stop at this height in px
   file: "last" or a path   box: [x, y, w, h] in image pixels   trim_top/trim_bottom/trim_left/trim_right: px
-Rules: use exactly one target (window, monitor, region) for scroll/shot. If the user does not
-say which window, or several windows match, use cmd "pick" (pick: "window") instead of guessing.
-"화면/스크린/전체 화면" means a monitor (use monitor 1 = primary unless told otherwise).
-Keep the reply short; do not invent file paths.
+Rules:
+- Use exactly one target (window, monitor, region or all) for scroll/shot.
+- Pick the window from the list: match app name, title, and monitor ("2번 모니터의 크롬",
+  "오른쪽 모니터 창"). Windows are listed front-most first. If exactly one fits, use it.
+  If several fit equally (e.g. several Explorer windows), use cmd "choose" with their ids.
+- Monitors are numbered left to right. "오른쪽/왼쪽 모니터" = rightmost / leftmost one.
+- "전체 화면 / 전체 디스플레이 / 모든 모니터 / 전체 캡처" = all: true (every monitor).
+  "모니터 N / N번 화면 / 주 모니터" = that monitor.
+- A message that starts with "/scroll" or "/shot" asks for that kind of capture.
+- Covered (hidden behind other windows) or minimized windows are fine: the app brings
+  them to the front or captures them directly.
+- Do not invent file paths or window ids.
 
-Open windows (id | app | title):
+Open windows (id | app | title | monitor | x,y,w,h | state):
 {windows}
-Monitors: {monitors}
+Monitors (left to right): {monitors}
 Last capture: {last}
 """
 
 
 def build_system(windows, monitors, last_file):
-    wl = "\n".join(f"{w['id']} | {w['app']} | {w['title'][:70]}"
-                   for w in windows[:40]) or "(none)"
-    ml = ", ".join(f"{m['index']}: {m['w']}x{m['h']}{' primary' if m['primary'] else ''}"
-                   for m in monitors) or "(unknown)"
+    wl = "\n".join(
+        f"{w['id']} | {w['app']} | {w['title'][:70]} | "
+        f"{('monitor ' + str(w['monitor'])) if w.get('monitor') else '-'} | "
+        f"{w['x']},{w['y']},{w['w']},{w['h']} | "
+        f"{'minimized' if w.get('minimized') else ('front' if i == 0 else 'open')}"
+        for i, w in enumerate(windows[:40])) or "(none)"
+    n = len(monitors)
+    ml = "; ".join(
+        f"{m['index']}: {m['w']}x{m['h']} at ({m['x']},{m['y']})"
+        f"{' primary' if m['primary'] else ''}"
+        f"{' (leftmost)' if n > 1 and m['index'] == 1 else ''}"
+        f"{' (rightmost)' if n > 1 and m['index'] == n else ''}"
+        for m in monitors) or "(unknown)"
     return SYSTEM_TEMPLATE.format(os="macOS" if IS_MAC else "Windows",
                                   cmds=", ".join(CMDS), windows=wl, monitors=ml,
                                   last=last_file or "none")
@@ -581,8 +659,7 @@ def validate_plan(p):
     """AI 응답 검사 — 알려진 동작·키만 남긴다."""
     if not isinstance(p, dict):
         return None
-    out = {"reply": str(p.get("reply") or "")[:1000],
-           "refused": bool(p.get("refused")), "actions": []}
+    out = {"reply": str(p.get("reply") or "")[:4000], "actions": []}
     for a in (p.get("actions") or [])[:5]:
         if not isinstance(a, dict) or a.get("cmd") not in CMDS:
             continue
@@ -592,9 +669,11 @@ def validate_plan(p):
                 clean[k] = a[k]
         if clean.get("pick") not in (None, "region", "window", "display"):
             clean.pop("pick")
+        if clean["cmd"] == "choose":
+            clean["choices"] = [str(c) for c in (clean.get("choices") or [])][:12]
+            if not clean["choices"]:
+                clean = {"cmd": "pick", "pick": "window", "scroll": clean.get("scroll", True)}
         out["actions"].append(clean)
-    if out["refused"]:
-        out["actions"] = []
     return out
 
 
@@ -616,7 +695,7 @@ def plan_with(prof, history, user_text, windows, monitors, last_file, api_key=No
         usage_log.log("ai", "request", ok=False, error=e.kind, message=str(e)[:300],
                       elapsed=round(time.time() - t0, 2), **info)
         raise
-    usage_log.log("ai", "request", ok=True, refused=p.get("refused"),
+    usage_log.log("ai", "request", ok=True,
                   actions=[a.get("cmd") for a in p.get("actions", [])],
                   reply=(p.get("reply") or "")[:300],
                   tokens=dict(_LAST_USAGE) or None,
@@ -628,7 +707,8 @@ def _plan_with(prof, history, user_text, windows, monitors, last_file, api_key=N
     if not prof:
         raise AIError("no AI selected", "not_configured")
     system = build_system(windows, monitors, last_file)
-    msgs = [m for m in history[-8:]] + [{"role": "user", "content": user_text}]
+    # 대화 맥락: 프로그램을 닫기 전까지 유지(너무 길면 최근 60개만 보냄)
+    msgs = [m for m in history[-60:]] + [{"role": "user", "content": user_text}]
     prov = prof.get("provider")
     if prof.get("mode") == "sub":
         if prov not in SUB_PROVIDERS:
@@ -637,7 +717,7 @@ def _plan_with(prof, history, user_text, windows, monitors, last_file, api_key=N
                           for m in msgs)
         prompt = (system + "\n\nConversation so far (answer the last User message):\n"
                   + convo + "\n\nRespond with the JSON object only.")
-        raw = _run_cli(prov, prompt)
+        raw = _run_cli(prov, prompt, model=prof.get("model"))
     else:
         if prov not in API_PROVIDERS:
             raise AIError("no AI selected", "not_configured")
@@ -653,7 +733,7 @@ def _plan_with(prof, history, user_text, windows, monitors, last_file, api_key=N
         if os.environ.get("SC_AI_DEBUG"):
             print("AI raw:", raw[:2000], file=sys.stderr)
         # JSON 이 아니면 문장 그대로 답으로(동작 없음)
-        return {"reply": (raw or "").strip()[:800], "refused": False, "actions": []}
+        return {"reply": (raw or "").strip()[:4000], "actions": []}
     return p
 
 
@@ -687,14 +767,25 @@ def test_connection(prof, api_key=None):
 # 시험(CI)용 가짜 AI: SC_AI_FAKE=1 이면 간단한 규칙으로 계획을 만든다.
 def fake_plan(user_text, windows):
     t = user_text.lower()
-    if any(k in t for k in ("날씨", "weather", "코드", "번역")):
-        return {"reply": "캡처 관련 요청만 도와드릴 수 있어요.", "refused": True, "actions": []}
+    if t.rstrip().endswith("?") or any(k in t for k in ("날씨", "weather", "안되니", "왜")):
+        return {"reply": "(시험용 AI) 질문에 대한 답변입니다.", "actions": []}
+    if "전체" in t or "all" in t:
+        return {"reply": "모든 모니터를 캡처합니다.",
+                "actions": [{"cmd": "shot", "all": True}]}
+    hits = []
     for w in windows:
         app_, tok = w["app"].lower(), w["title"].lower()[:12]
         if (app_ and app_ in t) or (tok and tok in t):
-            return {"reply": f"{w['app']} 창을 스크롤 캡처합니다.", "refused": False,
-                    "actions": [{"cmd": "scroll" if "스크롤" in t or "scroll" in t else "shot",
-                                 "window": str(w["id"]),
-                                 "sticky": True if "고정" in t or "sticky" in t else None}]}
-    return {"reply": "캡처할 창을 선택해 주세요.", "refused": False,
+            hits.append(w)
+    kind = "scroll" if "스크롤" in t or "scroll" in t else "shot"
+    if len(hits) > 1 and "선택" in t:
+        return {"reply": "어느 창인가요?", "actions": [
+            {"cmd": "choose", "choices": [str(w["id"]) for w in hits],
+             "scroll": kind == "scroll"}]}
+    if hits:
+        w = hits[0]
+        return {"reply": f"{w['app']} 창을 캡처합니다.",
+                "actions": [{"cmd": kind, "window": str(w["id"]),
+                             "sticky": True if "고정" in t or "sticky" in t else None}]}
+    return {"reply": "캡처할 창을 선택해 주세요.",
             "actions": [{"cmd": "pick", "pick": "window", "scroll": True}]}

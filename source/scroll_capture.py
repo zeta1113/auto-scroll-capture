@@ -5274,6 +5274,20 @@ class App:
         def work():
             try:
                 import capture_api as api
+                if (kind == "shot" and target.get("window") not in (None, "")
+                        and not target.get("content_only")):
+                    # 가려진 창도 앞으로 가져오지 않고 그 창만 직접 캡처(안 되면 아래 방식)
+                    h0, _i = api.find_window(target["window"])
+                    img = api.window_image(h0)
+                    if img is not None:
+                        path = save_png(img, self.save_dir.get())
+
+                        def fin():
+                            self._ai_cb = cb
+                            self._hidden = False
+                            self._done(path, False, img)
+                        self.root.after(0, fin)
+                        return
                 region, h, _desc = api.resolve_target(target)
             except Exception as e:
                 msg = getattr(e, "message", None) or str(e)
@@ -6748,27 +6762,63 @@ def _selftest(app, out_path):
     check("ai_slash_parse", _ai_slash_parse)
 
     def _ai_chat_flow():
-        # 가짜 AI: 캡처와 무관한 질문은 거절, '/monitors' 는 AI 없이 실행
+        # 가짜 AI: 질문에는 답만(캡처 실행 없음), '/monitors' 는 AI 없이 실행,
+        # 대화 맥락은 패널을 껐다 켜도 유지, 여러 창 후보는 채팅에서 고르기
         ch = app.chat
         os.environ["SC_AI_FAKE"] = "1"
         try:
             ch.clear()
-            ch.set_input("오늘 날씨 알려줘")
+            ch.set_input("모니터 자동 선택은 안되니?")
             ch.send()
             t0 = time.time()
             while ch.busy and time.time() - t0 < 10:
                 app.root.update()
                 time.sleep(0.05)
             txt = ch.text.get("1.0", "end")
-            if "캡처" not in txt:
-                raise RuntimeError(f"no refusal: {txt[-200:]!r}")
+            if "답변" not in txt or getattr(ch, "groups", {}):
+                raise RuntimeError(f"question not answered / ran tools: {txt[-200:]!r}")
+            if len(app._ai_history) != 2:
+                raise RuntimeError(f"history {app._ai_history}")
             ch.set_input("/monitors")
             ch.send()
             app.root.update()
             txt = ch.text.get("1.0", "end")
             if "1:" not in txt:
                 raise RuntimeError(f"monitors not listed: {txt[-200:]!r}")
-            return "refused + /monitors"
+            # 패널을 껐다 켜도 대화가 남는지
+            app.opt_ai.set(False)
+            app._toggle_ai()
+            app.opt_ai.set(True)
+            app._toggle_ai()
+            app.root.update()
+            ch = app.chat
+            txt = ch.text.get("1.0", "end")
+            if "모니터 자동 선택은 안되니?" not in txt or len(app._ai_history) != 2:
+                raise RuntimeError(f"context lost: {txt[-200:]!r}")
+            # 후보 창 고르기(미리보기 포함)
+            import capture_api as api
+            ws = [w for w in api.list_windows()["windows"] if not w["minimized"]][:2]
+            if ws:
+                n0 = len(ch._imgs)
+                ch.run_actions([{"cmd": "choose", "choices": [str(w["id"]) for w in ws],
+                                 "scroll": False}])
+                app.root.update()
+                txt = ch.text.get("1.0", "end")
+                if ws[0]["app"] not in txt:
+                    raise RuntimeError(f"choices not shown: {txt[-200:]!r}")
+                thumbs = len(ch._imgs) - n0
+            else:
+                thumbs = "no windows"
+            # '/' 목록에서 고른 뒤 선택 표시가 남지 않는지
+            ch.set_input("/scroll ")
+            app.root.update()
+            app.root.after(60)
+            app.root.update()
+            sel = ch.input.tag_ranges("sel")
+            if sel:
+                raise RuntimeError("input text left selected")
+            ch.set_input("")
+            return f"answered, context kept, choices thumbs={thumbs}"
         finally:
             os.environ.pop("SC_AI_FAKE", None)
 

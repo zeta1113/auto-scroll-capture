@@ -36,7 +36,7 @@ S = {
         "send": "보내기",
         "thinking": "생각하는 중…",
         "running": "실행 중…",
-        "welcome": "무엇을 캡처할까요? 예) \"크롬 창 전체를 스크롤 캡처해줘\", \"모니터 1 한 장 찍어줘\". '/' 를 입력하면 기능 목록이 나옵니다.",
+        "welcome": "무엇을 캡처할까요? 예) \"크롬 창 전체를 스크롤 캡처해줘\", \"오른쪽 모니터 한 장\", \"전체 화면\". 궁금한 것도 물어보세요. '/' 를 입력하면 기능 목록이 나옵니다.",
         "refused": "캡처 관련 요청만 도와드릴 수 있어요.",
         "done": "완료: {name} ({w}×{h})",
         "done_n": "완료: {n}개 파일 ({w}×{h})",
@@ -121,6 +121,13 @@ S = {
         "c_help_u": "/help",
         "help_text": "말로 요청하거나 '/' 명령을 쓰세요.\n• 크롬 창 전체를 스크롤 캡처해줘\n• 카톡 대화 지금 위치부터 캡처, 고정 메뉴 처리\n• 모니터 2 한 장 찍어줘\n• 방금 캡처한 거 위 100px 잘라줘\n캡처 중 Esc 를 누르면 취소됩니다.",
         "unknown_cmd": "알 수 없는 명령입니다. '/' 를 입력해 목록을 보세요.",
+        "choose_title": "어느 창을 캡처할까요? (눌러서 선택)",
+        "win_not_found": "'{q}' 창을 찾지 못했습니다.",
+        "show_windows": "창 목록 보기",
+        "model_default": "(기본값)",
+        "load_models": "목록",
+        "loading_models": "모델 목록을 불러오는 중…",
+        "models_loaded": "모델 {n}개",
         "tools_head": "도구 사용 {n}개",
         "tools_running": "실행 중",
         "tools_done": "완료",
@@ -195,6 +202,10 @@ S = {
         "c_help": "Help", "c_help_h": "How to use and command list.", "c_help_u": "/help",
         "help_text": "Ask in words or use '/' commands.\n• scroll-capture the whole Chrome window\n• capture the chat from the current position, handle fixed menus\n• take a shot of monitor 2\n• crop 100px off the top of the last capture\nPress Esc during a capture to cancel.",
         "unknown_cmd": "Unknown command. Type '/' to see the list.",
+        "choose_title": "Which window? (click to choose)",
+        "win_not_found": "No window matches '{q}'.", "show_windows": "Show windows",
+        "model_default": "(default)", "load_models": "List",
+        "loading_models": "Loading models…", "models_loaded": "{n} models",
         "tools_head": "Used {n} tool(s)", "tools_running": "running", "tools_done": "done",
         "tools_fail": "{n} failed", "st_wait": "waiting", "st_run": "running…",
         "st_ok": "done", "st_cancel": "cancelled",
@@ -452,7 +463,13 @@ class ChatPanel(tk.Frame):
         super().__init__(master, bg=MC["bg"], width=CHAT_W,
                          highlightthickness=1, highlightbackground="#E5E5E5")
         self.app = app
-        self.history = []          # AI 대화 기록(최근 몇 턴)
+        # 대화 맥락·화면 기록은 앱에 둔다 → 패널을 껐다 켜거나 언어를 바꿔도 프로그램을
+        # 닫기 전까지 유지
+        if not hasattr(app, "_ai_history"):
+            app._ai_history = []
+            app._ai_transcript = []
+            app._ai_notes = []
+        self._replaying = False
         self.busy = False
         self.queue = []            # 실행 대기 동작
         self._imgs = []
@@ -462,6 +479,14 @@ class ChatPanel(tk.Frame):
 
     def t(self, key, **kw):
         return T(self.app, key, **kw)
+
+    @property
+    def history(self):
+        return self.app._ai_history
+
+    @history.setter
+    def history(self, v):
+        self.app._ai_history[:] = v
 
     def _build(self):
         f = self.app.f_text
@@ -493,6 +518,9 @@ class ChatPanel(tk.Frame):
         # 입력(아래)
         bottom = tk.Frame(self, bg=MC["bg"])
         bottom.pack(side="bottom", fill="x", padx=10, pady=(4, 10))
+        self.status = tk.Label(bottom, bg=MC["bg"], fg=MC["primary_hover"],
+                               font=self.app.f_cap, anchor="w")
+        self.status.pack(fill="x", pady=(0, 3))
         box = tk.Frame(bottom, bg="white", highlightthickness=1,
                        highlightbackground=MC["border"], highlightcolor=MC["primary"])
         box.pack(fill="x")
@@ -516,9 +544,6 @@ class ChatPanel(tk.Frame):
         self.input.bind("<Tab>", self._on_tab)
         self.input.bind("<Escape>", lambda e: self.popup.close())
         self.input.bind("<FocusOut>", lambda e: self.after(200, self._focus_lost))
-        self.status = tk.Label(bottom, bg=MC["bg"], fg=MC["muted"], font=self.app.f_cap,
-                               anchor="w")
-        self.status.pack(fill="x", pady=(3, 0))
 
         # 대화(가운데, 세로 전체)
         mid = tk.Frame(self, bg=MC["bg"])
@@ -534,7 +559,7 @@ class ChatPanel(tk.Frame):
         vsb.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         tx = self.text
-        tx.tag_configure("user", justify="right", lmargin1=60, lmargin2=60, rmargin=6,
+        tx.tag_configure("user", justify="left", lmargin1=56, lmargin2=56, rmargin=6,
                          background="#E1F5FE", spacing1=8, spacing3=6)
         tx.tag_configure("bot", lmargin1=6, lmargin2=6, rmargin=40, spacing1=8)
         tx.tag_configure("sys", lmargin1=6, lmargin2=6, foreground=MC["muted"],
@@ -557,7 +582,15 @@ class ChatPanel(tk.Frame):
             w.bind("<MouseWheel>", self._wheel)
         self.popup = SlashPopup(self)
         self.refresh_state()
-        self.add("bot", self.t("welcome"))
+        if self.app._ai_transcript:            # 이전 대화 다시 표시
+            self._replaying = True
+            try:
+                for kind, text in self.app._ai_transcript:
+                    self.add(kind, text)
+            finally:
+                self._replaying = False
+        else:
+            self.add("bot", self.t("welcome"))
 
     # ---------- 표시 ----------
     def _wheel(self, e):
@@ -592,13 +625,18 @@ class ChatPanel(tk.Frame):
             ai["active"] = self._profiles[i]["id"]
             self.app.cfg["ai"] = ai
             sc.save_cfg(self.app.cfg)
-            self.history = []            # 다른 AI 로 바꾸면 대화 맥락은 새로
-            self.refresh_state()
+            self.refresh_state()             # 대화 맥락은 그대로 이어서
             self.add("sys", A.profile_label(self._profiles[i]))
 
     def add(self, kind, text, links=None):
         """kind: user/bot/sys/err/mono. links: [(라벨, 콜백)]"""
         tx = self.text
+        if not self._replaying and not links and text and kind in ("user", "bot", "err",
+                                                                    "sys"):
+            tr_ = self.app._ai_transcript
+            if not (kind == "bot" and text == self.t("welcome")):
+                tr_.append((kind, text))
+                del tr_[:-400]
         tx.configure(state="normal")
         if tx.index("end-1c") != "1.0":
             tx.insert("end", "\n")
@@ -640,10 +678,13 @@ class ChatPanel(tk.Frame):
         tx.see("end")
 
     def clear(self):
+        """대화 지우기(/clear): 화면과 대화 맥락 모두."""
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
         self.text.configure(state="disabled")
         self.history = []
+        self.app._ai_transcript[:] = []
+        self.app._ai_notes[:] = []
         self._imgs = []
         self.groups = {}
 
@@ -662,6 +703,8 @@ class ChatPanel(tk.Frame):
                 parts += ["--region", ",".join(str(v) for v in a["region"])]
             elif a.get("all"):
                 parts.append("--all")
+            if a.get("content_only"):
+                parts.append("--content-only")
             if a.get("sticky"):
                 parts.append("--sticky")
             if a.get("from_current"):
@@ -671,6 +714,8 @@ class ChatPanel(tk.Frame):
             if a.get("max_height"):
                 parts += ["--max-height", str(a["max_height"])]
             return " ".join(parts)
+        if cmd == "choose":
+            return f"choose {len(a.get('choices') or [])} windows"
         if cmd == "pick":
             kind = "kind_scroll" if a.get("scroll", True) else "kind_shot"
             return self.t("pick_desc", what=self.t("what_" + (a.get("pick") or "window")),
@@ -776,9 +821,18 @@ class ChatPanel(tk.Frame):
     def set_input(self, s):
         self.input.delete("1.0", "end")
         self.input.insert("1.0", s)
-        self.input.mark_set("insert", "end")
+        self._caret_end()
         self.input.focus_set()
         self._on_key()
+        self.after(30, self._caret_end)       # 마우스로 고른 뒤 남는 선택 표시 제거
+
+    def _caret_end(self):
+        try:
+            self.input.tag_remove("sel", "1.0", "end")
+            self.input.mark_set("insert", "end-1c")
+            self.input.see("insert")
+        except tk.TclError:
+            pass
 
     def _text(self):
         return self.input.get("1.0", "end-1c")
@@ -833,14 +887,37 @@ class ChatPanel(tk.Frame):
         self._on_key()
         self.popup.close()
         self.add("user", s)
+        ai_ok = A.is_configured(self.app.cfg) or bool(os.environ.get("SC_AI_FAKE"))
         if s.startswith("/"):
             acts = parse_slash(s)
             if acts is None:
-                self.add("err", self.t("unknown_cmd"))
+                if ai_ok:
+                    self.ask_ai(s)
+                else:
+                    self.add("err", self.t("unknown_cmd"))
                 return
+            a = acts[0]
+            if a.get("cmd") in ("scroll", "shot") and a.get("window") \
+                    and not str(a["window"]).isdigit():
+                import capture_api as api
+                hits = api.find_windows(a["window"])
+                if len(hits) == 1:
+                    a["window"] = str(hits[0][1]["id"])
+                elif len(hits) > 1:
+                    acts = [dict({k: v for k, v in a.items() if k != "window"},
+                                 cmd="choose", scroll=a["cmd"] == "scroll",
+                                 choices=[str(i["id"]) for _h, i in hits])]
+                elif ai_ok:                    # 창 이름이 아니라 문장 → AI 가 해석
+                    self.ask_ai(s)
+                    return
+                else:
+                    self.add("err", self.t("win_not_found", q=a["window"]),
+                             links=[(self.t("show_windows"),
+                                     lambda: self.run_actions([{"cmd": "list_windows"}]))])
+                    return
             self.run_actions(acts)
             return
-        if not A.is_configured(self.app.cfg) and not os.environ.get("SC_AI_FAKE"):
+        if not ai_ok:
             self.add("err", self.t("need_setup"),
                      links=[(self.t("btn_ai_settings"), self.open_settings)])
             return
@@ -858,14 +935,20 @@ class ChatPanel(tk.Frame):
         last = self.app.ai_last_file()
         cfg = dict(self.app.cfg)
         hist = list(self.history)
+        notes = self.app._ai_notes
+        if notes:                     # '/' 명령 등 AI 밖에서 실행한 결과도 알려 줌
+            s_ctx = "[Results of earlier commands: " + "; ".join(notes[-10:]) + "]\n" + s
+            notes[:] = []
+        else:
+            s_ctx = s
 
         def work():
             try:
                 if os.environ.get("SC_AI_FAKE"):
                     p = A.fake_plan(s, wins)
                 else:
-                    p = A.plan(cfg, hist, s, wins, mons, last)
-                self.after(0, lambda: self._ai_answer(s, p))
+                    p = A.plan(cfg, hist, s_ctx, wins, mons, last)
+                self.after(0, lambda: self._ai_answer(s_ctx, p))
             except A.AIError as e:
                 self.after(0, lambda err=e: self._ai_error(err))
             except Exception as e:
@@ -876,14 +959,16 @@ class ChatPanel(tk.Frame):
 
     def _ai_answer(self, q, p):
         self.set_busy(False)
-        reply = p.get("reply") or (self.t("refused") if p.get("refused") else "")
+        reply = p.get("reply") or ""
         if reply:
             self.add("bot", reply)
-        self.history += [{"role": "user", "content": q},
-                         {"role": "assistant", "content": reply or "(ok)"}]
-        self.history = self.history[-12:]
-        if p.get("actions"):
-            self.run_actions(p["actions"])
+        acts = p.get("actions") or []
+        note = (" [actions: " + ", ".join(self._tool_line(a) for a in acts) + "]") if acts else ""
+        self.history = (self.history + [{"role": "user", "content": q},
+                                        {"role": "assistant",
+                                         "content": (reply or "(ok)") + note}])[-200:]
+        if acts:
+            self.run_actions(acts, from_ai=True)
 
     def _ai_error(self, e):
         self.set_busy(False)
@@ -911,7 +996,8 @@ class ChatPanel(tk.Frame):
         self.add("sys", "", links=links)
 
     # ---------- 동작 실행(순서대로) ----------
-    def run_actions(self, acts):
+    def run_actions(self, acts, from_ai=False):
+        self._from_ai = from_ai
         tools = [a for a in acts if not str(a.get("cmd", "")).startswith("_")]
         g = self._new_group(tools) if tools else None
         i = 0
@@ -949,6 +1035,16 @@ class ChatPanel(tk.Frame):
         state = "cancel" if cancelled else ("ok" if ok else "fail")
         self._tool_status(g, i, state, f"{detail} · {el}" if detail else el)
         if g is not None:
+            res = (f"{self._tool_line(a)} -> {state}"
+                   + (f" {detail}" if detail else "")
+                   + (f" file={os.path.basename(files[0])}" if files else ""))
+            h = self.history
+            if h and h[-1]["role"] == "assistant" and getattr(self, "_from_ai", False):
+                h[-1] = dict(h[-1], content=h[-1]["content"] + "\n[result] " + res)
+            else:
+                self.app._ai_notes.append(res)
+                del self.app._ai_notes[:-20]
+        if g is not None:
             try:
                 import usage_log
                 usage_log.log("chat", "tool", cmd=a.get("cmd"),
@@ -973,7 +1069,9 @@ class ChatPanel(tk.Frame):
                 target = {"pick": a.get("pick") or "window"}
             else:
                 target = {k: a[k] for k in ("window", "monitor", "region", "all")
-                          if a.get(k) not in (None, "", [])}
+                          if a.get(k) not in (None, "", [], False)}
+                if a.get("content_only") and "window" in target:
+                    target["content_only"] = True
                 if not target:
                     target = {"pick": "window"}
             ov = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height")
@@ -982,7 +1080,9 @@ class ChatPanel(tk.Frame):
             self.app.ai_capture(kind, target, ov, self._capture_done)
             return
         ok, detail, files = True, "", None
-        if cmd == "list_windows":
+        if cmd == "choose":
+            ok, detail = self._show_choices(a)
+        elif cmd == "list_windows":
             wins = api.list_windows()["windows"]
             flt = (a.get("filter") or "").lower()
             if flt:
@@ -1052,6 +1152,52 @@ class ChatPanel(tk.Frame):
                             files=res.get("files"))
             self._show_result(res)
         self.after(0, self._next)
+
+    def _show_choices(self, a):
+        """여러 창 중 고르기: 창마다 이름(눌러서 캡처)과 미리보기(가려진 창도 직접 캡처)."""
+        import capture_api as api
+        wins = {str(w["id"]): w for w in api.list_windows()["windows"]}
+        cands = [wins[c] for c in a.get("choices", []) if c in wins][:8]
+        if not cands:
+            return False, self.t("win_not_found", q=",".join(a.get("choices", [])))
+        kind = "scroll" if a.get("scroll", True) else "shot"
+        base = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height",
+                                  "content_only") if a.get(k) is not None}
+        self.add("bot", self.t("choose_title"))
+        for w in cands:
+            act = dict(base, cmd=kind, window=str(w["id"]))
+            mon = f" · {self.t('monitors_title')} {w['monitor']}" if w.get("monitor") else ""
+            self.add("mono", "", links=[(f"{w['app']} — {w['title'][:44]}{mon}",
+                                         lambda act=act: self.run_actions([act]))])
+            try:
+                th = api.window_thumbnail(w["id"], 200, 120)
+            except Exception:
+                th = None
+            if th is not None:
+                self._add_thumb(th, lambda act=act: self.run_actions([act]))
+        return True, f"{len(cands)}"
+
+    def _add_thumb(self, img_bgr, on_click):
+        import cv2
+        try:
+            im = Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB))
+            ph = ImageTk.PhotoImage(im)
+        except Exception:
+            return
+        self._imgs.append(ph)
+        self._imgs = self._imgs[-40:]
+        tx = self.text
+        tx.configure(state="normal")
+        tx.insert("end", "\n", ("mono",))
+        self._link_n += 1
+        tag = f"th{self._link_n}"
+        tx.image_create("end", image=ph, padx=14, pady=2)
+        tx.tag_add(tag, "end-2c", "end-1c")
+        tx.tag_bind(tag, "<Button-1>", lambda e: on_click())
+        tx.tag_bind(tag, "<Enter>", lambda e: tx.configure(cursor="hand2"))
+        tx.tag_bind(tag, "<Leave>", lambda e: tx.configure(cursor="arrow"))
+        tx.configure(state="disabled")
+        tx.see("end")
 
     def _drop_queue(self):
         """앞 동작이 실패/취소되면 남은 동작은 취소로 표시."""
@@ -1175,6 +1321,9 @@ class AISettingsDialog:
         lbl2.grid(row=2, column=0, sticky="w")
         self.model = ttk.Combobox(g, width=28)
         self.model.grid(row=2, column=1, sticky="w", pady=2, padx=(8, 0))
+        self.list_btn = sc.RoundButton(g, text=self.t("load_models"), kind="secondary",
+                                       padx=8, pady=2, command=self._load_models)
+        self.list_btn.grid(row=2, column=2, sticky="w", padx=(4, 0))
         self.model.bind("<<ComboboxSelected>>", lambda e: self._store())
         self.model.bind("<KeyRelease>", lambda e: self._store())
         lbl3 = tk.Label(g, text=self.t("api_key"), bg=MC["bg"])
@@ -1192,8 +1341,8 @@ class AISettingsDialog:
             A.API_PROVIDERS[self._prov()]["key_url"]))
         note = tk.Label(g, text=self.t("key_note"), bg=MC["bg"], fg=MC["muted"],
                         font=self.app.f_cap, wraplength=400, justify="left")
-        note.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        self.api_rows = [lbl, self.prov, lbl2, self.model, lbl3, self.key,
+        note.grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        self.api_rows = [lbl, self.prov, lbl2, self.model, self.list_btn, lbl3, self.key,
                          self.key_info, self.key_link, note]
         # 구독
         self.sub_lbl = tk.Label(g, text=self.t("sub_app"), bg=MC["bg"])
@@ -1213,6 +1362,10 @@ class AISettingsDialog:
             lk.pack(side="left", padx=(6, 0))
             lk.bind("<Button-1>", lambda e, u=info["help"]: webbrowser.open(u))
             sc.Tooltip(lk, info["name"], self.t("login_hint", cmd=info["login"]))
+        self.sub_mlbl = tk.Label(g, text=self.t("model"), bg=MC["bg"])
+        self.sub_model = ttk.Combobox(g, width=28)
+        self.sub_model.bind("<<ComboboxSelected>>", lambda e: self._store())
+        self.sub_model.bind("<KeyRelease>", lambda e: self._store())
         self.test_btn = sc.RoundButton(g, text=self.t("test"), kind="secondary",
                                        command=self.test)
         self.test_btn.grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 0))
@@ -1272,6 +1425,8 @@ class AISettingsDialog:
         if api:
             self.sub_lbl.grid_remove()
             self.sub_f.grid_remove()
+            self.sub_mlbl.grid_remove()
+            self.sub_model.grid_remove()
             prov = p.get("provider") if p.get("provider") in self.prov_keys else "anthropic"
             self.prov.current(self.prov_keys.index(prov))
             models = A.API_PROVIDERS[prov]["models"]
@@ -1284,8 +1439,12 @@ class AISettingsDialog:
             self.key_info.configure(text=self.t("key_saved", k=A.mask_key(k)) if k else "")
         else:
             self.sub_lbl.grid(row=7, column=0, sticky="nw", pady=(2, 0))
-            self.sub_f.grid(row=7, column=1, sticky="w", padx=(8, 0))
+            self.sub_f.grid(row=7, column=1, columnspan=2, sticky="w", padx=(8, 0))
             self.sub.set(p.get("provider") or "claude")
+            self.sub_mlbl.grid(row=8, column=0, sticky="w", pady=(6, 0))
+            self.sub_model.grid(row=8, column=1, sticky="w", padx=(8, 0), pady=(6, 0))
+            self._sub_models()
+            self.sub_model.set(p.get("model") or self.t("model_default"))
 
     def _on_select(self, _=None):
         cs = self.lb.curselection()
@@ -1294,6 +1453,44 @@ class AISettingsDialog:
 
     def _prov(self):
         return self.prov_keys[max(0, self.prov.current())]
+
+    def _sub_models(self):
+        prov = self.sub.get() or "claude"
+        self.sub_model.configure(values=[self.t("model_default")]
+                                 + A.SUB_PROVIDERS.get(prov, {}).get("models", []))
+
+    def _load_models(self):
+        """제공자에게 쓸 수 있는 모델 목록을 물어 선택 상자에 채운다."""
+        self._store()
+        if self.sel is None:
+            return
+        prof = dict(self.profiles[self.sel])
+        key = self.new_keys.get(prof["id"])
+        self.msg.configure(text=self.t("loading_models"), fg=MC["muted"])
+
+        def work():
+            try:
+                ms = A.fetch_models(prof, api_key=key)
+                txt, col = self.t("models_loaded", n=len(ms)), "#2E7D32"
+            except A.AIError as e:
+                ms, txt, col = None, self.t("test_fail", msg=str(e)[:200]), "#D32F2F"
+
+            def show():
+                try:
+                    if ms:
+                        cur = self.model.get()
+                        self.model.configure(values=ms)
+                        if cur not in ms:
+                            self.model.set(cur or ms[0])
+                    self.msg.configure(text=txt, fg=col)
+                except tk.TclError:
+                    pass
+            try:
+                self.top.after(0, show)
+            except tk.TclError:
+                pass
+
+        threading.Thread(target=work, daemon=True).start()
 
     def _prov_changed(self):
         models = A.API_PROVIDERS[self._prov()]["models"]
@@ -1309,8 +1506,15 @@ class AISettingsDialog:
         p = self.profiles[i]
         p["name"] = self.name.get().strip()
         if p.get("mode") == "sub":
+            prov_before = p.get("provider")
             p["provider"] = self.sub.get() or "claude"
-            p.pop("model", None)
+            m = self.sub_model.get().strip()
+            if m == self.t("model_default") or prov_before != p["provider"]:
+                m = ""
+            p["model"] = m
+            if prov_before != p["provider"]:
+                self._sub_models()
+                self.sub_model.set(self.t("model_default"))
         else:
             p["provider"] = self._prov()
             p["model"] = self.model.get().strip()
