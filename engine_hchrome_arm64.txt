@@ -1,0 +1,9 @@
+target region: (88, 155, 876, 514)
+pointer: moved max 549px during capture (1242 samples)
+horizontal result: 6932x514 (region 876x514)
+result: 514x6932  scale=1.00  height ratio=7.9  time=43s  methods={'hid': 26}  -> engine_hchrome_arm64.png
+log: bands top=0 bot=0 left=0 right=24 downs=3 ups=0 replay=True
+log: right band 24: moved rows 0/15256 -> scrollbar, clear 0 cols
+scrollbar-like rows at right edge: 0
+lines: 240 found ([1]..[240]), sticky bar rows in result=36
+PASS

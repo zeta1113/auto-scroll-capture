@@ -1,0 +1,36 @@
+1797222335.78 version=1.9.0 sticky=False speed=1.0 auto_top=True horizontal=True
+1797222336.31 start region=(155, 88, 514, 876) img=514x876 sc=1 hwnd=WinRef(pid=4625, wid=43, rect=(80, 25, 900, 684)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1797222341.15 probe -> hid moved=160 methods=['hid', 'send', 'key', 'wheel']
+1797222341.15 adapt per_notch=80px -> notches=3 top=7
+1797222351.69 bands top=0 bot=0 left=0 right=24 downs=3 ups=0 replay=True
+1797222352.55 a m=hid st=36 delta=240 score=1.000 off=720
+1797222353.39 a m=hid st=36 delta=240 score=1.000 off=960
+1797222354.12 a m=hid st=36 delta=240 score=1.000 off=1200
+1797222354.94 a m=hid st=36 delta=240 score=1.000 off=1440
+1797222355.76 a m=hid st=36 delta=240 score=1.000 off=1680
+1797222356.56 a m=hid st=36 delta=240 score=1.000 off=1920
+1797222357.38 a m=hid st=36 delta=240 score=1.000 off=2160
+1797222358.20 a m=hid st=36 delta=240 score=1.000 off=2400
+1797222359.00 a m=hid st=36 delta=240 score=1.000 off=2640
+1797222359.86 a m=hid st=36 delta=240 score=1.000 off=2880
+1797222360.67 a m=hid st=36 delta=240 score=1.000 off=3120
+1797222361.50 a m=hid st=36 delta=240 score=1.000 off=3360
+1797222362.38 a m=hid st=36 delta=240 score=1.000 off=3600
+1797222363.25 a m=hid st=36 delta=240 score=1.000 off=3840
+1797222363.99 a m=hid st=36 delta=240 score=1.000 off=4080
+1797222364.85 a m=hid st=36 delta=240 score=1.000 off=4320
+1797222365.66 a m=hid st=36 delta=240 score=1.000 off=4560
+1797222366.49 a m=hid st=36 delta=240 score=1.000 off=4800
+1797222367.35 a m=hid st=36 delta=240 score=1.000 off=5040
+1797222368.26 a m=hid st=36 delta=240 score=1.000 off=5280
+1797222369.11 a m=hid st=36 delta=240 score=1.000 off=5520
+1797222369.94 a m=hid st=36 delta=240 score=1.000 off=5760
+1797222370.82 a m=hid st=36 delta=56 score=1.000 off=6000
+1797222370.82 adapt notches 3 -> 12 (delta=56)
+1797222372.00 a m=hid st=0 delta=0 score=1.000 off=6056
+1797222373.12 a m=send st=0 delta=0 score=1.000 off=6056
+1797222374.92 a m=key st=0 delta=0 score=1.000 off=6056
+1797222376.12 a m=wheel st=0 delta=0 score=1.000 off=6056
+1797222379.05 c end (no crossing) off=6056
+1797222379.05 right band 24: moved rows 0/15256 -> scrollbar, clear 0 cols
+1797222379.08 done 6932x514

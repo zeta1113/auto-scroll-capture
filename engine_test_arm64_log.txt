@@ -1,0 +1,52 @@
+1797222150.85 version=1.9.0 sticky=False speed=1.0 auto_top=True horizontal=False
+1797222151.46 start region=(124, 172, 552, 452) img=552x452 sc=1 hwnd=None methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1797222152.44 probe send: change box None
+1797222153.19 probe -> send moved=240 methods=['send', 'key']
+1797222153.19 adapt per_notch=120px -> notches=1 top=2
+1797222158.51 bands top=0 bot=0 left=56 right=24 downs=3 ups=0 replay=True
+1797222159.28 a m=send st=0 delta=120 score=1.000 off=360
+1797222160.06 a m=send st=0 delta=120 score=1.000 off=480
+1797222160.98 a m=send st=0 delta=120 score=1.000 off=600
+1797222161.83 a m=send st=0 delta=120 score=1.000 off=720
+1797222162.70 a m=send st=0 delta=120 score=1.000 off=840
+1797222163.59 a m=send st=0 delta=120 score=1.000 off=960
+1797222164.44 a m=send st=0 delta=120 score=1.000 off=1080
+1797222165.57 a m=send st=0 delta=120 score=1.000 off=1200
+1797222166.45 a m=send st=0 delta=120 score=1.000 off=1320
+1797222167.29 a m=send st=0 delta=120 score=1.000 off=1440
+1797222168.05 a m=send st=0 delta=120 score=1.000 off=1560
+1797222168.90 a m=send st=0 delta=120 score=1.000 off=1680
+1797222169.73 a m=send st=0 delta=120 score=1.000 off=1800
+1797222170.57 a m=send st=0 delta=120 score=1.000 off=1920
+1797222171.47 a m=send st=0 delta=120 score=1.000 off=2040
+1797222172.32 a m=send st=0 delta=120 score=1.000 off=2160
+1797222173.10 a m=send st=0 delta=120 score=1.000 off=2280
+1797222173.76 a m=send st=0 delta=120 score=1.000 off=2400
+1797222174.53 a m=send st=0 delta=120 score=1.000 off=2520
+1797222175.29 a m=send st=0 delta=120 score=1.000 off=2640
+1797222176.02 a m=send st=0 delta=120 score=1.000 off=2760
+1797222176.80 a m=send st=0 delta=120 score=1.000 off=2880
+1797222177.51 a m=send st=0 delta=120 score=1.000 off=3000
+1797222178.28 a m=send st=0 delta=120 score=1.000 off=3120
+1797222179.13 a m=send st=0 delta=120 score=1.000 off=3240
+1797222179.97 a m=send st=0 delta=120 score=1.000 off=3360
+1797222180.77 a m=send st=0 delta=120 score=1.000 off=3480
+1797222181.63 a m=send st=0 delta=120 score=1.000 off=3600
+1797222182.42 a m=send st=0 delta=120 score=1.000 off=3720
+1797222183.18 a m=send st=0 delta=120 score=1.000 off=3840
+1797222183.92 a m=send st=0 delta=120 score=1.000 off=3960
+1797222184.64 a m=send st=0 delta=120 score=1.000 off=4080
+1797222185.49 a m=send st=0 delta=120 score=1.000 off=4200
+1797222186.31 a m=send st=0 delta=120 score=1.000 off=4320
+1797222187.14 a m=send st=0 delta=120 score=1.000 off=4440
+1797222187.84 a m=send st=0 delta=120 score=1.000 off=4560
+1797222188.71 a m=send st=0 delta=120 score=1.000 off=4680
+1797222189.44 a m=send st=0 delta=120 score=1.000 off=4800
+1797222190.21 a m=send st=0 delta=120 score=1.000 off=4920
+1797222190.96 a m=send st=0 delta=43 score=1.000 off=5040
+1797222190.96 adapt notches 1 -> 3 (delta=43)
+1797222191.79 a m=send st=0 delta=0 score=1.000 off=5083
+1797222192.88 a m=key st=0 delta=0 score=1.000 off=5083
+1797222195.76 c end (no crossing) off=5083
+1797222195.76 right band 24: moved rows 5112/14021 -> content, clear 0 cols
+1797222195.76 done 552x5535

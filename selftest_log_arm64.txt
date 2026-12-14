@@ -1,0 +1,54 @@
+OK   platform: darwin
+OK   monitors: [(0, 0, 1024, 768)]
+OK   primary: (0, 0, 1024, 768)
+OK   virtual: (0, 0, 1024, 768)
+OK   grab: (120, 200, 3)
+OK   freeze_crop: (120, 200, 3)
+OK   icons: 7
+OK   list_rows: 1
+OK   list_prepend: ['new_2.png', 'new_1.png']
+OK   viewer_draw_save: (30, 136, 229)
+OK   viewer_shapes_crop: (400, 400)
+OK   ai_panel_slash: 560->960 slash=14
+OK   ai_slash_parse: 5
+OK   ai_chat_flow: answered, context kept, choices thumbs=no windows
+OK   ai_secrets_encrypted: 109 bytes encrypted
+OK   ai_profiles: Codex CLI
+OK   ai_tool_groups: 실패 1 / 2 lines
+OK   usage_log_trim: 18904 bytes, oldest dropped
+OK   ai_panel_off: 960->560
+OK   cli_parse_skill: "/Users/runner/work/auto-scroll-capture/auto-scroll-capture/build/mac/dist/ScrollCapture.app/Contents/MacOS/ScrollCapture" cli
+OK   ai_sdk_bundled: anthropic 2.20.0 Messages
+scroll_capture.py:8738: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+OK   lucide_icons: 59 files, settings=184px
+OK   option_toggles_settings: 10 toggles (first: horizontal, fits 508/510px), settings (458, 518) 13 options + direction
+OK   option_adjust_sliders: full 506px, half 243px, snap ok
+OK   viewer_select_crop_nav: move/delete/undo/paste/crop handles ok, copy=True, counter ['1/3']
+OK   viewer_objects: move/resize/delete/ctrl/shift/ratio/undo/color ok
+OK   ai_custom_endpoint: models ['local-a', 'local-b'], retry without response_format, dialog ok
+OK   ai_user_bubble: bubble 89px of 374px, right-aligned
+OK   ai_login_model: cli login (code) ok, code hidden, model list/set + config api, key card ok
+OK   tray_close_to_tray: 11 menu items, close -> withdrawn
+OK   autostart: on/off ok
+OK   config_api: sticky False -> True
+OK   update_confirm: no --yes -> confirm_required, chat asks first
+OK   hotkeys: {'shot_region': 'Option + Shift + 1', 'shot_window': 'Option + Shift + 2', 'shot_display': 'Option + Shift + 3', 'shot_all': 'Option + Shift + 4', 'scroll_region': 'Option + Shift + 5', 'scroll_window': 'Option + Shift + 6', 'scroll_display': 'Option + Shift + 7'}
+OK   capture_panel: (225, 121)
+OK   esc_hotkey(bind): 8 -> 7
+OK   region_backdrop: True
+OK   hotkeys_registered: 7
+OK   permissions(screen,ax): (True, True)
+OK   window_at_center: None
+OK   clipboard: True
+INFO https(default ssl): 200
+OK   https(updater ssl): 200
+INFO ssl default cafile: /opt/homebrew/etc/openssl@3/cert.pem exists=True
+OK   update_check: v1.8.0
+OK   hotkey_fired(F19): True
+STEP region_drag: start busy=False starting=False
+STEP region_drag: selection returned
+INFO overlay: {'cross': (500, 400), 'levels': [1000], 'result': (200, 200, 300, 200)}
+OK   region_drag_capture: 300x200 (scale 1)
+STEP esc: start
+INFO esc: via=monitor hk_err=0
+OK   esc_cancel: 2.2s

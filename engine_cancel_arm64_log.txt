@@ -1,0 +1,5 @@
+1797222214.49 version=1.9.0 sticky=False speed=1.0 auto_top=True horizontal=False
+1797222214.93 start region=(124, 172, 552, 452) img=552x452 sc=1 hwnd=None methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1797222215.76 probe send: change box None
+1797222216.50 probe -> send moved=240 methods=['send', 'key']
+1797222216.50 adapt per_notch=120px -> notches=1 top=2

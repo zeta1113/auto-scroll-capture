@@ -1,0 +1,4 @@
+target region: (0, 25, 980, 644)
+pointer: moved max 0px during capture (4237 samples)
+result: 980x20049  scale=1.00  height ratio=31.1  time=143s  methods={'key': 122}  -> page_new_arm64.png
+DONE
