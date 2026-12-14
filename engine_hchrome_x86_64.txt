@@ -1,0 +1,9 @@
+target region: (88, 190, 876, 650)
+pointer: moved max 546px during capture (1710 samples)
+horizontal result: 6932x650 (region 876x650)
+result: 650x6932  scale=1.00  height ratio=7.9  time=45s  methods={'wheel': 26}  -> engine_hchrome_x86_64.png
+log: bands top=0 bot=0 left=0 right=24 downs=3 ups=0 replay=True
+log: right band 24: moved rows 0/15256 -> scrollbar, clear 0 cols
+scrollbar-like rows at right edge: 0
+lines: 240 found ([1]..[240]), sticky bar rows in result=36
+PASS

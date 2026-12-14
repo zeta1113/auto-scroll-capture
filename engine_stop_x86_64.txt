@@ -1,0 +1,5 @@
+target region: (124, 172, 552, 452)
+pointer: moved max 537px during capture (446 samples)
+result: 552x1532  scale=1.00  height ratio=3.4  time=12s  methods={'send': 9}  -> engine_stop_x86_64.png
+stopped=True
+PASS

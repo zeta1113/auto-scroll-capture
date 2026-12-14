@@ -1,0 +1,16 @@
+1797223182.58 version=1.9.0 sticky=True speed=1.0 auto_top=True horizontal=False
+1797223183.09 start region=(40, 40, 1240, 900) img=1240x900 sc=1 hwnd=WinRef(pid=32059, wid=130, rect=(40, 40, 1240, 900)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1797223185.57 probe key: change box None
+1797223186.23 probe -> key moved=160 methods=['key', 'send']
+1797223186.23 adapt per_notch=80px -> notches=3 top=7
+1797223194.50 re-probe at top -> moved=160 notches=3
+1797223200.76 bands top=122 bot=0 left=8 right=27 downs=3 ups=0 replay=False
+1797223238.22 a m=key st=0 delta=240 score=1.000 off=0
+1797223238.22 adapt notches 3 -> 2 (delta=240)
+1797223239.21 a m=key st=0 delta=160 score=1.000 off=240
+1797223240.32 a m=key st=0 delta=160 score=1.000 off=400
+1797223241.43 a m=key st=0 delta=160 score=1.000 off=560
+1797223242.37 a m=key st=0 delta=160 score=1.000 off=720
+1797223242.45 max height reached 1658
+1797223242.45 right band 27: moved rows 0/2472 -> scrollbar, clear 14 cols
+1797223242.46 done 1240x1780
