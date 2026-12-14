@@ -151,10 +151,10 @@ def _hhtml():
         if i == BAR_AFTER:
             cols.append('<div id="bar">STICKY</div>')
     return ("<!doctype html><html><head><meta charset='utf-8'>"
-            "<title>ScrollCapture Horizontal Test</title><style>"
+            "<title>ScrollCapture Engine Test (horizontal)</title><style>"
             "html,body{margin:0;height:100%;overflow-y:hidden}"
             "body{font:12px monospace;background:#fff;display:flex;flex-direction:row}"
-            ".c{display:flex;flex-direction:column;width:28px;flex:none;padding-top:30px}"
+            ".c{display:flex;flex-direction:column;width:28px;flex:none;padding-top:120px}"
             f"i{{display:block;width:28px;height:{CELL}px;flex:none}}"
             ".r{background:#ff0000}.k{background:#000}.w{background:#fff}"
             "b{font-weight:normal;writing-mode:vertical-rl;margin-top:8px}"

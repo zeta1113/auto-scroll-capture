@@ -53,7 +53,7 @@ S = {
         "ai_err_install": "선택한 AI 앱이 이 PC에 설치되어 있지 않습니다.",
         "ai_err": "AI 응답 오류",
         "help_link": "도움말 열기",
-        "login_hint": "터미널에서 로그인: {cmd}",
+        "login_hint": "'/login' 으로 이 창에서 로그인할 수 있습니다 (터미널: {cmd})",
         "settings_title": "AI 설정",
         "mode_api": "API 키 사용",
         "mode_sub": "구독 사용 (이 PC에 설치·로그인된 AI)",
@@ -216,7 +216,7 @@ S = {
         "ai_err_install": "The selected AI app is not installed on this PC.",
         "ai_err": "AI error",
         "help_link": "Open help",
-        "login_hint": "Log in from a terminal: {cmd}",
+        "login_hint": "Sign in here with '/login' (terminal: {cmd})",
         "settings_title": "AI Settings",
         "mode_api": "Use an API key",
         "mode_sub": "Use a subscription (AI installed and logged in on this PC)",
@@ -1140,6 +1140,8 @@ class ChatPanel(tk.Frame):
             info = A.SUB_PROVIDERS.get(prof.get("provider"), {})
             if info.get("login") and e.kind == "auth":
                 self.add("sys", self.t("login_hint", cmd=info["login"]))
+        if e.kind == "auth":                       # 앱 안에서 바로 로그인 / 키 입력
+            links.append(("/login", self.start_login))
         if e.help_url:
             links.append((self.t("help_link"), lambda u=e.help_url: webbrowser.open(u)))
         links.append((self.t("btn_ai_settings"), self.open_settings))
@@ -1423,6 +1425,12 @@ class ChatPanel(tk.Frame):
                 st.configure(text=self.t("login_sent"))
 
         def on_output(buf):
+            try:
+                _on_output(buf)
+            except tk.TclError:              # 카드가 지워짐(/clear·패널 닫기) — 로그인은 계속
+                pass
+
+        def _on_output(buf):
             if state["end"]:
                 return
             urls = A.find_urls(buf)
@@ -1445,20 +1453,32 @@ class ChatPanel(tk.Frame):
 
         def on_done(rc, buf):
             state["end"] = True
-            for b in (open_b, cancel_b, ok_b):
-                if b is not None:
-                    b.set_enabled(False)
-            if entry is not None:
-                entry.configure(state="disabled")
             if getattr(self.app, "_ai_login", None) is sess:
                 self.app._ai_login = None
+            try:
+                _on_done(rc, buf)
+            except tk.TclError:
+                pass
+
+        def w_(fn):                          # 카드 위젯만 고치기(지워졌으면 건너뜀)
+            try:
+                fn()
+            except tk.TclError:
+                pass
+
+        def _on_done(rc, buf):
+            for b in (open_b, cancel_b, ok_b):
+                if b is not None:
+                    w_(lambda b=b: b.set_enabled(False))
+            if entry is not None:
+                w_(lambda: entry.configure(state="disabled"))
             if rc == -1:
                 msg = self.t("login_timeout" if state["timeout"] else "login_cancelled")
-                st.configure(text=msg, fg=MC["muted"])
+                w_(lambda: st.configure(text=msg, fg=MC["muted"]))
                 self.add("sys", msg)
                 return
             if rc != 0:
-                st.configure(text=self.t("login_fail"), fg="#D32F2F")
+                w_(lambda: st.configure(text=self.t("login_fail"), fg="#D32F2F"))
                 tail = [ln for ln in (buf or "").strip().splitlines() if ln.strip()
                         and "http" not in ln][-3:]
                 self.add("err", self.t("login_fail") + ("\n" + "\n".join(tail) if tail else ""))
@@ -1470,12 +1490,18 @@ class ChatPanel(tk.Frame):
             threading.Thread(target=check, daemon=True).start()
 
         def done_ok(s_):
+            try:
+                _done_ok(s_)
+            except tk.TclError:
+                pass
+
+        def _done_ok(s_):
             info = f" ({s_['text']})" if s_.get("ok") and s_.get("text") else ""
             if s_.get("ok") is False:
-                st.configure(text=self.t("login_fail"), fg="#D32F2F")
+                w_(lambda: st.configure(text=self.t("login_fail"), fg="#D32F2F"))
                 self.add("err", self.t("login_fail"))
                 return
-            st.configure(text=self.t("login_done", info=info), fg="#2E7D32")
+            w_(lambda: st.configure(text=self.t("login_done", info=info), fg="#2E7D32"))
             self.add("sys", self.t("login_done", info=info))
             self.refresh_state()
 

@@ -5643,6 +5643,7 @@ class ImageViewer:
         self._drag = {"kind": "obj_move", "start": (x, y),
                       "orig": [(o, copy.deepcopy(o)) for o in self.obj_sel],
                       "before": before, "moved": False}
+        self._sync_style()
         self._draw_obj_sel()
         self._draw_tools()
 
@@ -5717,11 +5718,21 @@ class ImageViewer:
                             and not any(o is op for o in sel):
                         sel.append(op)
             self.obj_sel = sel
+            self._sync_style()
         elif d.get("moved"):
             self.actions.append(("ops", d["before"]))
             self._update_status()
         self._draw_obj_sel()
         self._draw_tools()
+
+    def _sync_style(self):
+        """객체 하나를 고르면 왼쪽 선 색·면 색·굵기 표시를 그 객체 값으로."""
+        if len(self.obj_sel) == 1:
+            op = self.obj_sel[0]
+            self.color = op.get("color") or self.color
+            self.width = int(round(op.get("width") or self.width))
+            if op["kind"] in self.SHAPES:
+                self.fill = op.get("fill")
 
     def _draw_obj_sel(self):
         cv, s = self.cv, self.scale
@@ -5765,6 +5776,7 @@ class ImageViewer:
             if not any(x is o for x in sel):
                 sel.append(o)
         self.obj_sel = sel
+        self._sync_style()
         self._draw_obj_sel()
         self._draw_tools()
 

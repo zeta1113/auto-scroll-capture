@@ -50,6 +50,9 @@ Save options (shot/scroll): `--out <file.png|file.jpg|folder>` (default: the app
 folder), `--format png|jpg`, `--split <px>` (several files of that height), `--clipboard`.
 
 Scroll options:
+- `--horizontal` — scroll sideways (left → right) for wide tables, timelines, horizontal
+  pages; `--vertical` forces top → bottom. Default: the app's `horizontal` setting (off).
+  With `--horizontal`, `--max-height` limits the result width.
 - `--sticky` — page has fixed headers/side menus (WordPress admin, docs sites, dashboards).
   Use it when a plain capture repeats a header or menu.
 - `--from-current` — start at the current scroll position instead of scrolling to the top
@@ -62,12 +65,14 @@ Scroll options:
 
 ## App options (`config`)
 
-`scroll_top`, `sticky`, `hide_app`, `hide_mouse`, `auto_copy`, `split`, `split_height`
+`horizontal` (scroll direction, off = vertical), `scroll_top`, `sticky`, `hide_app`, `hide_mouse`, `auto_copy`, `split`, `split_height`
 (100–10000), `multi_monitor`, `on_top`, `speed_enabled` (off = 1x), `speed` (0.5–3, also turns
 `speed_enabled` on), `save_dir`, `lang` (ko/en/ja/zh), `tray`
-(keep running in the tray), `auto_update`, `ai_enabled`, `autostart` (start at sign-in).
+(keep running in the tray), `auto_update`, `ai_enabled`, `ai_model` (model of the AI
+connection in use; `default` = its default), `autostart` (start at sign-in).
 Values: `on`/`off`, numbers, paths. A running app picks up changes within 2 seconds.
-API keys and AI connections are not available through the CLI.
+API keys, sign-in and AI connections are not available through the CLI (the user signs in
+with `/login` in the app's AI Assistant).
 
 ## Updating
 
