@@ -9271,6 +9271,8 @@ def _selftest(app, out_path):
             A.set_api_key("t2", "")
             app.cfg["ai"] = saved[3]
             save_cfg(app.cfg)
+            # 시험이 직접 쓴 설정 파일을 '외부 변경'으로 다시 읽지 않게(뒤 시험의 저장 폴더 유지)
+            app._cfg_mtime = app._cfg_stamp()
             shutil.rmtree(tmp, ignore_errors=True)
 
     check("ai_login_model", _ai_login_model)

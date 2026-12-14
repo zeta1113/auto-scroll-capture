@@ -184,6 +184,13 @@ jobs:
           echo "$V" | grep -q '"ok": true' || { echo "::error title=bundled cli ${{ matrix.arch }}::$V"; st=1; }
           exit $st
 
+      - name: Publish self-test logs
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish_images.py ci-art-mac-${{ matrix.arch }} "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "cli_*.png" "cli_*.txt" "selftest_*.txt"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
