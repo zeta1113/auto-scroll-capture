@@ -173,11 +173,12 @@ auto-capture/
 ## 릴리즈 정보
 
 - 최신 빌드 및 전체 이력은 [`release/RELEASES.md`](release/RELEASES.md) 참고.
-- 📥 **다운로드**: [최신 릴리스(v1.8.0)](https://github.com/zeta1113/auto-scroll-capture/releases/latest)
-  - Windows: `ScrollCapture_Setup_v1.8.0.exe`
-  - macOS: `ScrollCapture_mac_arm64_v1.8.0.dmg`(Apple Silicon) / `ScrollCapture_mac_x86_64_v1.8.0.dmg`(Intel)
+- 📥 **다운로드**: [최신 릴리스(v1.9.0)](https://github.com/zeta1113/auto-scroll-capture/releases/latest)
+  - Windows: `ScrollCapture_Setup_v1.9.0.exe`
+  - macOS: `ScrollCapture_mac_arm64_v1.9.0.dmg`(Apple Silicon) / `ScrollCapture_mac_x86_64_v1.9.0.dmg`(Intel)
 - 🔔 자동 업데이트: `GITHUB_REPO = "zeta1113/auto-scroll-capture"` 설정됨 — 새 릴리스가 올라오면 앱이 자동 감지해 알림
-- 현재 최신: **v1.8.0** — Windows `ScrollCapture_Setup_v1.8.0.exe` + macOS DMG(arm64/x86_64)
+- 현재 최신: **v1.9.0** — Windows `ScrollCapture_Setup_v1.9.0.exe` + macOS DMG(arm64/x86_64)
+  - v1.9.0: **가로 스크롤 캡처**(옵션 아이콘 맨 앞 '가로', 설정의 스크롤 방향, `sccap --horizontal`) · 보기 창 **객체 선택**(그린 것 고르기·옮기기·크기 조절·지우기, Ctrl/Shift 여러 개, 비율 유지) · AI **`/login`**(터미널 없이 로그인·API 키 입력) · **`/model`**(모델 고르기, 설정 API `ai_model`)
   - v1.8.0: 보기 창 **이전/다음**·순번 표시 · **선택 도구**(복사·잘라내기·지우기·옮기기·붙여넣기) · 자르기 조절선 · 옵션 아이콘 **속도** · 속도/높이 분할 조절 막대 · [설정]을 옵션 제목 오른쪽으로 · 채팅 말풍선 · AI **커스텀 주소**(OpenAI 호환) · [연결 시험] 오류 수정
   - v1.7.0: 새 화면(Lucide 아이콘·옵션 아이콘 토글·설정 창) · 트레이 · 시작 시 실행 · 자동 업데이트 · AI Assistant 개선(모니터·창 자동 선택, 채팅에서 창 고르기, 일반 질문 답변, 모델 선택) · 옵션/업데이트 API
   - v1.6.0: **AI Assistant**(말로 캡처 요청·`/` 명령·여러 AI 연결 등록/선택·도구 사용 묶음 표시) · **명령줄 도구 `sccap`** · **에이전트 스킬** · 사용 기록(50MB 제한) · 페이지 맨 아래에서 시작한 스크롤 캡처가 줄을 건너뛰던 문제 수정

@@ -69,3 +69,4 @@
 | v1.7.0 | 2026-12-04 11:13:31 | 설치 파일(Setup) | `ScrollCapture_Setup_v1.7.0.exe` | 150.3 MB |
 | v1.8.0 | 2026-12-04 13:50:48 | 설치 파일(Setup) | `ScrollCapture_Setup_v1.8.0.exe` | 150.4 MB |
 | v1.8.0 | 2026-12-04 14:24:03 | 설치 파일(Setup) | `ScrollCapture_Setup_v1.8.0.exe` | 150.4 MB |
+| v1.9.0 | 2026-12-14 13:19:47 | 설치 파일(Setup) | `ScrollCapture_Setup_v1.9.0.exe` | 150.5 MB |
