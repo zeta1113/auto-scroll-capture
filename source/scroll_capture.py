@@ -3004,6 +3004,7 @@ class RegionSelector:
         finally:
             if _ACTIVE_OVERLAY[0] == self._cancel:
                 _ACTIVE_OVERLAY[0] = None
+            LAST_OVERLAY_INFO["result"] = self.result
 
     # ---------- 배경(어두운 화면 / 밝은 원본) ----------
     def _backdrop(self, top, x, y, w, h, frozen=None):
@@ -9511,9 +9512,12 @@ def _selftest(app, out_path):
             time.sleep(0.3)
             mouse("up", X2, Y2)
 
+        # 앞 시험이 쓴 설정 파일을 감시가 다시 읽어 저장 폴더가 바뀌지 않도록
+        app._cfg_mtime = app._cfg_stamp()
+        app.save_dir.set(tmp)
         threading.Thread(target=drive, daemon=True).start()
         guard = app.root.after(12000, force_close)
-        lines.append("STEP region_drag: start")
+        lines.append(f"STEP region_drag: start busy={app.busy} starting={app._starting}")
         app.start_capture("shot_region")          # 선택이 끝날 때까지 대기
         app.root.after_cancel(guard)
         lines.append("STEP region_drag: selection returned")
@@ -9528,12 +9532,16 @@ def _selftest(app, out_path):
 
         def size():
             if not files:
-                raise RuntimeError("no file saved")
+                raise RuntimeError(
+                    f"no file saved (status={app.status.get()!r}, "
+                    f"save_dir={'tmp' if app.save_dir.get() == tmp else app.save_dir.get()!r}, "
+                    f"region={LAST_OVERLAY_INFO.get('result')})")
             with Image.open(files[0]) as im:
                 w, h = im.size
             sc = max(1, round(w / float(X2 - X1)))
             if abs(w - (X2 - X1) * sc) > 2 * sc or abs(h - (Y2 - Y1) * sc) > 2 * sc:
-                raise RuntimeError(f"unexpected size {w}x{h}")
+                raise RuntimeError(f"unexpected size {w}x{h} "
+                                   f"(region={LAST_OVERLAY_INFO.get('result')})")
             return f"{w}x{h} (scale {sc})"
 
         check("region_drag_capture", size)
