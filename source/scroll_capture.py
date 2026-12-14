@@ -116,6 +116,7 @@ DEFAULT_CFG = {
     "hide_app": True,        # 캡처 중 프로그램 숨기기
     "on_top": False,         # 항상 위에 위치
     "sticky": False,         # 웹페이지 상단 고정 메뉴 처리
+    "horizontal": False,     # 스크롤 방향: False = 세로(위→아래), True = 가로(왼쪽→오른쪽)
     "hide_mouse": True,      # 캡처 시 마우스 숨기기
     "auto_copy": True,       # 캡처 후 클립보드에 자동 복사
     "split_enabled": False,  # 높이 분할 자르기
@@ -886,6 +887,10 @@ TR = {
 
 TR_EXTRA = {
     "ko": {
+        "tg_horizontal": "가로", "tgt_horizontal": "가로 스크롤 캡처",
+        "tgh_horizontal": "켜면 왼쪽→오른쪽으로 스크롤하며 캡처합니다(끄면 세로: 위→아래)",
+        "opt_direction": "스크롤 방향", "opt_dir_v": "세로 (위→아래)",
+        "opt_dir_h": "가로 (왼쪽→오른쪽)",
         "tg_scroll_top": "맨 위부터", "tg_sticky": "고정 메뉴", "tg_hide_app": "앱 숨김",
         "tg_hide_mouse": "커서 숨김", "tg_auto_copy": "자동 복사", "tg_split": "높이 분할",
         "tg_on_top": "항상 위", "tg_ai": "AI",
@@ -902,7 +907,9 @@ TR_EXTRA = {
         "tgh_on_top": "이 창을 다른 창 위에 둡니다",
         "tgh_ai": "오른쪽에 AI 채팅을 엽니다 — 말로 캡처 요청",
         "tgh_settings": "모든 옵션·언어·단축키·업데이트·시작 시 실행",
-        "viewer_tool_select": "선택",
+        "viewer_tool_select": "영역 선택",
+        "viewer_tool_object": "객체 선택",
+        "viewer_hint_object": "눌러서 선택 · Ctrl+클릭 추가 · Shift+클릭 추가/제외 · 빈 곳을 끌어 여러 개 선택 · 끌어서 이동 · 손잡이로 크기 조절(여러 개는 비율 유지) · Delete 지우기 · Ctrl+A 모두 선택",
         "viewer_hint_select": "끌어서 선택 · 안을 끌면 잘라서 이동 · 선·모서리로 크기 조절 · Ctrl+C 복사 · Ctrl+X 잘라내기 · Delete 지우기 · Ctrl+V 붙여넣기",
         "viewer_hint_crop2": "끌어서 남길 영역 선택 · 선·모서리를 끌어 조절 · 바깥을 끌면 새로 선택 · Enter 적용 · Esc 취소",
         "viewer_hint_view2": "끌어서 이동 · Ctrl+휠 확대/축소 · ←/→ 이전·다음 이미지",
@@ -930,6 +937,10 @@ TR_EXTRA = {
         "region": "영역", "window": "창", "display": "화면", "all": "전체 화면",
     },
     "en": {
+        "tg_horizontal": "Sideways", "tgt_horizontal": "Horizontal scrolling capture",
+        "tgh_horizontal": "On: scroll left→right while capturing (off = vertical, top→bottom)",
+        "opt_direction": "Scroll direction", "opt_dir_v": "Vertical (top→bottom)",
+        "opt_dir_h": "Horizontal (left→right)",
         "tg_scroll_top": "From top", "tg_sticky": "Sticky", "tg_hide_app": "Hide app",
         "tg_hide_mouse": "No cursor", "tg_auto_copy": "Auto copy", "tg_split": "Split",
         "tg_on_top": "On top", "tg_ai": "AI",
@@ -946,7 +957,9 @@ TR_EXTRA = {
         "tgh_on_top": "Keeps this window above others",
         "tgh_ai": "Opens the AI chat on the right — ask for captures in words",
         "tgh_settings": "All options, language, hotkeys, updates, start at login",
-        "viewer_tool_select": "Select",
+        "viewer_tool_select": "Area select",
+        "viewer_tool_object": "Select objects",
+        "viewer_hint_object": "Click to select · Ctrl+click add · Shift+click add/remove · drag on empty space to select several · drag to move · handles resize (keeps ratio for several) · Delete remove · Ctrl+A select all",
         "viewer_hint_select": "Drag to select · drag inside to cut and move · drag edges/corners to resize · Ctrl+C copy · Ctrl+X cut · Delete erase · Ctrl+V paste",
         "viewer_hint_crop2": "Drag to select the area to keep · drag edges/corners to adjust · drag outside for a new area · Enter apply · Esc cancel",
         "viewer_hint_view2": "Drag to move · Ctrl+Wheel to zoom · ←/→ previous/next image",
@@ -974,10 +987,15 @@ TR_EXTRA = {
     },
 }
 TR_EXTRA["ja"] = dict(TR_EXTRA["en"], **{
+    "tg_horizontal": "横", "tgt_horizontal": "横スクロールキャプチャ",
+    "tgh_horizontal": "オン: 左→右にスクロールしてキャプチャ(オフ = 縦)",
+    "opt_direction": "スクロール方向", "opt_dir_v": "縦 (上→下)", "opt_dir_h": "横 (左→右)",
     "tg_scroll_top": "先頭から", "tg_sticky": "固定メニュー", "tg_hide_app": "アプリ非表示",
     "tg_hide_mouse": "カーソル非表示", "tg_auto_copy": "自動コピー", "tg_split": "分割",
     "tg_on_top": "最前面", "btn_settings": "設定", "btn_close": "閉じる", "tg_speed": "速度",
-    "viewer_tool_select": "選択", "viewer_copy": "コピー", "viewer_cut": "切り取り",
+    "viewer_tool_select": "範囲選択", "viewer_tool_object": "オブジェクト選択",
+    "viewer_hint_object": "クリックで選択 · Ctrl+クリック 追加 · Shift+クリック 追加/除外 · 空き領域をドラッグで複数選択 · ドラッグで移動 · ハンドルでサイズ変更 · Delete 削除",
+    "viewer_copy": "コピー", "viewer_cut": "切り取り",
     "viewer_delete": "消去", "viewer_paste": "貼り付け",
     "viewer_hint_select": "ドラッグで選択 · 内側をドラッグで切り取って移動 · 辺・角でサイズ変更 · Ctrl+C コピー · Ctrl+X 切り取り · Delete 消去 · Ctrl+V 貼り付け",
     "viewer_hint_crop2": "残す範囲をドラッグで選択 · 辺・角をドラッグで調整 · 外側をドラッグで選び直し · Enter 適用 · Esc 取消",
@@ -988,10 +1006,15 @@ TR_EXTRA["ja"] = dict(TR_EXTRA["en"], **{
     "opt_autostart": "サインイン時に起動", "opt_auto_update": "新しいバージョンを自動でダウンロードし、インストールを確認",
 })
 TR_EXTRA["zh"] = dict(TR_EXTRA["en"], **{
+    "tg_horizontal": "横向", "tgt_horizontal": "横向滚动截图",
+    "tgh_horizontal": "开启: 从左到右滚动截图(关闭 = 纵向)",
+    "opt_direction": "滚动方向", "opt_dir_v": "纵向 (上→下)", "opt_dir_h": "横向 (左→右)",
     "tg_scroll_top": "从顶部", "tg_sticky": "固定菜单", "tg_hide_app": "隐藏程序",
     "tg_hide_mouse": "隐藏鼠标", "tg_auto_copy": "自动复制", "tg_split": "分割",
     "tg_on_top": "置顶", "btn_settings": "设置", "btn_close": "关闭", "tg_speed": "速度",
-    "viewer_tool_select": "选择", "viewer_copy": "复制", "viewer_cut": "剪切",
+    "viewer_tool_select": "区域选择", "viewer_tool_object": "对象选择",
+    "viewer_hint_object": "单击选择 · Ctrl+单击 添加 · Shift+单击 添加/移除 · 在空白处拖动选择多个 · 拖动移动 · 拖动手柄调整大小 · Delete 删除",
+    "viewer_copy": "复制", "viewer_cut": "剪切",
     "viewer_delete": "擦除", "viewer_paste": "粘贴",
     "viewer_hint_select": "拖动选择 · 拖动内部可剪切并移动 · 拖动边/角调整大小 · Ctrl+C 复制 · Ctrl+X 剪切 · Delete 擦除 · Ctrl+V 粘贴",
     "viewer_hint_crop2": "拖动选择要保留的区域 · 拖动边/角调整 · 在外部拖动重新选择 · Enter 应用 · Esc 取消",
@@ -1077,17 +1100,21 @@ def ensure_foreground(hwnd):
         pass
 
 
-def _wheel(hwnd, cx, cy, notches):
+def _wheel(hwnd, cx, cy, notches, horiz=False):
     """최후 수단: 실제 마우스 휠 입력. 포인터를 잠깐 옮겼다가 '즉시' 원위치
-    (스크롤 중에도 사용자가 마우스를 자유롭게 쓸 수 있도록)."""
+    (스크롤 중에도 사용자가 마우스를 자유롭게 쓸 수 있도록).
+    horiz: 가로 휠(notches > 0 = 왼쪽, < 0 = 오른쪽 — 세로의 위/아래와 같은 부호)."""
     ensure_foreground(hwnd)
     home = win32api.GetCursorPos()
     try:
         win32api.SetCursorPos((cx, cy))
         time.sleep(0.03)
         step = WHEEL_DELTA if notches > 0 else -WHEEL_DELTA
+        flag = win32con.MOUSEEVENTF_WHEEL
+        if horiz:                              # 가로 휠은 + 가 오른쪽
+            flag, step = 0x01000, -step        # MOUSEEVENTF_HWHEEL
         for _ in range(abs(notches)):
-            win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, step, 0)
+            win32api.mouse_event(flag, 0, 0, step, 0)
             time.sleep(0.02)
         time.sleep(0.04)
     finally:
@@ -1120,7 +1147,7 @@ def _child_at(hwnd, x, y):
     return h
 
 
-def _sendmsg_wheel(cx, cy, notches, hwnd=None):
+def _sendmsg_wheel(cx, cy, notches, hwnd=None, horiz=False):
     """영역 중앙 위치의 창에 WM_MOUSEWHEEL 메시지를 직접 전달."""
     try:
         child = win32gui.WindowFromPoint((cx, cy))
@@ -1137,18 +1164,24 @@ def _sendmsg_wheel(cx, cy, notches, hwnd=None):
             if foreign:
                 child = _child_at(hwnd, cx, cy)
         delta = (WHEEL_DELTA if notches > 0 else -WHEEL_DELTA) * abs(notches)
+        msg = win32con.WM_MOUSEWHEEL
+        if horiz:                              # WM_MOUSEHWHEEL: + 가 오른쪽
+            msg, delta = 0x020E, -delta
         wparam = (delta & 0xFFFF) << 16
         lparam = ((cy & 0xFFFF) << 16) | (cx & 0xFFFF)
-        win32gui.SendMessage(child, win32con.WM_MOUSEWHEEL, wparam, lparam)
+        win32gui.SendMessage(child, msg, wparam, lparam)
     except Exception:
         pass
 
 
-def _key(hwnd, cx, cy, down, notches=1):
-    """방향키(↓/↑) 입력 — 커서를 옮기지 않음.
+def _key(hwnd, cx, cy, down, notches=1, horiz=False):
+    """방향키(↓/↑, 가로면 →/←) 입력 — 커서를 옮기지 않음.
     (PageDown 은 한 번에 화면 대부분을 넘겨 이어 붙이기가 깨지므로 작은 단위로)"""
     ensure_foreground(hwnd)
-    key = win32con.VK_DOWN if down else win32con.VK_UP
+    if horiz:
+        key = win32con.VK_RIGHT if down else win32con.VK_LEFT
+    else:
+        key = win32con.VK_DOWN if down else win32con.VK_UP
     for _ in range(min(12, max(1, abs(int(notches)) * 2))):
         # 키 입력은 '앞에 있는 창'으로 가므로, 사용자가 다른 창을 눌렀으면 보내지 않음
         try:
@@ -1187,16 +1220,28 @@ def _foreign_window_at(x, y):
     return found[0] if found else None
 
 
+# 가로 스크롤 캡처: 엔진은 '세로'로만 생각하고, 화면과 닿는 곳(찍기·스크롤 보내기·창 찾기)에서
+# 가로↔세로를 바꿔(전치) 준다. 엔진의 '아래로' = 실제 '오른쪽으로'.
+_HORIZ = [False]
+
+
+def _real_pt(x, y):
+    """엔진 좌표 → 실제 화면 좌표."""
+    return (y, x) if _HORIZ[0] else (x, y)
+
+
 def apply_scroll(hwnd, cx, cy, method, down, notches, park=None):
+    cx, cy = _real_pt(cx, cy)
+    hz = _HORIZ[0]
     if IS_MAC:   # 포인터를 옮기지 않는 이벤트 전달(send) 우선
         pm.apply_scroll(hwnd, cx, cy, method, down, notches)
         return
     if method == "wheel":
-        _wheel(hwnd, cx, cy, -notches if down else notches)
+        _wheel(hwnd, cx, cy, -notches if down else notches, horiz=hz)
     elif method == "send":
-        _sendmsg_wheel(cx, cy, -notches if down else notches, hwnd)
+        _sendmsg_wheel(cx, cy, -notches if down else notches, hwnd, horiz=hz)
     else:
-        _key(hwnd, cx, cy, down, notches)
+        _key(hwnd, cx, cy, down, notches, horiz=hz)
     # 캡처 직전 커서를 콘텐츠 밖으로 이동 → 마우스오버(hover) 배경색 변화 방지
     if park is not None:
         try:
@@ -1216,6 +1261,14 @@ def screen_grabber():
 
 
 def grab(sct, region):
+    if _HORIZ[0]:            # 가로 캡처: 실제 영역을 찍어 전치(엔진에는 세로로 보임)
+        x, y, w, h = region
+        img = _grab_real(sct, (y, x, h, w))
+        return np.ascontiguousarray(img.transpose(1, 0, 2))
+    return _grab_real(sct, region)
+
+
+def _grab_real(sct, region):
     x, y, w, h = region
     if IS_MAC:   # Retina 는 실제 픽셀(2배) 해상도로 반환
         return pm.grab_region(x, y, w, h)
@@ -1983,14 +2036,29 @@ def capture_scrolling_region(region, status_cb, opts=None):
     opts = opts or {}
     _CTL = opts.get("control")
     _dbg_begin()
+    horiz = bool(opts.get("horizontal"))
     _dbg(f"version={APP_VERSION} sticky={opts.get('handle_sticky')} "
-         f"speed={opts.get('speed')} auto_top={opts.get('auto_top')}")
+         f"speed={opts.get('speed')} auto_top={opts.get('auto_top')} horizontal={horiz}")
+    if horiz:                # 가로: 엔진은 전치된 화면(세로)으로 동작 → 결과를 되돌린다
+        x, y, w, h = region
+        region = (y, x, h, w)
+        if opts.get("point"):
+            px_, py_ = opts["point"]
+            opts = dict(opts, point=(py_, px_))
+    _HORIZ[0] = horiz
+    if IS_MAC:
+        pm.HORIZ[0] = horiz
     try:
         img = _capture_scrolling_region(region, status_cb, opts)
+        if horiz:
+            img = np.ascontiguousarray(img.transpose(1, 0, 2))
         _dbg(f"done {img.shape[1]}x{img.shape[0]}")
         return img
     finally:
         _CTL = None
+        _HORIZ[0] = False
+        if IS_MAC:
+            pm.HORIZ[0] = False
         if IS_MAC:
             pm.restore_pointer()     # 휠 방식으로 옮겼던 포인터를 원위치로
 
@@ -2032,13 +2100,14 @@ def _capture_scrolling_region(region, status_cb, opts):
         METHODS[:] = os.environ["SCROLLCAPTURE_METHODS"].split(",")
     METHOD_STATS.clear()
 
+    rcx, rcy = _real_pt(cx, cy)
     if IS_MAC:
-        hwnd = pm.window_at_point(cx, cy)
+        hwnd = pm.window_at_point(rcx, rcy)
     else:
-        child = win32gui.WindowFromPoint((cx, cy))
+        child = win32gui.WindowFromPoint((rcx, rcy))
         hwnd = ctypes.windll.user32.GetAncestor(child, GA_ROOT)
         if _own_window(hwnd):
-            hwnd = _foreign_window_at(cx, cy) or hwnd
+            hwnd = _foreign_window_at(rcx, rcy) or hwnd
     ensure_foreground(hwnd)
     time.sleep(0.4)
 
@@ -4501,7 +4570,7 @@ class ImageViewer:
       벡터로 기억했다가 저장할 때 이미지에 그린다
     - 자르기: 그 시점까지 그린 것을 이미지에 넣고 잘라 새 바탕으로(되돌리기 가능)"""
 
-    TOOLS = ["select", "pen", "line", "arrow_l", "arrow_r", "arrow_b", "rect", "tri", "oval"]
+    TOOLS = ["object", "select", "pen", "line", "arrow_l", "arrow_r", "arrow_b", "rect", "tri", "oval"]
     BG = (255, 255, 255)         # 지우기·잘라내기 후 채우는 바탕색(흰색)
     CURSORS = {"n": "sb_v_double_arrow", "s": "sb_v_double_arrow",
                "e": "sb_h_double_arrow", "w": "sb_h_double_arrow",
@@ -4530,6 +4599,7 @@ class ImageViewer:
         self.crop_box = None
         self._crop_start = None
         self.sel_box = None          # 선택 영역(이미지 좌표)
+        self.obj_sel = []            # 객체 선택 도구로 고른 그린 것(op dict, 같은 객체로 비교)
         self.float_img = None        # 떠 있는(옮기는 중인) 조각 — 잘라 낸 영역·붙여 넣은 이미지
         self.float_box = None        # 떠 있는 조각의 위치·크기(이미지 좌표, 실수)
         self._fphoto = None
@@ -4620,7 +4690,8 @@ class ImageViewer:
             c.grid(row=i // 2, column=i % 2, padx=1, pady=1)
             c.bind("<Button-1>", lambda e, v=tl: self.set_tool(v))
             Tooltip(c, self.t("viewer_tool_" + tl), self.t(
-                {"pen": "viewer_hint_pen", "select": "viewer_hint_select"}.get(
+                {"pen": "viewer_hint_pen", "select": "viewer_hint_select",
+                 "object": "viewer_hint_object"}.get(
                     tl, "viewer_hint_shape")))
             self.tool_btns[tl] = c
         tk.Frame(box, height=1, bg=C["border"]).pack(fill="x", padx=4, pady=4)
@@ -4677,6 +4748,7 @@ class ImageViewer:
             self.top.bind(f"<{mod}-c>", lambda e: self.sel_copy())
             self.top.bind(f"<{mod}-x>", lambda e: self.sel_cut())
             self.top.bind(f"<{mod}-v>", lambda e: self.paste_clipboard())
+            self.top.bind(f"<{mod}-a>", lambda e: self.obj_select_all())
         for k in ("<Delete>", "<BackSpace>"):
             self.top.bind(k, lambda e: self.sel_delete())
         self.top.bind("<Left>", lambda e: self.mode == "view" and self.nav(-1))
@@ -4699,10 +4771,12 @@ class ImageViewer:
         return self.shapes
 
     def _fill_enabled(self):
+        if self.tool == "object" and self.mode == "edit":
+            return any(op["kind"] in self.SHAPES for op in self.obj_sel)
         return self.tool in self.SHAPES
 
     # ---------- 도구 막대 그리기 ----------
-    TOOL_LUCIDE = {"select": "square-dashed-mouse-pointer", "pen": "pencil", "line": "slash", "arrow_l": "arrow-left",
+    TOOL_LUCIDE = {"object": "mouse-pointer-2", "select": "square-dashed-mouse-pointer", "pen": "pencil", "line": "slash", "arrow_l": "arrow-left",
                    "arrow_r": "arrow-right", "arrow_b": "move-horizontal", "rect": "square",
                    "tri": "triangle", "oval": "circle"}
 
@@ -4797,6 +4871,7 @@ class ImageViewer:
             self._clear_crop()
         if mode != "edit":
             self._clear_sel()
+            self._clear_obj()
         self.mode = mode
         self._draw_tools()
         self._update_status()
@@ -4806,20 +4881,25 @@ class ImageViewer:
         if tl != "select":
             self._commit_float()
             self._clear_sel()
+        if tl != "object":
+            self._clear_obj()
         self.tool = tl
         self.set_mode("edit")
 
     def _set_color(self, col):
         if col:
             self.color = col
+            self._obj_style(color=col)
             self.set_mode("edit")
 
     def _set_fill(self, col):
         self.fill = col
+        self._obj_style(fill=col)
         self._draw_tools()
 
     def _set_width(self, wv):
         self.width = int(wv)
+        self._obj_style(width=int(wv))
         self.set_mode("edit")
 
     # (이전 버전 호환)
@@ -4837,7 +4917,8 @@ class ImageViewer:
         elif self.mode == "crop":
             key = "viewer_hint_crop2"
         elif self.mode == "edit":
-            key = {"pen": "viewer_hint_pen", "select": "viewer_hint_select"}.get(
+            key = {"pen": "viewer_hint_pen", "select": "viewer_hint_select",
+                 "object": "viewer_hint_object"}.get(
                 self.tool, "viewer_hint_shape")
         else:
             key = "viewer_hint_view2"
@@ -4845,6 +4926,10 @@ class ImageViewer:
         self.top.title(name)
 
     def _escape(self):
+        if self.obj_sel or (self._drag or {}).get("kind") == "obj_marquee":
+            self._clear_obj()
+            self._draw_tools()
+            return
         if self.float_img is not None or self.sel_box is not None:
             self._commit_float()
             self._clear_sel()
@@ -5008,6 +5093,9 @@ class ImageViewer:
             box = self.float_box if self.float_img is not None else self.sel_box
             self._set_cursor(self.CURSORS.get(self._hit(box, e), "crosshair"))
             return
+        if self.mode == "edit" and self.tool == "object":
+            self._set_cursor(self._obj_cursor(e))
+            return
         # 선 그리기: 포인터 대신 굵기만 한 점(선 색)을 보여 줌
         if self.mode != "edit" or self.tool != "pen":
             return
@@ -5045,6 +5133,9 @@ class ImageViewer:
         if self.tool == "select":
             self._sel_press(e, x, y)
             return
+        if self.tool == "object":
+            self._obj_press(e, x, y)
+            return
         if self.tool == "pen":
             self.cur = {"kind": "pen", "color": self.color, "width": self.width,
                         "pts": [(x, y)]}
@@ -5077,6 +5168,9 @@ class ImageViewer:
         if self.tool == "select":
             self._sel_drag(x, y)
             return
+        if self.tool == "object":
+            self._obj_drag(e, x, y)
+            return
         self._on_motion(e)
         if self.cur is None:
             return
@@ -5094,6 +5188,9 @@ class ImageViewer:
         self.cur_items = self._items_for(self.cur)
 
     def _on_release(self, _e):
+        if self.mode == "edit" and self.tool == "object":
+            self._obj_release()
+            return
         if self.mode == "edit" and self.tool == "select":
             d, self._drag = self._drag, None
             if d and d["kind"] in ("sel_new", "sel_resize") and self.sel_box is not None:
@@ -5222,6 +5319,7 @@ class ImageViewer:
     def _redraw_shapes(self):
         self.cv.delete("stroke")
         self.shapes = [(op, self._items_for(op)) for op, _ in self.shapes]
+        self._draw_obj_sel()
 
     def undo(self):
         if not self.actions:
@@ -5232,7 +5330,12 @@ class ImageViewer:
                 _op, items = self.shapes.pop()
                 for it in items:
                     self.cv.delete(it)
+        elif a[0] == "ops":                     # 객체 이동·크기·지우기·색 바꾸기 되돌리기
+            self._clear_obj()
+            self.cv.delete("stroke")
+            self.shapes = [(op, self._items_for(op)) for op in a[1]]
         elif a[0] == "raster":                  # 선택 영역 지우기·옮기기·붙여넣기 되돌리기
+            self._clear_obj()
             self.float_img = self.float_box = self.sel_box = None
             self.cv.delete("sel")
             self.cv.delete("stroke")
@@ -5240,6 +5343,7 @@ class ImageViewer:
             self.shapes = [(op, self._items_for(op)) for op in a[2]]
             self._schedule_render()
         else:                                   # 자르기 되돌리기
+            self._clear_obj()
             self.cv.delete("stroke")
             self.img = a[1]
             self.shapes = [(op, []) for op in a[2]]
@@ -5308,7 +5412,8 @@ class ImageViewer:
         if x1 - x0 < 4 or y1 - y0 < 4:
             return False
         prev_img = self.img
-        prev_ops = [op for op, _ in self.shapes]
+        prev_ops = self._ops_copy()
+        self._clear_obj()
         self.img = self.rendered().crop((x0, y0, x1, y1))
         self.cv.delete("stroke")
         self.shapes = []
@@ -5355,6 +5460,357 @@ class ImageViewer:
                        (x0, y1), (x0, my)):
             self.cv.create_rectangle(hx - r, hy - r, hx + r, hy + r, fill="white",
                                      outline=MC["primary_hover"], width=1, tags=tag)
+
+    # ---------- 객체 선택 도구(그린 것 고르기·옮기기·크기 조절·지우기) ----------
+    LINES = ("line", "arrow_l", "arrow_r", "arrow_b")
+
+    def _ops_copy(self):
+        import copy
+        return [copy.deepcopy(op) for op, _ in self.shapes]
+
+    @staticmethod
+    def _op_geom(op):
+        """op 의 모양 상자(선 굵기 제외, 이미지 좌표)."""
+        if op["kind"] == "pen":
+            xs = [p[0] for p in op["pts"]]
+            ys = [p[1] for p in op["pts"]]
+        else:
+            xs = [op["p0"][0], op["p1"][0]]
+            ys = [op["p0"][1], op["p1"][1]]
+        return (min(xs), min(ys), max(xs), max(ys))
+
+    def _op_bbox(self, op):
+        """보이는 범위(선 굵기·화살표 머리 포함)."""
+        x0, y0, x1, y1 = self._op_geom(op)
+        r = float(op["width"]) / 2.0 + 2
+        if op["kind"] in self.LINES and op["kind"] != "line":
+            r = max(r, float(op["width"]) * 1.8 + 6)
+        return (x0 - r, y0 - r, x1 + r, y1 + r)
+
+    @staticmethod
+    def _seg_dist(px, py, ax, ay, bx, by):
+        dx, dy = bx - ax, by - ay
+        L = dx * dx + dy * dy
+        t = 0.0 if L <= 1e-12 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L))
+        return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+    @staticmethod
+    def _in_poly(x, y, pts):
+        inside = False
+        n = len(pts)
+        for i in range(n):
+            (ax, ay), (bx, by) = pts[i], pts[(i + 1) % n]
+            if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / ((by - ay) or 1e-12) + ax:
+                inside = not inside
+        return inside
+
+    def _op_hit(self, op, x, y):
+        """(x, y)(이미지 좌표)가 그 그린 것 위인지 — 선은 선 가까이, 채운 도형은 안쪽도."""
+        tol = float(op["width"]) / 2.0 + 5.0 / max(self.scale, 0.05)
+        k = op["kind"]
+        if k == "pen":
+            pts = op["pts"]
+            if len(pts) == 1:
+                return math.hypot(x - pts[0][0], y - pts[0][1]) <= tol
+            return any(self._seg_dist(x, y, *pts[i], *pts[i + 1]) <= tol
+                       for i in range(len(pts) - 1))
+        if k in self.LINES:
+            if k != "line":
+                tol += float(op["width"])
+            return self._seg_dist(x, y, *op["p0"], *op["p1"]) <= tol
+        x0, y0, x1, y1 = self._op_geom(op)
+        filled = bool(op.get("fill"))
+        if k == "oval":
+            cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+            rx, ry = max((x1 - x0) / 2.0, 1e-6), max((y1 - y0) / 2.0, 1e-6)
+            d = math.hypot((x - cx) / rx, (y - cy) / ry)
+            if filled and d <= 1.0:
+                return True
+            return abs(d - 1.0) * min(rx, ry) <= tol
+        if k == "tri":
+            pts = self._tri_pts((x0, y0), (x1, y1))
+        else:
+            pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        if filled and self._in_poly(x, y, pts):
+            return True
+        return any(self._seg_dist(x, y, *pts[i], *pts[(i + 1) % len(pts)]) <= tol
+                   for i in range(len(pts)))
+
+    def _op_at(self, x, y):
+        """그 위치의 맨 위(나중에 그린) 객체."""
+        for op, _items in reversed(self.shapes):
+            if self._op_hit(op, x, y):
+                return op
+        return None
+
+    def _osel_has(self, op):
+        return any(o is op for o in self.obj_sel)
+
+    def _group_box(self):
+        if not self.obj_sel:
+            return None
+        bs = [self._op_geom(op) for op in self.obj_sel]
+        return (min(b[0] for b in bs), min(b[1] for b in bs),
+                max(b[2] for b in bs), max(b[3] for b in bs))
+
+    def _single_line(self):
+        return len(self.obj_sel) == 1 and self.obj_sel[0]["kind"] in self.LINES
+
+    def _end_at(self, e):
+        """선 하나만 골랐을 때 끝점 손잡이 위인지: 'p0' / 'p1' / None."""
+        if not self._single_line():
+            return None
+        op, s = self.obj_sel[0], self.scale
+        cx, cy = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        for k in ("p1", "p0"):
+            if math.hypot(cx - op[k][0] * s, cy - op[k][1] * s) <= 8:
+                return k
+        return None
+
+    def _box_code(self, e):
+        """여러 개/도형 선택 상자의 손잡이 위치(선 하나일 때는 끝점만)."""
+        if not self.obj_sel or self._single_line():
+            return None
+        # 테두리 전체가 아니라 손잡이(8개) 위에서만 — 테두리에 걸친 객체도 고를 수 있게
+        s = self.scale
+        x0, y0, x1, y1 = (v * s for v in self._group_box())
+        mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        cx, cy = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        for code, hx, hy in (("nw", x0, y0), ("ne", x1, y0), ("se", x1, y1), ("sw", x0, y1),
+                             ("n", mx, y0), ("e", x1, my), ("s", mx, y1), ("w", x0, my)):
+            if abs(cx - hx) <= 7 and abs(cy - hy) <= 7:
+                return code
+        return None
+
+    def _obj_cursor(self, e):
+        if self._end_at(e):
+            return "crosshair"
+        code = self._box_code(e)
+        if code:
+            return self.CURSORS.get(code, "arrow")
+        x, y = self._img_xy(e)
+        return "fleur" if self._op_at(x, y) is not None else "arrow"
+
+    def _clear_obj(self):
+        self.obj_sel = []
+        if self._drag and str(self._drag.get("kind", "")).startswith("obj"):
+            self._drag = None
+        try:
+            self.cv.delete("osel")
+        except tk.TclError:
+            pass
+
+    def _obj_press(self, e, x, y):
+        import copy
+        ctrl = bool(e.state & 0x0004) or (IS_MAC and bool(e.state & 0x0008))
+        shift = bool(e.state & 0x0001)
+        before = self._ops_copy()
+        end = self._end_at(e)
+        if end:
+            self._drag = {"kind": "obj_end", "end": end, "before": before, "moved": False}
+            return
+        code = self._box_code(e)
+        if code:
+            self._drag = {"kind": "obj_resize", "code": code, "box0": self._group_box(),
+                          "orig": [(op, copy.deepcopy(op)) for op in self.obj_sel],
+                          "before": before, "moved": False}
+            return
+        op = self._op_at(x, y)
+        if op is None and not (ctrl or shift) and self.obj_sel \
+                and self._hit(self._group_box(), e) == "in":
+            pass                                   # 고른 상자 안의 빈 곳 → 함께 옮기기
+        elif op is None:                           # 빈 곳 → 끌어서 여러 개 고르기
+            if not (ctrl or shift):
+                self.obj_sel = []
+            self._drag = {"kind": "obj_marquee", "start": (x, y), "cur": (x, y),
+                          "base": list(self.obj_sel)}
+            self._draw_obj_sel()
+            self._draw_tools()
+            return
+        elif shift:                                # Shift: 추가 · 제외
+            if self._osel_has(op):
+                self.obj_sel = [o for o in self.obj_sel if o is not op]
+                self._drag = None
+                self._draw_obj_sel()
+                self._draw_tools()
+                return
+            self.obj_sel.append(op)
+        elif ctrl:                                 # Ctrl(Cmd): 추가만
+            if not self._osel_has(op):
+                self.obj_sel.append(op)
+        elif not self._osel_has(op):
+            self.obj_sel = [op]
+        self._drag = {"kind": "obj_move", "start": (x, y),
+                      "orig": [(o, copy.deepcopy(o)) for o in self.obj_sel],
+                      "before": before, "moved": False}
+        self._draw_obj_sel()
+        self._draw_tools()
+
+    @staticmethod
+    def _op_apply(op, orig, f):
+        if op["kind"] == "pen":
+            op["pts"] = [f(*p) for p in orig["pts"]]
+        else:
+            op["p0"] = f(*orig["p0"])
+            op["p1"] = f(*orig["p1"])
+
+    def _obj_drag(self, e, x, y):
+        d = self._drag
+        if not d:
+            return
+        k = d["kind"]
+        if k == "obj_marquee":
+            d["cur"] = (x, y)
+            self._draw_obj_sel()
+            return
+        if k == "obj_move":
+            dx, dy = x - d["start"][0], y - d["start"][1]
+            for op, orig in d["orig"]:
+                self._op_apply(op, orig, lambda px, py: (px + dx, py + dy))
+            d["moved"] = d["moved"] or abs(dx) + abs(dy) > 0
+        elif k == "obj_end":
+            op = self.obj_sel[0]
+            other = op["p0" if d["end"] == "p1" else "p1"]
+            if e.state & 0x0001:                   # Shift: 45° 단위
+                x, y = self._constrain(op["kind"], other, (x, y))
+            op[d["end"]] = (x, y)
+            d["moved"] = True
+        elif k == "obj_resize":
+            bx0, by0, bx1, by1 = d["box0"]
+            w0, h0 = bx1 - bx0, by1 - by0
+            code = d["code"]
+            keep = len(code) == 2 and (len(d["orig"]) > 1 or bool(e.state & 0x0001))
+            if keep and w0 >= 1 and h0 >= 1:       # 여러 개(또는 Shift): 비율 유지
+                sxd = 1 if "e" in code else -1
+                syd = 1 if code[0] == "s" else -1
+                ax = bx0 if sxd > 0 else bx1
+                ay = by0 if syd > 0 else by1
+                k_ = max((x - ax) * sxd / w0, (y - ay) * syd / h0, 0.02)
+                nx0 = ax if sxd > 0 else ax - w0 * k_
+                ny0 = ay if syd > 0 else ay - h0 * k_
+                nb = (nx0, ny0, nx0 + w0 * k_, ny0 + h0 * k_)
+            else:
+                nb = self._resize(d["box0"], code, x, y)
+            sx = (nb[2] - nb[0]) / w0 if w0 >= 1 else 1.0
+            sy = (nb[3] - nb[1]) / h0 if h0 >= 1 else 1.0
+            ox = nb[0] if w0 >= 1 else bx0
+            oy = nb[1] if h0 >= 1 else by0
+            for op, orig in d["orig"]:
+                self._op_apply(op, orig, lambda px, py: (ox + (px - bx0) * sx,
+                                                         oy + (py - by0) * sy))
+            d["moved"] = True
+        self._redraw_shapes()
+
+    def _obj_release(self):
+        d, self._drag = self._drag, None
+        if not d:
+            return
+        if d["kind"] == "obj_marquee":
+            (ax, ay), (bx, by) = d["start"], d["cur"]
+            x0, x1 = sorted((ax, bx))
+            y0, y1 = sorted((ay, by))
+            sel = list(d["base"])
+            if x1 - x0 > 1 or y1 - y0 > 1:
+                for op, _items in self.shapes:
+                    gx0, gy0, gx1, gy1 = self._op_geom(op)
+                    if gx0 >= x0 and gy0 >= y0 and gx1 <= x1 and gy1 <= y1 \
+                            and not any(o is op for o in sel):
+                        sel.append(op)
+            self.obj_sel = sel
+        elif d.get("moved"):
+            self.actions.append(("ops", d["before"]))
+            self._update_status()
+        self._draw_obj_sel()
+        self._draw_tools()
+
+    def _draw_obj_sel(self):
+        cv, s = self.cv, self.scale
+        try:
+            cv.delete("osel")
+        except tk.TclError:
+            return
+        d = self._drag or {}
+        if d.get("kind") == "obj_marquee":
+            (ax, ay), (bx, by) = d["start"], d["cur"]
+            cv.create_rectangle(ax * s, ay * s, bx * s, by * s, outline=MC["primary"],
+                                width=1, dash=(4, 3), tags="osel")
+        if self.obj_sel:
+            many = len(self.obj_sel) > 1
+            for op in self.obj_sel:                # 고른 것마다 얇은 점선 상자
+                x0, y0, x1, y1 = (v * s for v in self._op_bbox(op))
+                cv.create_rectangle(x0, y0, x1, y1, outline=MC["primary"], width=1,
+                                    dash=(2, 2) if many else (4, 3), tags="osel")
+            if self._single_line():                # 선 하나: 끝점 손잡이
+                op = self.obj_sel[0]
+                for k in ("p0", "p1"):
+                    px, py = op[k][0] * s, op[k][1] * s
+                    cv.create_oval(px - 5, py - 5, px + 5, py + 5, fill="white",
+                                   outline=MC["primary_hover"], width=2, tags="osel")
+            else:
+                x0, y0, x1, y1 = (v * s for v in self._group_box())
+                if many:
+                    cv.create_rectangle(x0, y0, x1, y1, outline="#202020", width=1,
+                                        dash=(4, 3), tags="osel")
+                self._draw_handles(x0, y0, x1, y1, "osel")
+        cv.tag_raise("osel")
+        cv.tag_raise("nav")
+
+    def obj_select(self, indices, add=False):
+        """그린 것 고르기(순서 번호) — 자체 점검·자동화용."""
+        self.set_tool("object")
+        ops = [op for op, _ in self.shapes]
+        pick = [ops[i] for i in indices if 0 <= i < len(ops)]
+        sel = list(self.obj_sel) if add else []
+        for o in pick:
+            if not any(x is o for x in sel):
+                sel.append(o)
+        self.obj_sel = sel
+        self._draw_obj_sel()
+        self._draw_tools()
+
+    def obj_select_all(self):
+        if self.mode != "edit" or self.tool != "object":
+            return False
+        self.obj_sel = [op for op, _ in self.shapes]
+        self._draw_obj_sel()
+        self._draw_tools()
+        return True
+
+    def obj_delete(self):
+        if not self.obj_sel:
+            return False
+        before = self._ops_copy()
+        keep = []
+        for op, items in self.shapes:
+            if self._osel_has(op):
+                for it in items:
+                    self.cv.delete(it)
+            else:
+                keep.append((op, items))
+        self.shapes = keep
+        self.actions.append(("ops", before))
+        self._clear_obj()
+        self._draw_tools()
+        self._update_status()
+        return True
+
+    def _obj_style(self, **kw):
+        """고른 객체의 선 색·면 색·굵기를 바꾼다(되돌리기 가능)."""
+        if not (self.mode == "edit" and self.tool == "object" and self.obj_sel):
+            return
+        before = self._ops_copy()
+        changed = False
+        for op in self.obj_sel:
+            for k, v in kw.items():
+                if k == "fill" and op["kind"] not in self.SHAPES:
+                    continue
+                if op.get(k) != v:
+                    op[k] = v
+                    changed = True
+        if changed:
+            self.actions.append(("ops", before))
+            self._redraw_shapes()
+            self._update_status()
 
     # ---------- 선택 도구 ----------
     def _clear_sel(self):
@@ -5407,18 +5863,33 @@ class ImageViewer:
                 self.float_box = b
         self._draw_sel()
 
-    def _flatten_for_edit(self):
-        """그린 것을 바탕에 넣고 되돌리기 지점을 남긴 뒤, 고칠 새 바탕(PIL)을 돌려준다."""
-        base = self.rendered()
-        self.actions.append(("raster", self.img, [op for op, _ in self.shapes]))
-        self.cv.delete("stroke")
-        self.shapes = []
+    def _flatten_for_edit(self, box=None):
+        """되돌리기 지점을 남긴 뒤 고칠 새 바탕(PIL)을 돌려준다. box(이미지 좌표)에 걸친
+        그린 것만 바탕에 넣고, 나머지는 계속 객체로 남겨 둔다(객체 선택 도구로 고칠 수 있게)."""
+        from PIL import ImageDraw
+        self.actions.append(("raster", self.img, self._ops_copy()))
+        base = self.img.copy()
+        if box is None:
+            return base
+        bx0, by0, bx1, by1 = box
+        d = ImageDraw.Draw(base)
+        keep = []
+        for op, items in self.shapes:
+            x0, y0, x1, y1 = self._op_bbox(op)
+            if x1 >= bx0 and x0 <= bx1 and y1 >= by0 and y0 <= by1:
+                self._draw_op(d, op)
+                for it in items:
+                    self.cv.delete(it)
+            else:
+                keep.append((op, items))
+        self.shapes = keep
+        self._clear_obj()
         return base
 
     def _lift(self):
         """선택 영역을 잘라 떠 있는 조각으로 — 원래 자리는 바탕색(흰색)."""
         x0, y0, x1, y1 = self.sel_box
-        base = self._flatten_for_edit()
+        base = self._flatten_for_edit(self.sel_box)
         self.float_img = base.crop((x0, y0, x1, y1))
         base.paste(self.BG, (x0, y0, x1, y1))
         self.img = base
@@ -5513,6 +5984,8 @@ class ImageViewer:
         return ok
 
     def sel_delete(self):
+        if self.mode == "edit" and self.tool == "object":
+            return self.obj_delete()
         if self.mode != "edit" or self.tool != "select":
             return False
         if self.float_img is not None:        # 떠 있는 조각 버리기(원래 자리는 이미 흰색)
@@ -5520,7 +5993,7 @@ class ImageViewer:
             self.cv.delete("sel")
         elif self.sel_box is not None:
             x0, y0, x1, y1 = self.sel_box
-            base = self._flatten_for_edit()
+            base = self._flatten_for_edit(self.sel_box)
             base.paste(self.BG, (x0, y0, x1, y1))
             self.img = base
             self.sel_box = None
@@ -5690,6 +6163,8 @@ class ImageViewer:
         self.img = img
         self.cv.delete("stroke")
         self.shapes, self.actions, self.cur, self.cur_items = [], [], None, []
+        self.obj_sel = []
+        self.cv.delete("osel")
         self.float_img = self.float_box = None
         self._clear_sel()
         self._clear_crop()
@@ -5788,6 +6263,7 @@ class ImageViewer:
             self.cv.delete("stroke")
             self.shapes = []
             self.actions = []
+            self._clear_obj()
             self._schedule_render()
         self._draw_tools()
         self._update_status()
@@ -5881,6 +6357,7 @@ class App:
         self.opt_hide = tk.BooleanVar(value=bool(self.cfg.get("hide_app", True)))
         self.opt_on_top = tk.BooleanVar(value=bool(self.cfg.get("on_top", False)))
         self.opt_sticky = tk.BooleanVar(value=bool(self.cfg.get("sticky", False)))
+        self.opt_horiz = tk.BooleanVar(value=bool(self.cfg.get("horizontal", False)))
         self.opt_hide_mouse = tk.BooleanVar(value=bool(self.cfg.get("hide_mouse", True)))
         self.opt_auto_copy = tk.BooleanVar(value=bool(self.cfg.get("auto_copy", True)))
         self.opt_split_enabled = tk.BooleanVar(value=bool(self.cfg.get("split_enabled", False)))
@@ -6222,6 +6699,7 @@ class App:
             "hide_app": self.opt_hide.get(),
             "on_top": self.opt_on_top.get(),
             "sticky": self.opt_sticky.get(),
+            "horizontal": bool(self.opt_horiz.get()),
             "hide_mouse": self.opt_hide_mouse.get(),
             "auto_copy": self.opt_auto_copy.get(),
             "split_enabled": self.opt_split_enabled.get(),
@@ -6550,6 +7028,7 @@ class App:
         pairs = [("scroll_top", self.opt_scroll_top), ("multi_monitor", self.opt_multi),
                  ("hide_app", self.opt_hide), ("on_top", self.opt_on_top),
                  ("sticky", self.opt_sticky), ("hide_mouse", self.opt_hide_mouse),
+                 ("horizontal", self.opt_horiz),
                  ("auto_copy", self.opt_auto_copy), ("split_enabled", self.opt_split_enabled),
                  ("tray", self.opt_tray), ("auto_update", self.opt_auto_update)]
         for k, var in pairs:
@@ -6722,6 +7201,7 @@ class App:
     def _toggle_defs(self):
         """메인 화면에 아이콘으로 두는 캡처 옵션: (키, 변수, Lucide 아이콘, 바뀔 때 할 일)"""
         return [
+            ("horizontal", self.opt_horiz, "arrow-left-right", self._save_cfg),
             ("scroll_top", self.opt_scroll_top, "arrow-up-to-line", self._save_cfg),
             ("sticky", self.opt_sticky, "panel-top", self._save_cfg),
             ("hide_app", self.opt_hide, "eye-off", self._save_cfg),
@@ -6779,7 +7259,13 @@ class App:
         col2 = ttk.Frame(cols)
         col2.pack(side="left", fill="both", expand=True, anchor="nw")
 
-        # 1칸: 최상위 자동 스크롤 / 멀티 모니터 / 캡처 프로그램 숨기기
+        # 1칸: 스크롤 방향 / 최상위 자동 스크롤 / 멀티 모니터 / 캡처 프로그램 숨기기
+        dirf = ttk.Frame(col1)
+        dirf.pack(anchor="w", fill="x", pady=(0, 2))
+        ttk.Label(dirf, text=self.t("opt_direction")).pack(anchor="w")
+        for val, key in ((False, "opt_dir_v"), (True, "opt_dir_h")):
+            ttk.Radiobutton(dirf, text=self.t(key), variable=self.opt_horiz, value=val,
+                            command=self._save_cfg).pack(anchor="w", padx=(12, 0))
         ttk.Checkbutton(col1, text=self.t("opt_scroll_top"),
                         variable=self.opt_scroll_top,
                         command=self._save_cfg).pack(anchor="w")
@@ -6934,6 +7420,7 @@ class App:
         self.opt_multi.set(d["multi_monitor"])
         self.opt_hide.set(d["hide_app"])
         self.opt_sticky.set(d["sticky"])
+        self.opt_horiz.set(d["horizontal"])
         self.opt_hide_mouse.set(d["hide_mouse"])
         self.opt_auto_copy.set(d["auto_copy"])
         self.opt_split_enabled.set(d["split_enabled"])
@@ -7117,6 +7604,7 @@ class App:
         opts = {
             "auto_top": self.opt_scroll_top.get(),
             "handle_sticky": self.opt_sticky.get(),
+            "horizontal": bool(self.opt_horiz.get()),
             "hide_mouse": self.opt_hide_mouse.get(),
             "speed": self._capture_speed(),
             "progress_cb": self._on_progress,
@@ -7136,6 +7624,8 @@ class App:
             opts["speed"] = max(0.5, min(3.0, float(ov["speed"])))
         if ov.get("max_height"):
             opts["max_height"] = int(ov["max_height"])
+        if ov.get("horizontal") is not None:
+            opts["horizontal"] = bool(ov["horizontal"])
         # 중지/취소: 떠 있는 패널 + 전역 Esc
         self._ctl = CaptureControl()
         opts["control"] = self._ctl
@@ -8241,8 +8731,24 @@ def _selftest(app, out_path):
 
     def _toggles():
         tg = app.opt_toggles
-        if len(tg) != 9 or "speed" not in tg:
-            raise RuntimeError(f"{len(tg)} toggles")
+        if len(tg) != 10 or "speed" not in tg or list(tg)[0] != "horizontal":
+            raise RuntimeError(f"{len(tg)} toggles, first {list(tg)[:1]}")
+        app.root.update()
+        row_w = tg["horizontal"].master.winfo_width()
+        right = max(t_.winfo_x() + t_.winfo_width() for t_ in tg.values())
+        if right > row_w + 1:
+            raise RuntimeError(f"toggles overflow {right} > {row_w}")
+        # 가로 아이콘: 켜면 설정(horizontal)에 저장, 다시 끄면 세로
+        hz = tg["horizontal"]
+        hz.update()
+        e0 = type("E", (), {"x": 5, "y": 5})()
+        hz._click(e0)
+        app.root.update()
+        h_on = bool(load_cfg().get("horizontal"))
+        hz._click(e0)
+        app.root.update()
+        if not h_on or load_cfg().get("horizontal") is not False:
+            raise RuntimeError("horizontal toggle not saved")
         if not app.settings_btn.winfo_ismapped():
             raise RuntimeError("settings button not in the options title")
         before = app.opt_sticky.get()
@@ -8259,18 +8765,19 @@ def _selftest(app, out_path):
         app._open_settings()
         app.root.update()
         w = app._settings_win
-        n = 0
+        n = n_radio = 0
         stack = [w]
         while stack:
             x = stack.pop()
             stack.extend(x.winfo_children())
             n += x.winfo_class() == "TCheckbutton"
+            n_radio += x.winfo_class() == "TRadiobutton"
         geo = (w.winfo_width(), w.winfo_height())
         w.destroy()
         app._settings_win = None
-        if n < 10:
-            raise RuntimeError(f"settings has {n} checkboxes")
-        return f"9 toggles, settings {geo} {n} options"
+        if n < 10 or n_radio != 2:
+            raise RuntimeError(f"settings has {n} checkboxes, {n_radio} direction radios")
+        return f"10 toggles (first: horizontal, fits {right}/{row_w}px), settings {geo} {n} options + direction"
 
     check("option_toggles_settings", _toggles)
 
@@ -8427,6 +8934,126 @@ def _selftest(app, out_path):
 
     check("viewer_select_crop_nav", _viewer_select)
 
+    def _viewer_objects():
+        """객체 선택: 선 2개 → 상자 → 첫 선 옮기기 → 상자 대각선 크기 조절 → 둘째 선 지우기,
+        Ctrl/Shift 여러 개 고르기 · 비율 유지 크기 조절 · 되돌리기 · 저장."""
+        import tempfile
+        import shutil
+        tmp = tempfile.mkdtemp(prefix="sc_obj_")
+        try:
+            q = os.path.join(tmp, "o.png")
+            Image.new("RGB", (600, 400), (255, 255, 255)).save(q)
+            v = app.open_viewer(q)
+            app.root.update()
+            v.set_zoom(1.0)
+            app.root.update()
+
+            def ev(ix, iy, state=0):
+                e = type("E", (), {})()
+                e.x = ix * v.scale - v.cv.canvasx(0)
+                e.y = iy * v.scale - v.cv.canvasy(0)
+                e.state = state
+                return e
+
+            def drag(a, b, state=0):
+                v._on_press(ev(*a, state))
+                v._on_drag(ev((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, state))
+                v._on_drag(ev(*b, state))
+                v._on_release(ev(*b, state))
+            v.set_tool("line")
+            drag((50, 50), (150, 50))                 # 첫 번째 선
+            drag((50, 300), (150, 300))               # 두 번째 선
+            v.set_tool("rect")
+            drag((300, 100), (400, 200))              # 상자
+            if len(v.shapes) != 3:
+                raise RuntimeError(f"draw {len(v.shapes)}")
+            l1, l2, box = (op for op, _ in v.shapes)
+            v.set_tool("object")
+            if v.TOOLS[0] != "object":
+                raise RuntimeError("object tool is not first")
+            drag((100, 51), (100, 151))               # 첫 선 잡고 아래로 100
+            if [round(c) for c in l1["p0"] + l1["p1"]] != [50, 150, 150, 150]:
+                raise RuntimeError(f"move line {l1['p0']} {l1['p1']}")
+            v._on_press(ev(350, 100))                 # 상자 선택(윗변)
+            v._on_release(ev(350, 100))
+            drag((400, 200), (450, 260))              # 오른쪽 아래 손잡이 → 대각선
+            g = [round(c) for c in v._op_geom(box)]
+            if g != [300, 100, 450, 260]:
+                raise RuntimeError(f"resize box {g}")
+            v._on_press(ev(100, 300))                 # 둘째 선 선택 후 Delete
+            v._on_release(ev(100, 300))
+            v.sel_delete()
+            if any(op is l2 for op, _ in v.shapes) or len(v.shapes) != 2:
+                raise RuntimeError("delete line")
+            # 여러 개: 빈 곳 클릭 → 해제, Ctrl+클릭 추가, Shift+클릭 제외/추가
+            v._on_press(ev(550, 380))
+            v._on_release(ev(550, 380))
+            v._on_press(ev(100, 150))
+            v._on_release(ev(100, 150))
+            v._on_press(ev(350, 100, 0x0004))        # Ctrl: 추가
+            v._on_release(ev(350, 100))
+            n_ctrl = len(v.obj_sel)
+            v._on_press(ev(350, 100, 0x0004))        # Ctrl 다시: 그대로(추가만)
+            v._on_release(ev(350, 100))
+            n_ctrl2 = len(v.obj_sel)
+            v._on_press(ev(350, 100, 0x0001))        # Shift: 제외
+            v._on_release(ev(350, 100))
+            n_shift = len(v.obj_sel)
+            v._on_press(ev(350, 100, 0x0001))        # Shift: 다시 추가
+            v._on_release(ev(350, 100))
+            if (n_ctrl, n_ctrl2, n_shift, len(v.obj_sel)) != (2, 2, 1, 2):
+                raise RuntimeError(f"multi {(n_ctrl, n_ctrl2, n_shift, len(v.obj_sel))}")
+            gb = v._group_box()                       # (50,100)-(450,260)
+            drag((300, 300), (300, 300))              # 상자 안 빈 곳(아래) — 아무것도 아님
+            v.obj_select([0, 1])
+            gb = v._group_box()
+            drag(gb[2:], (gb[2] + 200, gb[3] + 40))   # 모서리: 비율 유지(가로 기준 1.5배)
+            gb2 = v._group_box()
+            r0 = (gb[2] - gb[0]) / (gb[3] - gb[1])
+            r1 = (gb2[2] - gb2[0]) / (gb2[3] - gb2[1])
+            if abs(r0 - r1) > 0.01 or abs((gb2[2] - gb2[0]) / (gb[2] - gb[0]) - 1.5) > 0.01:
+                raise RuntimeError(f"ratio {gb} -> {gb2}")
+            dx0 = v._group_box()
+            v.obj_select([0, 1])
+            v._on_press(ev(*[(a + b) / 2 for a, b in zip(l1["p0"], l1["p1"])]))
+            v._on_drag(ev(*[(a + b) / 2 + 10 for a, b in zip(l1["p0"], l1["p1"])]))
+            v._on_release(ev(0, 0))
+            g3 = v._group_box()
+            if [round(a - b) for a, b in zip(g3, dx0)] != [10, 10, 10, 10]:
+                raise RuntimeError(f"group move {dx0} -> {g3}")
+            v.undo()                                  # 함께 옮긴 것 되돌리기
+            v.obj_select([0, 1])
+            if [round(c) for c in v._group_box()] != [round(c) for c in dx0]:
+                raise RuntimeError("undo group move")
+            # 색 바꾸기(고른 것만) · 영역 선택은 걸친 것만 그림으로
+            v.obj_select([1])
+            v._set_color("#0000FF")
+            ops = [op for op, _ in v.shapes]
+            if ops[1]["color"] != "#0000FF" or ops[0]["color"] == "#0000FF":
+                raise RuntimeError("color selected")
+            v.set_tool("select")
+            gl = v._op_bbox(ops[0])
+            v.set_selection((int(gl[0]) - 2, int(gl[1]) - 2, int(gl[2]) + 2, int(gl[3]) + 2))
+            v.sel_delete()
+            if len(v.shapes) != 1 or v.shapes[0][0]["kind"] != "rect":
+                raise RuntimeError(f"area delete flattened {len(v.shapes)}")
+            v.set_mode("view")
+            if not v.save():
+                raise RuntimeError("save")
+            bx = [round(c) for c in v._op_geom(ops[1])] if v.shapes else None
+            v.close()
+            with Image.open(q) as im:
+                im = im.convert("RGB")
+                px_box = im.getpixel((int(ops[1]["p0"][0]), int((ops[1]["p0"][1]
+                                                                 + ops[1]["p1"][1]) / 2)))
+            if px_box != (0, 0, 255):
+                raise RuntimeError(f"saved box pixel {px_box} {bx}")
+            return "move/resize/delete/ctrl/shift/ratio/undo/color ok"
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    check("viewer_objects", _viewer_objects)
+
     def _ai_custom():
         # 커스텀 AI: OpenAI 호환 주소(로컬 가짜 서버) — 모델 목록·연결 시험·형식 미지원 서버 재시도
         import json as _j
@@ -8507,6 +9134,134 @@ def _selftest(app, out_path):
         return f"bubble {lb.winfo_width()}px of {ch.text.winfo_width()}px, right-aligned"
 
     check("ai_user_bubble", _bubble)
+
+    def _ai_login_model():
+        """/login: 가짜 명령줄 도구(주소 출력 → 코드 입력)로 앱 안 로그인 · 코드가 기록에
+        남지 않음 · API 키 카드(암호화 저장) · /model 목록과 바꾸기 · 설정 API ai_model."""
+        import tempfile
+        import shutil
+        import ai_assist as A
+        import ai_ui
+        import capture_api as api
+        if app.chat is None:
+            app.opt_ai.set(True)
+            app._toggle_ai()
+            app.root.update()
+        ch = app.chat
+        tmp = tempfile.mkdtemp(prefix="sc_login_")
+        saved = (A.find_cli, A.login_status, A.test_connection, dict(app.cfg.get("ai") or {}))
+        try:
+            if IS_MAC:
+                fake = os.path.join(tmp, "claude")
+                with open(fake, "w") as f:
+                    f.write('#!/bin/sh\necho "Opening browser to sign in..."\n'
+                            'echo "https://claude.ai/oauth/authorize?code=true&x=1"\n'
+                            'printf "Paste code here if prompted > "\nread C\n'
+                            '[ "$C" = "GOODCODE" ] && exit 0\nexit 1\n')
+                os.chmod(fake, 0o755)
+            else:
+                fake = os.path.join(tmp, "claude.cmd")
+                with open(fake, "w") as f:
+                    f.write('@echo off\r\necho Opening browser to sign in...\r\n'
+                            'echo https://claude.ai/oauth/authorize?code=true^&x=1\r\n'
+                            'set /p C=Paste code here if prompted ^> \r\n'
+                            'if "%C%"=="GOODCODE" exit /b 0\r\nexit /b 1\r\n')
+            status = {"ok": False}
+            A.find_cli = lambda p: fake
+            A.login_status = lambda p: {"ok": status["ok"], "text": "claude.ai · max",
+                                        "installed": True}
+            A.test_connection = lambda prof, api_key=None: {"ok": True, "elapsed": 0.1}
+            app.cfg["ai"] = {"enabled": True, "active": "t1", "profiles": [
+                {"id": "t1", "name": "", "mode": "sub", "provider": "claude", "model": ""},
+                {"id": "t2", "name": "", "mode": "api", "provider": "anthropic",
+                 "model": ""}]}
+            save_cfg(app.cfg)
+            if ai_ui.parse_slash("/login") != [{"cmd": "_login"}] or \
+                    ai_ui.parse_slash("/model opus") != [{"cmd": "_model", "model": "opus"}]:
+                raise RuntimeError("slash parse")
+            if "login" not in ai_ui.SLASH or "model" not in ai_ui.SLASH:
+                raise RuntimeError("slash list")
+            ch.clear()
+            ch.set_input("/login")
+            ch.send()
+
+            def wait(cond, t=10):
+                t0 = time.time()
+                while not cond() and time.time() - t0 < t:
+                    app.root.update()
+                    time.sleep(0.03)
+                return cond()
+            if not wait(lambda: getattr(app, "_ai_login", None) is not None
+                        and "oauth" in app._ai_login.buf):
+                raise RuntimeError("login url not shown")
+            # 카드 안의 코드 입력칸을 찾아 코드를 넣고 Enter
+            ents = []
+
+            def walk(w):
+                for c_ in w.winfo_children():
+                    if isinstance(c_, tk.Entry):
+                        ents.append(c_)
+                    walk(c_)
+            walk(ch.text)
+            if not ents:
+                raise RuntimeError("no code entry")
+            sess = app._ai_login
+            status["ok"] = True
+            ents[-1].insert(0, "GOODCODE")
+            ch._login_send()
+            if not wait(lambda: not sess.running() and getattr(app, "_ai_login", 1) is None):
+                raise RuntimeError(f"login not finished: {sess.buf[-200:]!r}")
+            wait(lambda: "claude.ai · max" in ch.text.get("1.0", "end"), 5)
+            txt = ch.text.get("1.0", "end")
+            if "claude.ai · max" not in txt:
+                raise RuntimeError(f"login done not shown: {txt[-200:]!r}")
+            alltext = txt + repr(app._ai_transcript) + repr(app._ai_history)
+            if "GOODCODE" in alltext:
+                raise RuntimeError("login code leaked into chat/history")
+            # 이미 로그인 → 다시 로그인할지 묻기
+            ch.run_actions([{"cmd": "_login"}])
+            wait(lambda: ch.t("login_again") in repr(
+                [b.text for b in ch.text.winfo_children()
+                 for b in b.winfo_children() if hasattr(b, "text")]), 5)
+            # /model
+            ch.run_actions([{"cmd": "_model", "model": "opus"}])
+            app.root.update()
+            m1 = A.active_model(app.cfg)
+            v_api = api.config_get("ai_model")["value"]
+            ch.run_actions([{"cmd": "_model"}])
+            wait(lambda: "✓ opus" in ch.text.get("1.0", "end"), 10)
+            listed = "✓ opus" in ch.text.get("1.0", "end")
+            api.config_set("ai_model", "default")
+            ch.run_actions([{"cmd": "_model", "model": "default"}])
+            app.root.update()
+            if (m1, v_api, listed, A.active_model(app.cfg)) != ("opus", "opus", True, ""):
+                raise RuntimeError(f"model {(m1, v_api, listed, A.active_model(app.cfg))}")
+            # API 연결: 키 입력 카드
+            app.cfg["ai"]["active"] = "t2"
+            save_cfg(app.cfg)
+            entry, save = ch._login_key(A.active_profile(app.cfg))
+            entry.insert(0, "sk-test-KEY-123")
+            save()
+            wait(lambda: "0.1" in ch.text.get("1.0", "end") or False, 3)
+            alltext = ch.text.get("1.0", "end") + repr(app._ai_transcript)
+            if A.get_api_key("t2") != "sk-test-KEY-123" or "sk-test-KEY" in alltext:
+                raise RuntimeError("api key not stored or leaked")
+            with open(os.path.join(os.path.dirname(A._secrets_path()), "settings.json")
+                      if False else A._secrets_path(), "rb") as f:
+                if b"sk-test-KEY" in f.read():
+                    raise RuntimeError("api key stored in plaintext")
+            return "cli login (code) ok, code hidden, model list/set + config api, key card ok"
+        finally:
+            sess_ = getattr(app, "_ai_login", None)
+            if sess_ is not None:
+                sess_.cancel()
+            A.find_cli, A.login_status, A.test_connection = saved[:3]
+            A.set_api_key("t2", "")
+            app.cfg["ai"] = saved[3]
+            save_cfg(app.cfg)
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    check("ai_login_model", _ai_login_model)
 
     def _tray():
         if app.tray is None or not app.tray.running:

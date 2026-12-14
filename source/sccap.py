@@ -9,7 +9,7 @@ sccap — ScrollCapture 명령줄 도구(에이전트·스크립트용).
   sccap monitors                       (번호: 왼쪽 → 오른쪽)
   sccap doctor
   sccap shot   (--window W | --monitor N | --region x,y,w,h | --all) [--out 경로] [--format png|jpg] [--clipboard]
-  sccap scroll (대상 동일) [--sticky|--no-sticky] [--from-current] [--speed 1] [--point x,y]
+  sccap scroll (대상 동일) [--horizontal|--vertical] [--sticky|--no-sticky] [--from-current] [--speed 1] [--point x,y]
                [--max-height px] [--timeout 초] [--split px] [--out 경로] [--clipboard] [--log 파일]
   sccap crop 파일 (--box x,y,w,h | --top N --bottom N --left N --right N) [--out 경로]
   sccap info 파일
@@ -76,6 +76,11 @@ def build_parser(prog="sccap"):
     s.add_argument("--sticky", dest="sticky", action="store_const", const=True,
                    default=None, help="handle fixed (sticky) menus/headers")
     s.add_argument("--no-sticky", dest="sticky", action="store_const", const=False)
+    d = p.add_mutually_exclusive_group()
+    d.add_argument("--horizontal", dest="horizontal", action="store_const", const=True,
+                   default=None, help="scroll left -> right (default: app setting)")
+    d.add_argument("--vertical", dest="horizontal", action="store_const", const=False,
+                   help="scroll top -> bottom")
     p.add_argument("--from-current", action="store_true",
                    help="start from the current position (do not scroll to top)")
     p.add_argument("--speed", type=float, help="0.5 .. 3 (default: app setting)")
@@ -233,7 +238,7 @@ def run(argv):
                           sticky=args.sticky, from_current=args.from_current,
                           speed=args.speed, point=args.point,
                           max_height=args.max_height, timeout=args.timeout,
-                          log=args.log, status_cb=cb)
+                          log=args.log, status_cb=cb, horizontal=args.horizontal)
     if args.cmd == "crop":
         trim = {k: getattr(args, k) for k in ("top", "bottom", "left", "right")}
         if not args.box and not any(trim.values()):

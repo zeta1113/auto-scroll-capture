@@ -157,6 +157,37 @@ def cli_tests(out, page):
     expect("skill show", code == 0 and "scroll-capture" in r.get("text", "")
            and "{{SCCAP}}" not in r.get("text", ""))
 
+    # 가로 스크롤 캡처(--horizontal): 넓은 시험 페이지를 왼쪽→오른쪽으로 → 열 표식 검사
+    hproc, hreg = engine_test.start_chrome(horizontal=True)
+    if hreg is None:
+        print("SKIP horizontal (Chrome not available)")
+        return
+    try:
+        hp = f"{out}_horizontal.png"
+        code, r = sccap("scroll", "--region", ",".join(str(v) for v in hreg), "--horizontal",
+                        "--out", hp, "--log", f"{out}_horizontal_log.txt")
+        print("horizontal:", json.dumps({k: v for k, v in r.items() if k != "methods"})[:400],
+              flush=True)
+        ok = code == 0 and r.get("ok") and os.path.isfile(hp)
+        expect("scroll --horizontal", ok and r.get("direction") == "horizontal"
+               and r.get("width", 0) > hreg[2] * 3, f"exit {code} {r.get('error')}")
+        if ok:
+            import numpy as np
+            img = load(hp)
+            t = np.ascontiguousarray(img.transpose(1, 0, 2))
+            scale = t.shape[1] / float(hreg[3])
+            probs, seq, bar_rows = engine_test.check_lines(t, engine_test.CELL * scale)
+            print(f"horizontal columns: {len(seq)} ({seq[:1]}..{seq[-1:]}) "
+                  f"sticky bar cols={bar_rows}", flush=True)
+            if bar_rows > 40 * scale:
+                probs.append(f"sticky bar repeated ({bar_rows} cols)")
+            expect("horizontal image columns 1..N", not probs, " / ".join(probs))
+    finally:
+        try:
+            hproc.kill()
+        except Exception:
+            pass
+
 
 def _restore(path, text):
     try:

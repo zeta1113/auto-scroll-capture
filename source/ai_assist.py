@@ -21,6 +21,7 @@ import shutil
 import hashlib
 import tempfile
 import subprocess
+import threading
 import urllib.request
 import urllib.error
 
@@ -584,6 +585,7 @@ ACTION_SCHEMA = {
         "scroll": _nul("boolean"),
         "sticky": _nul("boolean"),
         "from_current": _nul("boolean"),
+        "horizontal": _nul("boolean"),
         "speed": _nul("number"),
         "max_height": _nul("integer"),
         "file": _nul("string"),
@@ -637,6 +639,8 @@ Each action has ALL of these keys; use null for keys that do not apply:
                 when the user says "콘텐츠만/페이지만/본문만/content only"
   sticky: true if the page has fixed headers/side menus (web admin pages, docs sites)
   from_current: true = start from the current scroll position instead of the top
+  horizontal: true = scroll sideways (left to right) when the user asks for a horizontal /
+              가로 / sideways capture; false = top to bottom; null = app setting
   speed: 0.5..3 (null = app setting)          max_height: stop at this height in px
   file: "last" or a path   box: [x, y, w, h] in image pixels   trim_top/trim_bottom/trim_left/trim_right: px
 Rules:
@@ -821,6 +825,226 @@ def profile_ready(prof):
     return prof.get("provider") in API_PROVIDERS and bool(get_api_key(prof.get("id")))
 
 
+# ------------------------------------------------------------------
+# 로그인(/login) · 모델(/model) — 터미널 없이 앱 안에서
+# 비밀 값(로그인 코드·API 키)은 화면 기록·대화 맥락·사용 기록에 남기지 않는다.
+# ------------------------------------------------------------------
+def valid_model(name):
+    m = (name or "").strip()
+    return bool(m) and len(m) <= 120 and all(c.isalnum() or c in "-._:/[]@" for c in m)
+
+
+def active_model(cfg):
+    p = active_profile(cfg) or {}
+    return (p.get("model") or "").strip()
+
+
+def set_active_model(cfg, model):
+    """지금 쓰는 AI 연결의 모델을 바꾼다(빈 값 = 기본). cfg 를 고쳐 돌려준다."""
+    model = (model or "").strip()
+    if model and not valid_model(model):
+        raise AIError(f"bad model name '{model}'", "error")
+    a = ai_cfg(cfg)
+    prof = active_profile(cfg)
+    if not prof:
+        raise AIError("no AI selected", "not_configured")
+    for p in a["profiles"]:
+        if p.get("id") == prof.get("id"):
+            p["model"] = model
+    a["active"] = prof.get("id")
+    cfg["ai"] = a
+    return cfg
+
+
+def model_choices(prof, api_key=None):
+    """/model 목록: 구독형은 알려진 이름, API 는 서비스에서 받은 목록(실패하면 기본 목록)."""
+    if not prof:
+        return []
+    prov = prof.get("provider")
+    if prof.get("mode") == "sub":
+        base = list(SUB_PROVIDERS.get(prov, {}).get("models", []))
+        if prov == "codex":                      # codex debug models(설치된 버전의 목록)
+            try:
+                exe = find_cli("codex")
+                r = subprocess.run([exe, "debug", "models", "--bundled"], capture_output=True,
+                                   text=True, encoding="utf-8", errors="replace",
+                                   timeout=20, **_no_window())
+                data = json.loads(r.stdout or "{}")
+                items = data.get("models", data) if isinstance(data, dict) else data
+                ids = []
+                for it in items or []:
+                    mid = it.get("slug") or it.get("id") if isinstance(it, dict) else it
+                    if isinstance(mid, str) and valid_model(mid) and mid not in ids:
+                        ids.append(mid)
+                if ids:
+                    return ids
+            except Exception:
+                pass
+        return base
+    try:
+        got = fetch_models(prof, api_key)
+        if got:
+            return got
+    except Exception:
+        pass
+    return list(API_PROVIDERS.get(prov, {}).get("models", []))
+
+
+LOGIN_KIND = {"claude": "code", "codex": "browser", "gemini": "browser",
+              "copilot": "device", "cursor": "browser"}
+
+
+def _gemini_creds():
+    return os.path.join(os.path.expanduser("~"), ".gemini", "oauth_creds.json")
+
+
+def login_status(provider):
+    """구독형 도구의 로그인 상태: {"ok": True/False/None(알 수 없음), "text": 짧은 설명}.
+    이메일 등 개인 정보는 돌려주지 않는다."""
+    exe = find_cli(provider)
+    if not exe:
+        return {"ok": False, "text": "not installed", "installed": False}
+
+    def run(args, t=20):
+        r = subprocess.run([exe] + args, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=t, **_no_window())
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    try:
+        if provider == "claude":
+            rc, out = run(["auth", "status", "--json"])
+            try:
+                d = json.loads(out[out.find("{"):])
+            except Exception:
+                d = {}
+            ok = rc == 0 and bool(d.get("loggedIn", rc == 0))
+            bits = [str(d.get(k)) for k in ("authMethod", "subscriptionType") if d.get(k)]
+            return {"ok": ok, "text": " · ".join(bits), "installed": True}
+        if provider == "codex":
+            rc, out = run(["login", "status"])
+            line = (out.strip().splitlines() or [""])[0]
+            if "api key" in line.lower():
+                line = "API key"                 # 가린 키 조각도 보여 주지 않음
+            return {"ok": rc == 0, "text": line[:80], "installed": True}
+        if provider == "gemini":
+            ok = os.path.isfile(_gemini_creds()) or bool(os.environ.get("GEMINI_API_KEY"))
+            return {"ok": ok, "text": "Google" if ok else "", "installed": True}
+        if provider == "cursor":
+            rc, out = run(["status"])
+            low = out.lower()
+            return {"ok": rc == 0 and "not logged" not in low and "not authenticated" not in low,
+                    "text": "", "installed": True}
+    except Exception as e:
+        return {"ok": None, "text": f"{type(e).__name__}", "installed": True}
+    return {"ok": None, "text": "", "installed": True}
+
+
+_URL_RE = None
+
+
+def find_urls(text):
+    global _URL_RE
+    import re
+    if _URL_RE is None:
+        _URL_RE = re.compile(r"https?://[^\s\"'<>]+")
+    out = []
+    for u in _URL_RE.findall(text or ""):
+        u = u.rstrip(".,);]")
+        if u not in out:
+            out.append(u)
+    return out
+
+
+class CliLogin:
+    """구독형 도구의 로그인을 화면 없는 하위 프로세스로 진행한다.
+    - claude: 'claude auth login' — 브라우저 로그인 후 보이는 코드를 붙여 넣는다(send_code)
+    - codex: 'codex login' — 브라우저에서 로그인하면 자동으로 끝난다(로컬 콜백)
+    - gemini: 'Login with Google' — 동의 질문에 y 를 보내고 브라우저 로그인이 끝나길 기다린다
+    - copilot / cursor: 'login' — 보이는 주소·코드로 로그인
+    on_output(전체 출력) · on_done(종료 코드, 전체 출력)는 작업 스레드에서 불린다."""
+
+    def __init__(self, provider, on_output, on_done):
+        self.provider = provider
+        self.on_output = on_output
+        self.on_done = on_done
+        self.buf = ""
+        self.p = None
+        self._answered = False
+        self._cancelled = False
+
+    def args(self):
+        exe = find_cli(self.provider)
+        if not exe:
+            info = SUB_PROVIDERS[self.provider]
+            raise AIError(f"{info['name']} not installed", "not_installed", info["help"])
+        return {"claude": [exe, "auth", "login"],
+                "codex": [exe, "login"],
+                "gemini": [exe, "-p", "Reply with the single word OK.",
+                           "--output-format", "json"],
+                "copilot": [exe, "login"],
+                "cursor": [exe, "login"]}[self.provider]
+
+    def start(self):
+        env = dict(os.environ)
+        env.setdefault("NO_COLOR", "1")
+        if self.provider == "gemini":
+            env["GOOGLE_GENAI_USE_GCA"] = "true"     # Login with Google 방식
+        work = tempfile.mkdtemp(prefix="sc_login_")
+        self.p = subprocess.Popen(self.args(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, cwd=work, env=env,
+                                  **_no_window())
+        threading.Thread(target=self._read, args=(work,), daemon=True).start()
+        return self
+
+    def _read(self, work):
+        p = self.p
+        try:
+            while True:
+                b = p.stdout.read1(4096) if hasattr(p.stdout, "read1") else p.stdout.read(1)
+                if not b:
+                    break
+                self.buf += b.decode("utf-8", "replace")
+                if self.provider == "gemini" and not self._answered and "[Y/n]" in self.buf:
+                    self._answered = True
+                    self._write("y\n")
+                try:
+                    self.on_output(self.buf)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        rc = p.wait()
+        shutil.rmtree(work, ignore_errors=True)
+        try:
+            self.on_done(-1 if self._cancelled else rc, self.buf)
+        except Exception:
+            pass
+
+    def _write(self, s):
+        try:
+            self.p.stdin.write(s.encode("utf-8"))
+            self.p.stdin.flush()
+        except Exception:
+            pass
+
+    def send_code(self, code):
+        code = (code or "").strip()
+        if code and self.running():
+            self._write(code + "\n")
+            return True
+        return False
+
+    def running(self):
+        return self.p is not None and self.p.poll() is None
+
+    def cancel(self):
+        self._cancelled = True
+        try:
+            if self.running():
+                self.p.kill()
+        except Exception:
+            pass
+
+
 def is_configured(cfg):
     return profile_ready(active_profile(cfg))
 
@@ -856,6 +1080,8 @@ def fake_plan(user_text, windows):
         w = hits[0]
         return {"reply": f"{w['app']} 창을 캡처합니다.",
                 "actions": [{"cmd": kind, "window": str(w["id"]),
-                             "sticky": True if "고정" in t or "sticky" in t else None}]}
+                             "sticky": True if "고정" in t or "sticky" in t else None,
+                             "horizontal": True if "가로" in t or "horizontal" in t
+                             else None}]}
     return {"reply": "캡처할 창을 선택해 주세요.",
             "actions": [{"cmd": "pick", "pick": "window", "scroll": True}]}

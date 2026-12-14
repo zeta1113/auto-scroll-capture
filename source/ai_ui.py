@@ -93,7 +93,7 @@ S = {
         "need_url": "LLM 엔드포인트 URL을 입력해 주세요 (http:// 또는 https:// 로 시작).",
         "key_optional": "API 키(선택)",
         "c_scroll": "스크롤 캡처",
-        "c_scroll_h": "대상의 스크롤 내용 전체를 한 장으로.\n대상: 창 제목·프로그램명·#번호 / region(영역 선택) / display(모니터 선택) / 없으면 마우스로 창 선택\n옵션: --sticky(고정 메뉴) --from-current(현재 위치부터) --max-height 8000",
+        "c_scroll_h": "대상의 스크롤 내용 전체를 한 장으로.\n대상: 창 제목·프로그램명·#번호 / region(영역 선택) / display(모니터 선택) / 없으면 마우스로 창 선택\n옵션: --horizontal(가로)/--vertical(세로) --sticky(고정 메뉴) --from-current(현재 위치부터) --max-height 8000",
         "c_scroll_u": "/scroll chrome --sticky",
         "c_shot": "한 장 캡처",
         "c_shot_h": "스크롤 없이 보이는 그대로 한 장.\n대상: 창 제목·프로그램명·#번호 / region / display / monitor 1 / all",
@@ -125,6 +125,42 @@ S = {
         "c_help": "도움말",
         "c_help_h": "사용 방법과 명령 목록.",
         "c_help_u": "/help",
+        "c_login": "로그인",
+        "c_login_h": "지금 쓰는 AI 에 로그인합니다(터미널 없이). 구독형은 브라우저 로그인, API 는 키 입력.",
+        "c_login_u": "/login",
+        "c_model": "모델",
+        "c_model_h": "지금 쓰는 AI 의 모델을 고릅니다. 이름을 붙이면 바로 바꿈(default = 기본).",
+        "c_model_u": "/model sonnet",
+        "login_checking": "로그인 상태를 확인하는 중…",
+        "login_already": "이미 로그인되어 있습니다{info}. 다시 로그인할까요?",
+        "login_again": "다시 로그인", "login_keep": "그대로",
+        "login_kept": "로그인 상태를 그대로 둡니다.",
+        "login_title": "{name} 로그인",
+        "login_hint_code": "브라우저에서 로그인한 뒤 화면에 보이는 코드를 아래에 붙여 넣고 [확인]을 누르세요. (로그인 후 자동으로 끝나면 붙여 넣지 않아도 됩니다)",
+        "login_hint_browser": "브라우저에서 로그인을 마치면 자동으로 끝납니다.",
+        "login_hint_device": "브라우저에서 아래 코드를 입력하세요.",
+        "login_open": "브라우저에서 열기",
+        "login_code_ph": "코드",
+        "login_ok_btn": "확인", "login_cancel": "취소",
+        "login_waiting": "로그인 주소를 받는 중…",
+        "login_sent": "코드를 보냈습니다. 확인하는 중…",
+        "login_done": "로그인되었습니다{info}.",
+        "login_cancelled": "로그인을 취소했습니다.",
+        "login_fail": "로그인하지 못했습니다.",
+        "login_timeout": "시간이 지나 로그인을 멈췄습니다.",
+        "key_title": "{name} API 키 입력",
+        "key_hint": "키는 이 PC 에 암호화해 저장하며 화면·대화 기록에 남지 않습니다.",
+        "key_get": "키 발급 페이지",
+        "key_save": "저장",
+        "key_saved": "API 키를 저장했습니다. 연결을 시험하는 중…",
+        "key_test_ok": "연결되었습니다 ({sec}초).",
+        "key_empty": "키를 입력해 주세요.",
+        "model_cur": "지금 모델: {model}",
+        "model_default": "기본",
+        "model_loading": "모델 목록을 불러오는 중…",
+        "model_pick": "모델을 고르세요(누르면 바로 바뀜):",
+        "model_set": "모델을 '{model}'(으)로 바꿨습니다.",
+        "model_none": "모델 목록을 받지 못했습니다. '/model 이름' 으로 직접 지정하세요.",
         "help_text": "말로 요청하거나 '/' 명령을 쓰세요.\n• 크롬 창 전체를 스크롤 캡처해줘\n• 카톡 대화 지금 위치부터 캡처, 고정 메뉴 처리\n• 모니터 2 한 장 찍어줘\n• 방금 캡처한 거 위 100px 잘라줘\n캡처 중 Esc 를 누르면 취소됩니다.",
         "unknown_cmd": "알 수 없는 명령입니다. '/' 를 입력해 목록을 보세요.",
         "choose_title": "어느 창을 캡처할까요? (눌러서 선택)",
@@ -204,7 +240,7 @@ S = {
         "need_url": "Please enter the LLM endpoint URL (starting with http:// or https://).",
         "key_optional": "API key (optional)",
         "c_scroll": "Scrolling capture",
-        "c_scroll_h": "Whole scrolling content in one image.\nTarget: window title / app / #id, region, display, or none to pick a window\nOptions: --sticky --from-current --max-height 8000",
+        "c_scroll_h": "Whole scrolling content in one image.\nTarget: window title / app / #id, region, display, or none to pick a window\nOptions: --horizontal / --vertical --sticky --from-current --max-height 8000",
         "c_scroll_u": "/scroll chrome --sticky",
         "c_shot": "Single shot", "c_shot_h": "Capture once, no scrolling.\nTarget: window / region / display / monitor 1 / all",
         "c_shot_u": "/shot monitor 1",
@@ -220,6 +256,42 @@ S = {
         "c_settings_u": "/settings",
         "c_clear": "Clear", "c_clear_h": "Clear the chat.", "c_clear_u": "/clear",
         "c_help": "Help", "c_help_h": "How to use and command list.", "c_help_u": "/help",
+        "c_login": "Log in",
+        "c_login_h": "Sign in to the AI in use (no terminal). Subscription: browser sign-in, API: enter a key.",
+        "c_login_u": "/login",
+        "c_model": "Model",
+        "c_model_h": "Choose the model of the AI in use. Add a name to switch at once (default = default).",
+        "c_model_u": "/model sonnet",
+        "login_checking": "Checking sign-in status…",
+        "login_already": "Already signed in{info}. Sign in again?",
+        "login_again": "Sign in again", "login_keep": "Keep",
+        "login_kept": "Kept the current sign-in.",
+        "login_title": "Sign in to {name}",
+        "login_hint_code": "Sign in in the browser, then paste the code it shows below and press [OK]. (If it finishes by itself, no need to paste.)",
+        "login_hint_browser": "Finish signing in in the browser; this completes automatically.",
+        "login_hint_device": "Enter the code below in the browser.",
+        "login_open": "Open in browser",
+        "login_code_ph": "Code",
+        "login_ok_btn": "OK", "login_cancel": "Cancel",
+        "login_waiting": "Getting the sign-in address…",
+        "login_sent": "Code sent. Checking…",
+        "login_done": "Signed in{info}.",
+        "login_cancelled": "Sign-in cancelled.",
+        "login_fail": "Could not sign in.",
+        "login_timeout": "Sign-in stopped (timed out).",
+        "key_title": "Enter the {name} API key",
+        "key_hint": "The key is stored encrypted on this PC and never shown in the chat or its history.",
+        "key_get": "Get a key",
+        "key_save": "Save",
+        "key_saved": "API key saved. Testing the connection…",
+        "key_test_ok": "Connected ({sec}s).",
+        "key_empty": "Please enter a key.",
+        "model_cur": "Current model: {model}",
+        "model_default": "default",
+        "model_loading": "Loading the model list…",
+        "model_pick": "Choose a model (click to switch):",
+        "model_set": "Model changed to '{model}'.",
+        "model_none": "Could not get the model list. Use '/model name' to set one.",
         "help_text": "Ask in words or use '/' commands.\n• scroll-capture the whole Chrome window\n• capture the chat from the current position, handle fixed menus\n• take a shot of monitor 2\n• crop 100px off the top of the last capture\nPress Esc during a capture to cancel.",
         "unknown_cmd": "Unknown command. Type '/' to see the list.",
         "choose_title": "Which window? (click to choose)",
@@ -265,7 +337,7 @@ S["zh"] = dict(S["en"], **{
 })
 
 SLASH = ["scroll", "shot", "windows", "monitors", "crop", "open", "copy", "folder",
-         "update", "settings", "clear", "help"]
+         "update", "login", "model", "settings", "clear", "help"]
 
 
 def T(app, key, **kw):
@@ -292,7 +364,7 @@ def parse_slash(text):
         a = rest[i]
         if a.startswith("--"):
             k = a[2:].replace("-", "_")
-            if k in ("sticky", "from_current"):
+            if k in ("sticky", "from_current", "horizontal", "vertical"):
                 opts[k] = True
             elif i + 1 < len(rest):
                 opts[k] = rest[i + 1]
@@ -315,9 +387,11 @@ def parse_slash(text):
             act["all"] = True
         else:
             act["window"] = " ".join(words).lstrip("#")
-        for k in ("sticky", "from_current"):
+        for k in ("sticky", "from_current", "horizontal"):
             if opts.get(k):
                 act[k] = True
+        if opts.get("vertical"):
+            act["horizontal"] = False
         for k in ("max_height", "speed", "monitor"):
             if k in opts:
                 try:
@@ -350,8 +424,10 @@ def parse_slash(text):
         return [{"cmd": "open_folder"}]
     if cmd == "update":
         return [{"cmd": "update"}]
-    if cmd in ("settings", "clear", "help"):
+    if cmd in ("settings", "clear", "help", "login"):
         return [{"cmd": "_" + cmd}]
+    if cmd == "model":
+        return [{"cmd": "_model", "model": " ".join(words).strip()}]
     return None
 
 
@@ -1148,7 +1224,8 @@ class ChatPanel(tk.Frame):
                     target["content_only"] = True
                 if not target:
                     target = {"pick": "window"}
-            ov = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height")
+            ov = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height",
+                                    "horizontal")
                   if a.get(k) is not None}
             self.set_busy(True, self.t("running"))
             self.app.ai_capture(kind, target, ov, self._capture_done)
@@ -1213,6 +1290,10 @@ class ChatPanel(tk.Frame):
             self.clear()
         elif cmd == "_help":
             self.add("bot", self.t("help_text"))
+        elif cmd == "_login":
+            self.start_login()
+        elif cmd == "_model":
+            self.model_cmd(a.get("model") or "")
         self._tool_done(ok, detail, files=files)
         self.after(0, self._next)
 
@@ -1231,6 +1312,281 @@ class ChatPanel(tk.Frame):
                             files=res.get("files"))
             self._show_result(res)
         self.after(0, self._next)
+
+    # ---------- /login · /model (터미널 없이) ----------
+    def _later(self, fn, *a):
+        try:
+            self.after(0, lambda: fn(*a))
+        except (tk.TclError, RuntimeError):
+            pass
+
+    def _embed(self, w):
+        tx = self.text
+        tx.configure(state="normal")
+        tx.insert("end", "\n", ("bot",))
+        tx.window_create("end", window=w, padx=6, pady=4)
+        tx.configure(state="disabled")
+        tx.see("end")
+
+    def _card(self, title, hint):
+        card = tk.Frame(self.text, bg="white", highlightthickness=1,
+                        highlightbackground=MC["border"])
+        wl = max(160, self._bubble_wrap() + 20)
+        tk.Label(card, text=title, bg="white", fg=MC["text"], font=self.app.f_bold,
+                 anchor="w").pack(fill="x", padx=10, pady=(8, 2))
+        tk.Label(card, text=hint, bg="white", fg=MC["muted"], font=self.app.f_cap,
+                 justify="left", anchor="w", wraplength=wl).pack(fill="x", padx=10)
+        st = tk.Label(card, text="", bg="white", fg=MC["primary_hover"], font=self.app.f_cap,
+                      justify="left", anchor="w", wraplength=wl)
+        st.pack(fill="x", padx=10, pady=(4, 0))
+        card.bind("<MouseWheel>", self._wheel)
+        return card, st
+
+    def _btn(self, parent, text, kind, icon, cmd):
+        b = sc.RoundButton(parent, text=text, kind=kind, icon=icon, command=cmd)
+        b.configure(bg="white")
+        return b
+
+    def start_login(self):
+        """지금 쓰는 AI 에 로그인: 구독형은 그 도구의 로그인을 앱 안에서, API 는 키 입력."""
+        prof = A.active_profile(self.app.cfg)
+        if not prof:
+            self.add("err", self.t("need_setup"),
+                     links=[(self.t("btn_ai_settings"), self.open_settings)])
+            return
+        if prof.get("mode") != "sub":
+            self._login_key(prof)
+            return
+        prov = prof.get("provider")
+        info = A.SUB_PROVIDERS.get(prov, {})
+        if not A.find_cli(prov):
+            self.add("err", self.t("ai_err_install"),
+                     links=[(info.get("name", prov),
+                             lambda u=info.get("help"): u and webbrowser.open(u))])
+            return
+        self.add("sys", self.t("login_checking"))
+
+        def work():
+            st = A.login_status(prov)
+            self._later(self._login_checked, prof, st)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _login_checked(self, prof, st):
+        if st.get("ok"):
+            info = f" ({st['text']})" if st.get("text") else ""
+            self.ask_card(self.t("login_already", info=info),
+                          [(self.t("login_again"), "primary", "log-in",
+                            lambda: self._login_cli(prof)),
+                           (self.t("login_keep"), "secondary", "x",
+                            lambda: self.add("sys", self.t("login_kept")))])
+        else:
+            self._login_cli(prof)
+
+    def _login_cli(self, prof):
+        import re
+        prov = prof.get("provider")
+        old = getattr(self.app, "_ai_login", None)
+        if old is not None:
+            old.cancel()
+        name = A.SUB_PROVIDERS[prov]["name"].split(" (")[0]
+        kind = A.LOGIN_KIND.get(prov, "browser")
+        card, st = self._card(self.t("login_title", name=name), self.t("login_hint_" + kind))
+        st.configure(text=self.t("login_waiting"))
+        state = {"url": None, "code": None, "end": False, "timeout": False}
+        row = tk.Frame(card, bg="white")
+        row.pack(fill="x", padx=10, pady=(6, 8))
+        entry = ok_b = None
+        if kind == "code":
+            erow = tk.Frame(card, bg="white")
+            erow.pack(fill="x", padx=10, pady=(0, 8), before=row)
+            entry = tk.Entry(erow, width=30, font=self.app.f_text, relief="solid", bd=1)
+            entry.pack(side="left", fill="x", expand=True, ipady=3)
+            ok_b = self._btn(erow, self.t("login_ok_btn"), "primary", "check",
+                             lambda: send())
+            ok_b.pack(side="left", padx=(6, 0))
+            entry.bind("<Return>", lambda e: (send(), "break")[1])
+        open_b = self._btn(row, self.t("login_open"), "secondary", "external-link",
+                           lambda: state["url"] and webbrowser.open(state["url"]))
+        open_b.pack(side="left")
+        open_b.set_enabled(False)
+        cancel_b = self._btn(row, self.t("login_cancel"), "secondary", "x",
+                             lambda: sess.cancel())
+        cancel_b.pack(side="left", padx=(6, 0))
+        self._embed(card)
+
+        def send():
+            if entry is None or state["end"]:
+                return
+            code = entry.get().strip()
+            entry.delete(0, "end")                # 코드는 화면·기록에 남기지 않음
+            if code and sess.send_code(code):
+                st.configure(text=self.t("login_sent"))
+
+        def on_output(buf):
+            if state["end"]:
+                return
+            urls = A.find_urls(buf)
+            if urls and state["url"] is None:
+                state["url"] = urls[0]
+                open_b.set_enabled(True)
+                st.configure(text="")
+                if kind == "device":               # 기기 코드 방식은 앱이 주소를 열어 줌
+                    webbrowser.open(state["url"])
+            if kind == "device" and state["code"] is None:
+                m = re.search(r"\b[A-Z0-9]{4}-[A-Z0-9]{4}\b", buf)
+                if m:
+                    state["code"] = m.group(0)
+                    st.configure(text=state["code"], font=(sc.UI_FONT, 16, "bold"))
+            if entry is not None and state["url"]:
+                try:
+                    entry.focus_set()
+                except tk.TclError:
+                    pass
+
+        def on_done(rc, buf):
+            state["end"] = True
+            for b in (open_b, cancel_b, ok_b):
+                if b is not None:
+                    b.set_enabled(False)
+            if entry is not None:
+                entry.configure(state="disabled")
+            if getattr(self.app, "_ai_login", None) is sess:
+                self.app._ai_login = None
+            if rc == -1:
+                msg = self.t("login_timeout" if state["timeout"] else "login_cancelled")
+                st.configure(text=msg, fg=MC["muted"])
+                self.add("sys", msg)
+                return
+            if rc != 0:
+                st.configure(text=self.t("login_fail"), fg="#D32F2F")
+                tail = [ln for ln in (buf or "").strip().splitlines() if ln.strip()
+                        and "http" not in ln][-3:]
+                self.add("err", self.t("login_fail") + ("\n" + "\n".join(tail) if tail else ""))
+                return
+
+            def check():
+                s_ = A.login_status(prov)
+                self._later(done_ok, s_)
+            threading.Thread(target=check, daemon=True).start()
+
+        def done_ok(s_):
+            info = f" ({s_['text']})" if s_.get("ok") and s_.get("text") else ""
+            if s_.get("ok") is False:
+                st.configure(text=self.t("login_fail"), fg="#D32F2F")
+                self.add("err", self.t("login_fail"))
+                return
+            st.configure(text=self.t("login_done", info=info), fg="#2E7D32")
+            self.add("sys", self.t("login_done", info=info))
+            self.refresh_state()
+
+        self._login_send = send                     # [확인] 과 같은 동작(자체 점검용)
+        sess = A.CliLogin(prov, lambda b: self._later(on_output, b),
+                          lambda rc, b: self._later(on_done, rc, b))
+        try:
+            sess.start()
+        except (A.AIError, OSError) as e:
+            state["end"] = True
+            st.configure(text=self.t("login_fail"), fg="#D32F2F")
+            self.add("err", self.t("error", msg=str(e)))
+            return
+        self.app._ai_login = sess
+
+        def stop_late():
+            if sess.running():
+                state["timeout"] = True
+                sess.cancel()
+        self.after(10 * 60 * 1000, stop_late)       # 10분 안에 끝나지 않으면 멈춤
+        return sess
+
+    def _login_key(self, prof):
+        """API 연결: 채팅 안 카드에서 키 입력(가려서 표시, 암호화 저장)."""
+        prov = prof.get("provider")
+        info = A.API_PROVIDERS.get(prov, {})
+        card, st = self._card(self.t("key_title", name=A.profile_label(prof)),
+                              self.t("key_hint"))
+        erow = tk.Frame(card, bg="white")
+        erow.pack(fill="x", padx=10, pady=(6, 4))
+        entry = tk.Entry(erow, width=30, show="•", font=self.app.f_text, relief="solid", bd=1)
+        entry.pack(side="left", fill="x", expand=True, ipady=3)
+        row = tk.Frame(card, bg="white")
+        row.pack(fill="x", padx=10, pady=(2, 8))
+
+        def save():
+            key = entry.get().strip()
+            if not key and prov != "custom":
+                st.configure(text=self.t("key_empty"), fg="#D32F2F")
+                return
+            entry.delete(0, "end")                 # 키는 화면·기록에 남기지 않음
+            A.set_api_key(prof.get("id"), key)
+            entry.configure(state="disabled")
+            save_b.set_enabled(False)
+            st.configure(text=self.t("key_saved"), fg=MC["primary_hover"])
+            self.refresh_state()
+
+            def work():
+                try:
+                    r = A.test_connection(prof, key or None)
+                    self._later(lambda: st.configure(
+                        text=self.t("key_test_ok", sec=r.get("elapsed")), fg="#2E7D32"))
+                except Exception as e:
+                    self._later(lambda: (st.configure(text=self.t("login_fail"), fg="#D32F2F"),
+                                         self.add("err", self.t("ai_err_auth") + "\n"
+                                                  + str(e)[:200])))
+            threading.Thread(target=work, daemon=True).start()
+        save_b = self._btn(erow, self.t("key_save"), "primary", "key-round", save)
+        save_b.pack(side="left", padx=(6, 0))
+        entry.bind("<Return>", lambda e: (save(), "break")[1])
+        if info.get("key_url"):
+            self._btn(row, self.t("key_get"), "secondary", "external-link",
+                      lambda u=info["key_url"]: webbrowser.open(u)).pack(side="left")
+        self._embed(card)
+        entry.focus_set()
+        return entry, save
+
+    def model_cmd(self, name=""):
+        """/model: 목록에서 고르기 · '/model 이름' 바로 바꾸기."""
+        prof = A.active_profile(self.app.cfg)
+        if not prof:
+            self.add("err", self.t("need_setup"),
+                     links=[(self.t("btn_ai_settings"), self.open_settings)])
+            return
+        name = (name or "").strip()
+        if name:
+            self._set_model("" if name.lower() in ("default", "기본") else name)
+            return
+        cur = A.active_model(self.app.cfg) or self.t("model_default")
+        self.add("sys", self.t("model_cur", model=cur) + "  ·  " + self.t("model_loading"))
+
+        def work():
+            try:
+                ms = A.model_choices(prof)
+            except Exception:
+                ms = []
+            self._later(self._model_list, ms)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _model_list(self, ms):
+        if not ms:
+            self.add("err", self.t("model_none"))
+            return
+        cur = A.active_model(self.app.cfg)
+        self.add("bot", self.t("model_pick"))
+        links = [(("✓ " if not cur else "") + self.t("model_default"),
+                  lambda: self._set_model(""))]
+        for m in ms[:40]:
+            links.append((("✓ " if m == cur else "") + m, lambda m=m: self._set_model(m)))
+        self.add("mono", "", links=links)
+
+    def _set_model(self, m):
+        try:
+            A.set_active_model(self.app.cfg, m)
+        except A.AIError as e:
+            self.add("err", self.t("error", msg=str(e)))
+            return False
+        sc.save_cfg(self.app.cfg)
+        self.refresh_state()
+        self.add("sys", self.t("model_set", model=m or self.t("model_default")))
+        return True
 
     # ---------- 업데이트(묻고 나서) / 옵션 변경 ----------
     def _check_update_card(self):
@@ -1310,7 +1666,7 @@ class ChatPanel(tk.Frame):
         if not cands:
             return False, self.t("win_not_found", q=",".join(a.get("choices", [])))
         kind = "scroll" if a.get("scroll", True) else "shot"
-        base = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height",
+        base = {k: a[k] for k in ("sticky", "from_current", "speed", "max_height", "horizontal",
                                   "content_only") if a.get(k) is not None}
         self.add("bot", self.t("choose_title"))
         for w in cands:

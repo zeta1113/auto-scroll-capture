@@ -7,6 +7,8 @@
   --sticky        : 테스트 창에 중간부터 상단에 붙는 고정(sticky) 바 표시(GitHub 처럼)
   --right-edge    : 4줄마다 오른쪽 끝까지 닿는 파란 띠(카카오톡 말풍선처럼) — 결과 오른쪽 끝에 남는지 검사
   --chrome        : Tk 창 대신 실제 Chrome 으로 테스트 페이지(고정 바 포함)를 열어 캡처
+  --hchrome       : 가로 스크롤 캡처 — 열마다 표식(빨강+8칸, 세로)을 넣은 넓은 페이지를 Chrome 으로
+                    열어 왼쪽→오른쪽으로 캡처하고, 결과를 전치해 1~N 번 열을 같은 방식으로 검사
   --url URL       : 실제 웹페이지를 Chrome 으로 열어 '창 전체'(윈도우 스크롤처럼) 캡처
                     (줄 표식 검사 없이 결과 이미지·통계만 — 눈으로 비교용)
   --page NAME     : tools/test_pages.py 의 시험 페이지(wp_tall·wp_short·wp_pin·inner·center)를 Chrome 으로
@@ -138,6 +140,31 @@ def _html():
             + "".join(rows) + "<div style='height:40px'></div></body></html>")
 
 
+def _hhtml():
+    """가로 시험 페이지: 열(폭 28px)마다 맨 위 빨강 + 흑백 8칸(열 번호, 위→아래).
+    20번 열 다음에 왼쪽에 붙는 고정(sticky) 세로 막대."""
+    cols = []
+    for i in range(1, N_LINES + 1):
+        cells = '<i class="r"></i>' + "".join(
+            '<i class="k"></i>' if b else '<i class="w"></i>' for b in _bits(i))
+        cols.append(f'<div class="c">{cells}<b>{i}</b></div>')
+        if i == BAR_AFTER:
+            cols.append('<div id="bar">STICKY</div>')
+    return ("<!doctype html><html><head><meta charset='utf-8'>"
+            "<title>ScrollCapture Horizontal Test</title><style>"
+            "html,body{margin:0;height:100%;overflow-y:hidden}"
+            "body{font:12px monospace;background:#fff;display:flex;flex-direction:row}"
+            ".c{display:flex;flex-direction:column;width:28px;flex:none;padding-top:30px}"
+            f"i{{display:block;width:28px;height:{CELL}px;flex:none}}"
+            ".r{background:#ff0000}.k{background:#000}.w{background:#fff}"
+            "b{font-weight:normal;writing-mode:vertical-rl;margin-top:8px}"
+            "#bar{position:sticky;left:0;width:36px;flex:none;background:#ff8c00;"
+            "writing-mode:vertical-rl;font-weight:bold;z-index:2}"
+            "#pad{width:160px;flex:none;background:#f4f4f4}"
+            "</style></head><body><div id='pad'>left area</div>"
+            + "".join(cols) + "<div style='width:40px;flex:none'></div></body></html>")
+
+
 def _chrome_path():
     cands = ([r"C:\Program Files\Google\Chrome\Application\chrome.exe",
               r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
@@ -256,14 +283,14 @@ def start_chrome_url(url):
     return proc, None
 
 
-def start_chrome():
+def start_chrome(horizontal=False):
     exe = _chrome_path()
     if not exe:
         return None, None
     tmp = tempfile.mkdtemp(prefix="sc_chrome_")
     page = os.path.join(tmp, "test.html")
     with open(page, "w", encoding="utf-8") as f:
-        f.write(_html())
+        f.write(_hhtml() if horizontal else _html())
     url = "file:///" + page.replace("\\", "/").lstrip("/")
     proc = subprocess.Popen([
         exe, f"--user-data-dir={os.path.join(tmp, 'profile')}",
@@ -279,6 +306,8 @@ def start_chrome():
             time.sleep(2.0)
             r = _find_chrome_window()
             x, y, w, h = r
+            if horizontal:      # 본문 영역(탭/주소창 아래, 아래쪽 가로 스크롤바 위)
+                return proc, (x + 8, y + 130, w - 24, h - 170)
             # 페이지 본문 영역(탭/주소창 아래, 오른쪽 스크롤바 앞)
             return proc, (x + 8, y + 130, w - 40, h - 150)
     return proc, None
@@ -397,7 +426,8 @@ def main():
     out = args[0] if args else os.path.join(HERE, "engine_test.png")
     stop_after, cancel_after = _arg("--stop-after"), _arg("--cancel-after")
     sticky = "--sticky" in sys.argv
-    use_chrome = "--chrome" in sys.argv
+    horizontal = "--hchrome" in sys.argv
+    use_chrome = "--chrome" in sys.argv or horizontal
     right_edge = "--right-edge" in sys.argv
     if not os.environ.get("SC_LOG"):          # 캡처 기록(고정 영역 판단 등)을 결과와 함께 출력
         os.environ["SC_LOG"] = os.path.splitext(out)[0] + "_log.txt"
@@ -422,7 +452,7 @@ def main():
                 return 0
             cell = CELL
         elif use_chrome:
-            p, region = start_chrome()
+            p, region = start_chrome(horizontal)
             if region is None:
                 print("SKIP: Chrome not available")
                 return 0
@@ -500,7 +530,8 @@ def main():
         try:
             # 앱 옵션 재현: --opt-sticky(고정 메뉴 처리 켬), --speed 0.5 등
             opts = {"auto_top": True, "speed": float(_sarg("--speed") or 1.0),
-                    "handle_sticky": "--opt-sticky" in sys.argv}
+                    "handle_sticky": "--opt-sticky" in sys.argv,
+                    "horizontal": horizontal}
             if ctl:
                 opts["control"] = ctl
             img = sc.capture_scrolling_region(region, lambda m: None, opts)
@@ -519,6 +550,12 @@ def main():
         ok_w, buf = cv2.imencode(".png", img)
         if ok_w:
             buf.tofile(out)
+        if horizontal:          # 결과를 전치하면 세로 시험과 같은 모양(열 → 줄)
+            import numpy as np
+            print(f"horizontal result: {img.shape[1]}x{img.shape[0]} "
+                  f"(region {region[2]}x{region[3]})", flush=True)
+            img = np.ascontiguousarray(img.transpose(1, 0, 2))
+            region = (region[1], region[0], region[3], region[2])
         scale = img.shape[1] / float(region[2])
         ratio = img.shape[0] / (region[3] * scale)
         print(f"result: {img.shape[1]}x{img.shape[0]}  scale={scale:.2f}  "

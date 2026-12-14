@@ -417,11 +417,18 @@ KC_PAGE_DOWN, KC_PAGE_UP = 121, 116
 SCROLL_SIGN = [1]   # 스크롤 방향 보정(마우스 방향 반전 유틸 등으로 뒤집혀 있으면 -1)
 
 
+HORIZ = [False]     # 가로 스크롤 캡처 중이면 True(휠 둘째 축 · ←/→ 키)
+
+
 def _scroll_event(cx, cy, notches, ref=None):
-    """notches > 0 = 위로, < 0 = 아래로 (Windows 휠과 같은 부호)."""
-    ev = Quartz.CGEventCreateScrollWheelEvent(
-        None, Quartz.kCGScrollEventUnitPixel, 1,
-        int(notches * SCROLL_PX_PER_NOTCH * SCROLL_SIGN[0]))
+    """notches > 0 = 위로(가로: 왼쪽), < 0 = 아래로(가로: 오른쪽) (Windows 휠과 같은 부호)."""
+    v = int(notches * SCROLL_PX_PER_NOTCH * SCROLL_SIGN[0])
+    if HORIZ[0]:
+        ev = Quartz.CGEventCreateScrollWheelEvent(
+            None, Quartz.kCGScrollEventUnitPixel, 2, 0, v)
+    else:
+        ev = Quartz.CGEventCreateScrollWheelEvent(
+            None, Quartz.kCGScrollEventUnitPixel, 1, v)
     Quartz.CGEventSetLocation(ev, Quartz.CGPointMake(cx, cy))
     if ref is not None:
         try:
@@ -519,12 +526,16 @@ def restore_pointer():
 
 
 KC_DOWN, KC_UP = 125, 126
+KC_RIGHT, KC_LEFT = 124, 123
 
 
 def key_page(ref, down, notches=1):
     """방향키(↓/↑)를 notches×2 번 대상 앱에 전달.
     (PageDown 은 한 번에 화면 대부분을 넘겨 이어 붙이기가 깨지므로 작은 단위로)"""
-    kc = KC_DOWN if down else KC_UP
+    if HORIZ[0]:
+        kc = KC_RIGHT if down else KC_LEFT
+    else:
+        kc = KC_DOWN if down else KC_UP
     for _ in range(min(12, max(1, abs(int(notches)) * 2))):
         for is_down in (True, False):
             ev = Quartz.CGEventCreateKeyboardEvent(None, kc, is_down)

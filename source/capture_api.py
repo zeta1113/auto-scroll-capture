@@ -592,13 +592,17 @@ class _nolock:
 
 def scroll(target, out=None, fmt=None, clipboard=False, split=0, sticky=None,
            from_current=False, speed=None, point=None, max_height=0,
-           timeout=300, log=None, status_cb=None, control=None, lock=True):
-    """스크롤 캡처. sticky/speed 를 주지 않으면 앱 설정값을 따른다."""
+           timeout=300, log=None, status_cb=None, control=None, lock=True,
+           horizontal=None):
+    """스크롤 캡처. sticky/speed/horizontal 을 주지 않으면 앱 설정값을 따른다.
+    horizontal=True 면 왼쪽→오른쪽으로 스크롤(max_height 는 결과 '너비' 제한)."""
     t0 = time.time()
     _check_permission()
     cfg = sc.load_cfg()
     if sticky is None:
         sticky = bool(cfg.get("sticky", False))
+    if horizontal is None:
+        horizontal = bool(cfg.get("horizontal", False))
     if speed is None:
         speed = sc.capture_speed(cfg)        # 속도 조절을 끄면 1x
     speed = max(0.5, min(3.0, float(speed)))
@@ -608,7 +612,8 @@ def scroll(target, out=None, fmt=None, clipboard=False, split=0, sticky=None,
         region, h, desc = resolve_target(target)
         ctl = control or sc.CaptureControl()
         opts = {"auto_top": not from_current, "handle_sticky": bool(sticky),
-                "hide_mouse": True, "speed": speed, "control": ctl}
+                "hide_mouse": True, "speed": speed, "control": ctl,
+                "horizontal": bool(horizontal)}
         if point:
             if isinstance(point, str):
                 point = [int(float(v)) for v in point.split(",")]
@@ -639,7 +644,10 @@ def scroll(target, out=None, fmt=None, clipboard=False, split=0, sticky=None,
             if timer:
                 timer.cancel()
         warns = []
-        if max_height and img.shape[0] > int(max_height):
+        if max_height and horizontal and img.shape[1] > int(max_height):
+            img = img[:, :int(max_height)]
+            warns.append("cut at max_height (width)")
+        elif max_height and not horizontal and img.shape[0] > int(max_height):
             img = img[:int(max_height)]
             warns.append("cut at max_height")
         elif ctl.stopped:
@@ -651,6 +659,7 @@ def scroll(target, out=None, fmt=None, clipboard=False, split=0, sticky=None,
         return _result("scroll", img, paths, t0,
                        {"target": desc, "region": list(region),
                         "sticky": bool(sticky), "from_current": bool(from_current),
+                        "direction": "horizontal" if horizontal else "vertical",
                         "methods": dict(getattr(sc, "METHOD_STATS", {}))}, warns)
 
 
@@ -733,6 +742,7 @@ OPTIONS = {
     # 이름: (설정 키, 종류, 설명)
     "scroll_top": ("scroll_top", "bool", "scroll to the top before a scrolling capture"),
     "sticky": ("sticky", "bool", "handle fixed (sticky) menus/headers"),
+    "horizontal": ("horizontal", "bool", "scroll sideways (left -> right) instead of down"),
     "hide_app": ("hide_app", "bool", "hide the app window while capturing"),
     "hide_mouse": ("hide_mouse", "bool", "hide the mouse pointer while capturing"),
     "auto_copy": ("auto_copy", "bool", "copy each capture to the clipboard"),
@@ -747,6 +757,7 @@ OPTIONS = {
     "tray": ("tray", "bool", "keep running in the tray when the window is closed"),
     "auto_update": ("auto_update", "bool", "download new versions and ask to install"),
     "ai_enabled": ("ai.enabled", "bool", "show the AI Assistant chat panel"),
+    "ai_model": ("ai.model", "model", "model of the AI connection in use (empty = its default)"),
     "autostart": (None, "autostart", "start the app when the user signs in"),
 }
 
@@ -758,6 +769,9 @@ def _opt_value(cfg, name):
         return autostart.is_enabled()
     if key == "ai.enabled":
         return bool((cfg.get("ai") or {}).get("enabled"))
+    if key == "ai.model":
+        import ai_assist as A
+        return A.active_model(cfg)
     if kind == "speedon":
         return sc.speed_enabled(cfg)
     v = cfg.get(key, sc.DEFAULT_CFG.get(key))
@@ -809,6 +823,11 @@ def _parse(kind, value):
             raise ApiError("bad_args", f"'{value}' is not a speed")
         vals = sc.SPEED_VALUES
         return min(range(len(vals)), key=lambda i: abs(vals[i] - f))
+    if kind == "model":
+        import ai_assist as A
+        if v and not A.valid_model(v):
+            raise ApiError("bad_args", f"'{value}' is not a model name")
+        return v
     if kind == "lang":
         if v not in ("ko", "en", "ja", "zh"):
             raise ApiError("bad_args", "lang must be ko, en, ja or zh")
@@ -839,6 +858,12 @@ def config_set(name, value):
             ai = dict(cfg.get("ai") or {})
             ai["enabled"] = val
             cfg["ai"] = ai
+        elif key == "ai.model":
+            import ai_assist as A
+            try:
+                A.set_active_model(cfg, val)
+            except A.AIError as e:
+                raise ApiError("bad_args", str(e), hint="add an AI connection in AI settings")
         else:
             cfg[key] = val
             if kind == "speed":              # 속도를 정하면 속도 조절도 켬
