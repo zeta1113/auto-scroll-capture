@@ -9155,7 +9155,8 @@ def _selftest(app, out_path):
         import ai_assist as A
         import ai_ui
         import capture_api as api
-        if app.chat is None:
+        opened = app.chat is None
+        if opened:
             app.opt_ai.set(True)
             app._toggle_ai()
             app.root.update()
@@ -9273,6 +9274,10 @@ def _selftest(app, out_path):
             save_cfg(app.cfg)
             # 시험이 직접 쓴 설정 파일을 '외부 변경'으로 다시 읽지 않게(뒤 시험의 저장 폴더 유지)
             app._cfg_mtime = app._cfg_stamp()
+            if opened:                              # 열었던 AI 패널을 원래대로(뒤 시험 화면 유지)
+                app.opt_ai.set(False)
+                app._toggle_ai()
+                app.root.update()
             shutil.rmtree(tmp, ignore_errors=True)
 
     check("ai_login_model", _ai_login_model)
@@ -9491,6 +9496,11 @@ def _selftest(app, out_path):
     def region_drag_test():
         def drive():
             time.sleep(2.0)
+            for _ in range(80):                     # 선택 화면이 뜬 뒤 시작(느린 CI)
+                if _ACTIVE_OVERLAY[0] is not None:
+                    break
+                time.sleep(0.1)
+            time.sleep(0.5)
             mouse("move", X1, Y1)
             time.sleep(0.3)
             mouse("down", X1, Y1)
