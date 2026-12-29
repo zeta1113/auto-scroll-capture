@@ -1,0 +1,8 @@
+1798535910.28 version=1.10.0 sticky=False speed=1.0 auto_top=True horizontal=True
+1798535910.73 start region=(170, 48, 468, 976) img=468x976 sc=1 hwnd=1310840 methods=['send', 'key', 'wheel'] notches=2 wait=0.35
+1798535914.04 probe -> None moved=None methods=['send', 'key', 'wheel']
+1798535927.25 bands top=0 bot=0 left=0 right=0 downs=0 ups=0 replay=False
+1798535931.20 a m=send st=0 delta=0 score=1.000 off=0
+1798535931.79 a m=key st=0 delta=0 score=1.000 off=0
+1798535932.35 a m=wheel st=0 delta=0 score=1.000 off=0
+1798535933.56 c end (no crossing) off=0

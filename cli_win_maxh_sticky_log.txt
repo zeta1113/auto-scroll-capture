@@ -1,0 +1,15 @@
+1798535886.42 version=1.10.0 sticky=True speed=1.0 auto_top=True horizontal=False
+1798535886.88 start region=(47, 40, 977, 631) img=977x631 sc=1 hwnd=1310840 methods=['send', 'key', 'wheel'] notches=2 wait=0.35
+1798535887.37 probe send: change box None
+1798535887.74 probe -> send moved=400 methods=['send']
+1798535887.74 adapt per_notch=200px -> notches=1 top=2
+1798535890.53 re-probe at top -> moved=228 notches=1
+1798535892.87 bands top=122 bot=0 left=9 right=287 downs=3 ups=0 replay=False
+1798535904.25 a m=send st=0 delta=200 score=1.000 off=0
+1798535904.73 a m=send st=0 delta=200 score=1.000 off=200
+1798535905.22 a m=send st=0 delta=200 score=1.000 off=400
+1798535905.70 a m=send st=0 delta=200 score=1.000 off=600
+1798535906.19 a m=send st=0 delta=200 score=1.000 off=800
+1798535906.21 max height reached 1509
+1798535906.21 right band 287: moved rows 45/1236 -> content, clear 0 cols
+1798535906.21 done 977x1631

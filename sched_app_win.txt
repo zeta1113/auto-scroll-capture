@@ -1,0 +1,12 @@
+PASS app starts in tray
+PASS hidden in tray
+PASS second launch exits  (code 0, 0.4s)
+PASS first app comes up
+PASS --new-window opens another
+D:\a\auto-scroll-capture\auto-scroll-capture\source\scroll_capture.py:1287: DeprecationWarning: mss.mss is deprecated and will be removed in a future release; use mss.MSS instead
+  return mss.mss()
+PASS monitor schedule
+D:\a\auto-scroll-capture\auto-scroll-capture\source\scroll_capture.py:1287: DeprecationWarning: mss.mss is deprecated and will be removed in a future release; use mss.MSS instead
+  return mss.mss()
+PASS new window takes over
+ALL PASS
