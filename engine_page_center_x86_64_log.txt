@@ -1,0 +1,23 @@
+1798536652.24 version=1.10.0 sticky=False speed=1.0 auto_top=True horizontal=False
+1798536652.88 start region=(40, 40, 1240, 900) img=1240x900 sc=1 hwnd=WinRef(pid=20684, wid=115, rect=(40, 40, 1240, 900)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1798536660.11 probe -> wheel moved=160 methods=['wheel', 'send', 'key', 'hid']
+1798536660.12 adapt per_notch=80px -> notches=3 top=7
+1798536671.07 bands top=58 bot=0 left=257 right=164 downs=3 ups=0 replay=True
+1798536673.34 inner box (85, 842, 257, 996) at (660,519) -> (1076, 519)
+1798536674.08 inner box: nothing moved at (1076,519) -> back to (660, 519, True), inner check off
+1798536674.94 a m=wheel st=93 delta=240 score=0.986 off=720
+1798536676.12 a m=wheel st=93 delta=240 score=0.988 off=960
+1798536677.26 a m=wheel st=93 delta=240 score=0.988 off=1200
+1798536678.47 a m=wheel st=93 delta=240 score=0.987 off=1440
+1798536679.64 a m=wheel st=93 delta=240 score=0.987 off=1680
+1798536680.72 a m=wheel st=93 delta=240 score=0.989 off=1920
+1798536681.77 a m=wheel st=93 delta=240 score=0.991 off=2160
+1798536682.88 a m=wheel st=93 delta=23 score=0.984 off=2400
+1798536682.88 adapt notches 3 -> 12 (delta=23)
+1798536684.12 a m=wheel st=0 delta=0 score=1.000 off=2423
+1798536685.07 a m=send st=0 delta=0 score=1.000 off=2423
+1798536686.19 a m=key st=0 delta=0 score=1.000 off=2423
+1798536687.21 a m=hid st=0 delta=0 score=1.000 off=2423
+1798536690.03 c end (no crossing) off=2423
+1798536690.03 right band 164: moved rows 0/5307 -> scrollbar, clear 0 cols
+1798536690.05 done 1240x3323

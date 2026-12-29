@@ -1,0 +1,22 @@
+1798536535.88 version=1.10.0 sticky=False speed=1.0 auto_top=True horizontal=False
+1798536536.47 start region=(40, 40, 1240, 900) img=1240x900 sc=1 hwnd=WinRef(pid=17844, wid=99, rect=(40, 40, 1240, 900)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1798536539.05 probe key: change box None
+1798536539.84 probe -> key moved=160 methods=['key', 'send']
+1798536539.84 adapt per_notch=80px -> notches=3 top=7
+1798536546.97 bands top=90 bot=0 left=20 right=27 downs=3 ups=0 replay=True
+1798536548.12 a m=key st=0 delta=240 score=1.000 off=720
+1798536549.24 a m=key st=0 delta=240 score=1.000 off=960
+1798536550.33 a m=key st=0 delta=240 score=1.000 off=1200
+1798536551.27 a m=key st=0 delta=240 score=1.000 off=1440
+1798536552.44 a m=key st=0 delta=240 score=1.000 off=1680
+1798536553.42 a m=key st=0 delta=240 score=1.000 off=1920
+1798536554.64 a m=key st=0 delta=240 score=1.000 off=2160
+1798536555.68 a m=key st=0 delta=240 score=1.000 off=2400
+1798536556.74 a m=key st=0 delta=240 score=1.000 off=2640
+1798536557.84 a m=key st=0 delta=240 score=1.000 off=2880
+1798536558.85 a m=key st=0 delta=167 score=1.000 off=3120
+1798536559.92 a m=key st=0 delta=0 score=1.000 off=3287
+1798536560.67 a m=send st=0 delta=0 score=1.000 off=3287
+1798536563.90 c end (no crossing) off=3287
+1798536563.90 right band 19: moved rows 0/7483 -> scrollbar, clear 14 cols
+1798536563.92 done 1240x4187

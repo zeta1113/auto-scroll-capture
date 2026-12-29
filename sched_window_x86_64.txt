@@ -1,0 +1,24 @@
+PASS app starts in tray
+PASS clock window  ([{'id': 175, 'title': 'SC Clock Page', 'app': 'Google Chrome', 'pid': 32645, 'x': 60, 'y': 60, 'w': 1000, 'h': 640, 'minimized': False, 'monitor': 1}])
+PASS schedule add  ({'ok': True, 'command': 'schedule add', 'schedule': {'id': 'S00001', 'name': '시계 창', 'status': 'running', 'active': True, 'period': 'Every 2 seconds', 'period_detail': {'kind': 'second', 'every': 2, 'time': '00:00:00'}, 'target': {'type': 'window', 'id': 175, 'app': 'Google Chrome', 'title': 'SC Clo)
+PASS folder = save dir > name  (/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/sc_sched_nct30re5/captures/시계 창)
+PASS visible window  (files=2 lag=[1, 1])
+PASS visible window: left alone  (notes 0, Google Chrome -> Google Chrome)
+PASS visible window is not 'covered'  ([('Window Server', 2147483630, (1754, 3, 10, 18)), ('Python', 25, (1668, 0, 34, 24)), ('Spotlight', 25, (1702, 0, 31, 24)), ('Control Center', 25, (1733, 0, 34, 24)), ('Control Center', 25, (1767, 0, 153, 24)), ('Window Server', 24, (0, 0, 1920, 24)), ('Dock', 20, (0, 0, 1920, 1080)), ('Google Chrome', 0, (60, 60, 1000, 640))])
+PASS covered window  (files=2 lag=[0, 1])
+INFO cover seen in (np.int64(23), 51)
+PASS focus stays  (Google Chrome -> Google Chrome)
+PASS sccap shot covered  (clock 4014 None)
+PASS covered_long window  (files=2 lag=[0, 0])
+PASS minimized window  (files=2 lag=[1, 0])
+PASS schedule stop
+PASS no capture after stop
+PASS schedule set  ({'ok': True, 'command': 'schedule set', 'schedule': {'id': 'S00001', 'name': '시계 창 2', 'status': 'stopped', 'active': False, 'period': 'Every 2 seconds', 'period_detail': {'kind': 'second', 'every': 2)
+PASS monitor schedule jpg  (['시계 창 2_2026-12-29.jpg', '시계 창 2_2026-12-29_2.jpg'])
+PASS delete refused  ({'code': 'not_allowed', 'message': 'schedules can only be deleted in the app', 'hint': "the user can delete it in the sc)
+PASS add with missing window refused  ({'code': 'window_not_found', 'message': "no window matches 'SC Clock Page'", 'hint': 'run `sccap windows` to see window )
+PASS log search  ([S00001] 시계 창 2 캡처 시계 창 2_2026-12-29_4.jpg)
+PASS log program  (['시작 v1.10.0'])
+PASS no 'older picture' notes  (0)
+errors: []
+ALL PASS
