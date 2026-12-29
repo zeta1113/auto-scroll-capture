@@ -1,0 +1,30 @@
+1798532338.30 version=1.10.0 sticky=True speed=1.0 auto_top=True horizontal=False
+1798532338.79 start region=(0, 25, 1024, 684) img=1024x684 sc=1 hwnd=WinRef(pid=7653, wid=64, rect=(0, 25, 1024, 684)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1798532341.09 probe key: change box None
+1798532341.97 probe -> key moved=160 methods=['key', 'send']
+1798532341.97 adapt per_notch=80px -> notches=2 top=5
+1798532351.23 bands top=122 bot=0 left=8 right=27 downs=3 ups=0 replay=False
+1798532385.34 a m=key st=0 delta=160 score=1.000 off=0
+1798532386.50 a m=key st=0 delta=160 score=1.000 off=160
+1798532387.47 a m=key st=0 delta=160 score=1.000 off=320
+1798532388.44 a m=key st=0 delta=160 score=1.000 off=480
+1798532389.49 a m=key st=0 delta=160 score=1.000 off=640
+1798532390.47 a m=key st=0 delta=160 score=1.000 off=800
+1798532391.57 a m=key st=0 delta=160 score=1.000 off=960
+1798532392.55 a m=key st=0 delta=160 score=1.000 off=1120
+1798532393.56 a m=key st=0 delta=160 score=1.000 off=1280
+1798532394.44 a m=key st=0 delta=160 score=1.000 off=1440
+1798532395.34 a m=key st=0 delta=160 score=1.000 off=1600
+1798532396.40 a m=key st=0 delta=160 score=1.000 off=1760
+1798532397.43 a m=key st=0 delta=160 score=1.000 off=1920
+1798532398.49 a m=key st=0 delta=160 score=1.000 off=2080
+1798532399.44 a m=key st=0 delta=160 score=1.000 off=2240
+1798532400.41 a m=key st=0 delta=160 score=1.000 off=2400
+1798532401.46 a m=key st=0 delta=160 score=1.000 off=2560
+1798532402.51 a m=key st=0 delta=160 score=1.000 off=2720
+1798532403.52 a m=key st=0 delta=95 score=1.000 off=2880
+1798532404.30 a m=key st=0 delta=0 score=1.000 off=2975
+1798532404.89 a m=send st=0 delta=0 score=1.000 off=2975
+1798532408.31 c end (no crossing) off=2975
+1798532408.31 right band 27: moved rows 0/7301 -> scrollbar, clear 14 cols
+1798532408.32 done 1024x3659

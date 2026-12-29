@@ -1,0 +1,33 @@
+1798532690.03 version=1.10.0 sticky=True speed=1.0 auto_top=True horizontal=False
+1798532690.54 start region=(0, 25, 1024, 684) img=1024x684 sc=1 hwnd=WinRef(pid=16766, wid=112, rect=(0, 25, 1024, 684)) methods=['send', 'key', 'hid', 'wheel'] notches=2 wait=0.35
+1798532692.93 probe key: change box None
+1798532693.65 probe -> key moved=160 methods=['key', 'send']
+1798532693.65 adapt per_notch=80px -> notches=2 top=5
+1798532702.63 bands top=90 bot=0 left=20 right=27 downs=3 ups=0 replay=False
+1798532736.63 a m=key st=0 delta=160 score=1.000 off=0
+1798532737.66 a m=key st=0 delta=160 score=1.000 off=160
+1798532738.70 a m=key st=0 delta=160 score=1.000 off=320
+1798532739.81 a m=key st=0 delta=160 score=1.000 off=480
+1798532740.70 a m=key st=0 delta=160 score=1.000 off=640
+1798532741.71 a m=key st=0 delta=160 score=1.000 off=800
+1798532742.78 a m=key st=0 delta=160 score=1.000 off=960
+1798532743.74 a m=key st=0 delta=160 score=1.000 off=1120
+1798532744.82 a m=key st=0 delta=160 score=1.000 off=1280
+1798532745.69 a m=key st=0 delta=160 score=1.000 off=1440
+1798532746.52 a m=key st=0 delta=160 score=1.000 off=1600
+1798532747.47 a m=key st=0 delta=160 score=1.000 off=1760
+1798532748.54 a m=key st=0 delta=160 score=1.000 off=1920
+1798532749.69 a m=key st=0 delta=160 score=1.000 off=2080
+1798532750.82 a m=key st=0 delta=160 score=1.000 off=2240
+1798532751.83 a m=key st=0 delta=160 score=1.000 off=2400
+1798532752.86 a m=key st=0 delta=160 score=1.000 off=2560
+1798532753.87 a m=key st=0 delta=160 score=1.000 off=2720
+1798532754.84 a m=key st=0 delta=160 score=1.000 off=2880
+1798532755.96 a m=key st=0 delta=160 score=1.000 off=3040
+1798532757.08 a m=key st=0 delta=160 score=1.000 off=3200
+1798532758.18 a m=key st=0 delta=143 score=1.000 off=3360
+1798532759.35 a m=key st=0 delta=0 score=1.000 off=3503
+1798532760.03 a m=send st=0 delta=0 score=1.000 off=3503
+1798532763.55 c end (no crossing) off=3503
+1798532763.56 right band 27: moved rows 0/9131 -> scrollbar, clear 14 cols
+1798532763.58 done 1024x4187
