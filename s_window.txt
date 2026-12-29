@@ -1,0 +1,26 @@
+PASS app starts in tray
+PASS clock window  ([{'id': 131746, 'title': 'SC Clock Page - Google Chrome', 'app': 'chrome', 'pid': 1992, 'x': 67, 'y': 60, 'w': 986, 'h': 633, 'minimized': False, 'mon)
+PASS schedule add  ({'ok': True, 'command': 'schedule add', 'schedule': {'id': 'S00001', 'name': '시계 창', 'status': 'running', 'active': True, 'period': 'Every 2 seconds', 'period_detail': {'kind': 'second', 'every': 2, 'time': '00:00:00'}, 'target': {'type': 'window', 'id': 131746, 'app': 'chrome', 'title': 'SC Clock P)
+PASS folder = save dir > name  (C:\Users\RUNNER~1\AppData\Local\Temp\sc_sched_7tqrwvot\captures\시계 창)
+PASS visible window  (files=2 lag=[0, 0])
+PASS visible window: left alone  (notes 0, SC Clock Page - Google Chrome -> SC Clock Page - Google Chrome)
+D:\a\auto-scroll-capture\auto-scroll-capture\source\scroll_capture.py:1287: DeprecationWarning: mss.mss is deprecated and will be removed in a future release; use mss.MSS instead
+  return mss.mss()
+PASS covered window  (files=2 lag=[1, 0])
+PASS screen does not change while capturing  ((np.int64(99), 99))
+PASS focus stays  (SC Cover -> SC Cover)
+PASS sccap shot covered  (clock 3157 None)
+PASS covered_long window  (files=2 lag=[0, 0])
+PASS minimized window  (files=2 lag=[0, 0])
+PASS still minimized
+PASS schedule stop
+PASS no capture after stop
+PASS schedule set  ({'ok': True, 'command': 'schedule set', 'schedule': {'id': 'S00001', 'name': '시계 창 2', 'status': 'stopped', 'active': False, 'period': 'Every 2 seconds', 'period_detail': {'kind': 'second', 'every': 2)
+PASS monitor schedule jpg  (['시계 창 2_2026-12-29.jpg', '시계 창 2_2026-12-29_2.jpg'])
+PASS delete refused  ({'code': 'not_allowed', 'message': 'schedules can only be deleted in the app', 'hint': "the user can delete it in the sc)
+PASS add with missing window refused  ({'code': 'window_not_found', 'message': "no window matches 'SC Clock Page'", 'hint': 'run `sccap windows` to see window )
+PASS log search  ([S00001] 시계 창 2 캡처 시계 창 2_2026-12-29_2.jpg)
+PASS log program  (['시작 v1.9.0'])
+PASS no 'older picture' notes  (0)
+errors: []
+ALL PASS
