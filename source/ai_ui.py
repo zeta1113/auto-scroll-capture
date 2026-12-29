@@ -152,11 +152,10 @@ S = {
         "key_hint": "키는 이 PC 에 암호화해 저장하며 화면·대화 기록에 남지 않습니다.",
         "key_get": "키 발급 페이지",
         "key_save": "저장",
-        "key_saved": "API 키를 저장했습니다. 연결을 시험하는 중…",
+        "key_stored": "API 키를 저장했습니다. 연결을 시험하는 중…",
         "key_test_ok": "연결되었습니다 ({sec}초).",
         "key_empty": "키를 입력해 주세요.",
         "model_cur": "지금 모델: {model}",
-        "model_default": "기본",
         "model_loading": "모델 목록을 불러오는 중…",
         "model_pick": "모델을 고르세요(누르면 바로 바뀜):",
         "model_set": "모델을 '{model}'(으)로 바꿨습니다.",
@@ -171,6 +170,10 @@ S = {
         "upd_latest": "최신 버전입니다 (v{cur}).",
         "upd_started": "업데이트를 설치합니다. 잠시 후 다시 시작됩니다.",
         "opt_changed": "{name} = {value}",
+        "sched_done": "[{id}] {name} — {what}\n{period} · {target}\n다음 캡처: {next}",
+        "sched_add": "스케줄을 등록했습니다", "sched_update": "스케줄을 수정했습니다",
+        "sched_start": "스케줄을 시작했습니다", "sched_stop": "스케줄을 중지했습니다",
+        "sched_open": "스케줄 목록",
         "c_update": "업데이트", "c_update_h": "새 버전을 확인하고, 물어본 뒤 설치합니다.",
         "c_update_u": "/update",
         "win_not_found": "'{q}' 창을 찾지 못했습니다.",
@@ -283,11 +286,10 @@ S = {
         "key_hint": "The key is stored encrypted on this PC and never shown in the chat or its history.",
         "key_get": "Get a key",
         "key_save": "Save",
-        "key_saved": "API key saved. Testing the connection…",
+        "key_stored": "API key saved. Testing the connection…",
         "key_test_ok": "Connected ({sec}s).",
         "key_empty": "Please enter a key.",
         "model_cur": "Current model: {model}",
-        "model_default": "default",
         "model_loading": "Loading the model list…",
         "model_pick": "Choose a model (click to switch):",
         "model_set": "Model changed to '{model}'.",
@@ -301,6 +303,10 @@ S = {
         "upd_latest": "You have the latest version (v{cur}).",
         "upd_started": "Installing the update. The app will restart shortly.",
         "opt_changed": "{name} = {value}",
+        "sched_done": "[{id}] {name} — {what}\n{period} · {target}\nNext capture: {next}",
+        "sched_add": "schedule added", "sched_update": "schedule changed",
+        "sched_start": "schedule started", "sched_stop": "schedule stopped",
+        "sched_open": "Schedules",
         "c_update": "Update", "c_update_h": "Check for a new version and install it after asking.",
         "c_update_u": "/update",
         "win_not_found": "No window matches '{q}'.", "show_windows": "Show windows",
@@ -866,6 +872,16 @@ class ChatPanel(tk.Frame):
             return "sccap update (ask before install)"
         if cmd == "set_option":
             return f"sccap config set {a.get('option')} {a.get('value')}"
+        if str(cmd).startswith("schedule_"):
+            sub = {"add": "add", "update": "set"}.get(cmd[9:], cmd[9:])
+            parts = ["sccap schedule", sub]
+            if a.get("schedule"):
+                parts.append(str(a["schedule"]))
+            for k in ("window", "monitor") + A.SCHEDULE_KEYS:
+                if a.get(k) not in (None, ""):
+                    v = str(a[k])
+                    parts.append(f"--{k} " + (f'"{v}"' if " " in v else v))
+            return " ".join(parts)
         if cmd == "pick":
             kind = "kind_scroll" if a.get("scroll", True) else "kind_shot"
             return self.t("pick_desc", what=self.t("what_" + (a.get("pick") or "window")),
@@ -1204,6 +1220,10 @@ class ChatPanel(tk.Frame):
                               ok=bool(ok), cancelled=cancelled,
                               message=None if ok else detail, files=files,
                               elapsed=round(time.time() - t0, 2))
+                if getattr(self, "_from_ai", False) and not cancelled:
+                    import applog
+                    applog.log("ai", ok, ("동작 " if applog.lang() == "ko" else "Action ")
+                               + self._tool_line(a) + (f" {detail}" if detail else ""))
             except Exception:
                 pass
 
@@ -1238,6 +1258,8 @@ class ChatPanel(tk.Frame):
             ok, detail = True, ""
         elif cmd == "set_option":
             ok, detail = self._set_option(a.get("option"), a.get("value"))
+        elif str(cmd).startswith("schedule_"):
+            ok, detail = self._schedule(cmd[9:], a)
         elif cmd == "choose":
             ok, detail = self._show_choices(a)
         elif cmd == "list_windows":
@@ -1479,6 +1501,7 @@ class ChatPanel(tk.Frame):
                 return
             if rc != 0:
                 w_(lambda: st.configure(text=self.t("login_fail"), fg="#D32F2F"))
+                self.app._log("ai", False, "login", name=name)
                 tail = [ln for ln in (buf or "").strip().splitlines() if ln.strip()
                         and "http" not in ln][-3:]
                 self.add("err", self.t("login_fail") + ("\n" + "\n".join(tail) if tail else ""))
@@ -1497,6 +1520,7 @@ class ChatPanel(tk.Frame):
 
         def _done_ok(s_):
             info = f" ({s_['text']})" if s_.get("ok") and s_.get("text") else ""
+            self.app._log("ai", s_.get("ok") is not False, "login", name=name)
             if s_.get("ok") is False:
                 w_(lambda: st.configure(text=self.t("login_fail"), fg="#D32F2F"))
                 self.add("err", self.t("login_fail"))
@@ -1546,7 +1570,7 @@ class ChatPanel(tk.Frame):
             A.set_api_key(prof.get("id"), key)
             entry.configure(state="disabled")
             save_b.set_enabled(False)
-            st.configure(text=self.t("key_saved"), fg=MC["primary_hover"])
+            st.configure(text=self.t("key_stored"), fg=MC["primary_hover"])
             self.refresh_state()
 
             def work():
@@ -1555,9 +1579,9 @@ class ChatPanel(tk.Frame):
                     self._later(lambda: st.configure(
                         text=self.t("key_test_ok", sec=r.get("elapsed")), fg="#2E7D32"))
                 except Exception as e:
+                    m = str(e)[:200]
                     self._later(lambda: (st.configure(text=self.t("login_fail"), fg="#D32F2F"),
-                                         self.add("err", self.t("ai_err_auth") + "\n"
-                                                  + str(e)[:200])))
+                                         self.add("err", self.t("ai_err_auth") + "\n" + m)))
             threading.Thread(target=work, daemon=True).start()
         save_b = self._btn(erow, self.t("key_save"), "primary", "key-round", save)
         save_b.pack(side="left", padx=(6, 0))
@@ -1611,6 +1635,7 @@ class ChatPanel(tk.Frame):
             return False
         sc.save_cfg(self.app.cfg)
         self.refresh_state()
+        self.app._log("ai", True, "option", name="ai_model", value=m or "default")
         self.add("sys", self.t("model_set", model=m or self.t("model_default")))
         return True
 
@@ -1683,6 +1708,26 @@ class ChatPanel(tk.Frame):
             pass
         self.add("sys", self.t("opt_changed", name=name, value=r.get("value")))
         return True, f"{name}={r.get('value')}"
+
+    def _schedule(self, op, a):
+        """AI 의 스케줄 추가·수정·시작·중지(삭제는 앱 화면에서 사용자만)."""
+        import scheduler as sched
+        lg = "ko" if self.app.cfg.get("lang", "ko") == "ko" else "en"
+        link = [(self.t("sched_open"), self.app.open_schedules)]
+        if op == "list":
+            self.app.open_schedules()
+            return True, f"{len(sched.items())}"
+        try:
+            it = sched.command(op, a.get("schedule"), a)
+        except sched.ApiError as e:
+            self.add("err", self.t("error", msg=e.message), links=link)
+            return False, e.message
+        self.add("bot", self.t("sched_done", id=it["id"], name=it["name"],
+                               what=self.t("sched_" + op),
+                               period=sched.describe(it["period"], lg),
+                               target=sched.describe_target(it["target"], lg)[:80],
+                               next=it.get("next") or "-"), links=link)
+        return True, it["id"]
 
     def _show_choices(self, a):
         """여러 창 중 고르기: 창마다 이름(눌러서 캡처)과 미리보기(가려진 창도 직접 캡처)."""

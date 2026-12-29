@@ -15,6 +15,8 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
   - 각 아이콘 아래에 **툴팁**(굵은 제목 + 사용 안내) 표시
 - 🔄 **자동 스크롤 + 이어붙이기** — 맨 위로 이동 후 끝까지 스크롤하며 캡처
 - ↔️ **가로 스크롤 캡처** — 옵션 아이콘 **가로**(맨 앞)를 켜면 왼쪽 → 오른쪽으로 스크롤하며 넓은 표·타임라인·가로 페이지를 한 장으로(기본은 세로)
+- 🗓 **스케줄 캡처** — 정해 둔 시간(매 일·시간·분·초, 요일, 특정 날짜)에 모니터나 창을 자동 캡처. **가려져 있거나 최소화된 창**도 그 창만
+- 📜 **로그** — 프로그램·캡처·AI·스케줄 기록을 날짜·구분·결과·내용으로 검색(1달 보관)
 - 🧩 **겹침 자동 정합** — OpenCV 템플릿 매칭으로 중복 없이 합성
 - 🧱 **적응형 스크롤** — 마우스 휠 → WM_MOUSEWHEEL 메시지 → PageDown 자동 전환
 - 📌 **고정 요소 자동 제거**
@@ -52,10 +54,38 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
   - 막대가 하나면 전체 폭, 둘 다 켜면 반씩
   - **가로**를 켜면 스크롤 캡처가 왼쪽 → 오른쪽(끄면 세로: 위 → 아래). [설정]의 **스크롤 방향**(세로/가로)과 같은 옵션
 - **[설정]**(옵션 제목 오른쪽): 스크롤 방향 · 전체 옵션 · 스크롤 속도 · 언어 · 단축키 · 기본값 복원 · 업데이트 확인 · 트레이 · 시작 시 실행 · 자동 업데이트
-- **트레이**: 창을 닫아도 알림 영역(macOS 메뉴 막대)에서 계속 실행 — 아이콘 클릭 = 창 열기, 메뉴 = 캡처 7종·설정·업데이트 확인·종료
+- **트레이**: 창을 닫아도 알림 영역(macOS 메뉴 막대)에서 계속 실행 — 아이콘 클릭 = 창 열기, 메뉴 = 캡처 7종·설정·로그·업데이트 확인·종료
+- **앱은 하나만**: 실행 중(트레이 포함)에 아이콘을 다시 누르면 그 앱 창이 뜹니다. 따로 하나 더 띄우려면 작업 표시줄(macOS Dock) 아이콘 **우클릭 → 새 창(N)** — 새 창은 닫으면 끝납니다
 - **컴퓨터 시작 시 실행**: 현재 사용자 시작 프로그램에 등록(트레이로 조용히 시작)
 - **자동 업데이트**: 새 버전을 내려받아(크기·SHA-256 확인) 설치할지 묻고, 설치 후 다시 실행. Windows 는 관리자 승인 창에서 [예]
 - 아이콘: [Lucide](https://lucide.dev) (ISC 라이선스, `source/assets/lucide/LICENSE`)
+
+## 스케줄 캡처
+
+**[스케줄]**(옵션 제목 오른쪽, 설정 왼쪽)을 누르면 스케줄 목록이 열립니다. 스케줄은 **프로그램이 실행 중일 때**(트레이 포함) 동작합니다.
+
+- 목록: 상태(진행중/완료/중지/에러) · 일련번호 · 스케줄명 · 주기 · 대상 · 마지막 캡처 일시 · 관리(로그 · 수정 · 시작/중지 · 열기)
+- **[추가]** / **[수정]**
+  - 일련번호: `S00001` 형식으로 자동 생성(지운 번호는 다시 쓰지 않음)
+  - 대상: **모니터** 또는 **창** — 창은 다른 창에 가려져 있거나 최소화돼 있어도 그 창만 찍습니다. Windows 에서는 쓰던 화면과 포커스가 그대로 유지되고, macOS 에서는 완전히 가려졌거나 최소화된 창을 입력이 잠깐 멈춘 순간에 1초쯤 앞으로 가져와 찍은 뒤 쓰던 앱으로 되돌립니다(손쉬운 사용 권한 필요)
+  - 주기: 매 N일(시각) · N시간(분·초) · N분(초) · N초 / 요일 + 시각 / 특정 날짜·시간(한 번)
+  - 저장 위치: 기본은 `저장 폴더\스케줄명`(자동 생성), [변경]으로 다른 폴더
+  - 파일 형식: 기본 `{id}_{yyyymmdd}_{HHiiss}.png` — `{id}` `{name}` `{target}` `{w}` `{h}`, 날짜·시각 `yyyy mm dd HH ii(분) ss`(예: `{yyyy-mm-dd}`), 확장자 `.png`/`.jpg`. **?** 버튼에 안내
+  - [삭제]는 스케줄 정보만 지우고 로그·폴더·파일은 남깁니다(명령줄·AI 로는 삭제할 수 없음)
+- 컴퓨터가 꺼져 있거나 절전이라 놓친 시간(1분 넘게 지남)은 건너뛰고 로그에 에러로 남깁니다
+- 화면이 잠겨 있으면 찍히지 않을 수 있고, 관리자 권한으로 실행된 창은 찍지 못할 수 있습니다
+
+## 로그
+
+트레이 아이콘 메뉴 **로그**(설정 아래) 또는 스케줄 화면의 [로그]. 새 로그가 맨 위에 실시간으로 나타납니다.
+
+```
+2026-12-29 09:00:00 스케줄 완료 [S00001] 대시보드 모니터링 캡처 S00001_20261229_090000.png
+{일시} {구분: 프로그램|캡처|AI|스케줄} {결과: 완료|에러} {내용}
+```
+
+- 파일: `%APPDATA%\ScrollCapture\logs\ScrollCapture_날짜.log`(macOS `~/Library/Application Support/ScrollCapture/logs`). **1달 지난 로그는 자동 삭제**
+- 날짜 · 구분 · 스케줄 · 결과 · 내용으로 검색. AI 대화 내용과 API 키는 기록하지 않습니다
 
 ## 보기 창(편집)
 
@@ -79,7 +109,7 @@ Windows 11 / **macOS(12 Monterey 이상)**에서 **스크롤되는 영역의 전
 
 옵션 아이콘 **AI**를 켜면 창 오른쪽에 채팅 창이 열립니다(채팅 창 **설정** 버튼 = AI 연결 설정).
 
-- **말로 요청** — 예) `크롬 워드프레스 페이지를 고정 메뉴 처리해서 스크롤 캡처해줘`, `오른쪽 모니터 한 장`, `전체 화면`, `2번 모니터 크롬 콘텐츠만 스크롤 캡처`, `방금 캡처한 거 위 100px 잘라줘`
+- **말로 요청** — 예) `크롬 워드프레스 페이지를 고정 메뉴 처리해서 스크롤 캡처해줘`, `오른쪽 모니터 한 장`, `전체 화면`, `2번 모니터 크롬 콘텐츠만 스크롤 캡처`, `방금 캡처한 거 위 100px 잘라줘`, `이 크롬 창을 평일 9시마다 캡처하는 스케줄 등록해줘`, `S00001 중지해줘`(스케줄 삭제는 앱 화면에서만)
   - 모니터는 왼쪽부터 1, 2, … 번호. "전체 화면/전체 디스플레이"는 모든 모니터를 한 장으로
   - 같은 프로그램 창이 여러 개면 **채팅에 후보 창이 미리보기와 함께** 나오고, 눌러서 고릅니다.
   - 다른 창에 가려진 창도 한 장 캡처는 앞으로 가져오지 않고 그 창만 찍습니다(Windows/macOS). 스크롤 캡처는 창을 앞으로 가져와서 찍습니다.
@@ -114,7 +144,10 @@ sccap scroll --window 328058 --sticky       # 창 전체 스크롤 캡처(고정
 sccap scroll --window 328058 --horizontal   # 가로 스크롤 캡처(왼쪽 → 오른쪽)
 sccap shot --monitor 1 --out D:\shot.png    # 모니터 한 장
 sccap crop D:\shot.png --top 120            # 자르기(새 파일로 저장)
-sccap log --tail 20                         # 최근 사용 기록
+sccap schedule add --name "대시보드" --window 328058 --every "10 minutes"   # 스케줄 캡처 등록
+sccap schedule list                         # 목록 (get · set · start · stop, 삭제는 앱 화면에서만)
+sccap log --category 스케줄 --result 에러 --from yesterday   # 로그 검색(--text · --to · --schedule · --limit)
+sccap log --usage                           # 명령 사용 기록
 sccap config set sticky on                  # 옵션 변경(실행 중인 앱에 2초 안에 반영)
 sccap update                                # 새 버전 확인 (설치: 사용자 확인 후 --install --yes)
 ```
@@ -148,6 +181,10 @@ auto-capture/
 ├── source/                     # 소스 코드
 │   ├── scroll_capture.py       #   메인 프로그램(GUI + 캡처 엔진)
 │   ├── scroll_test.py          #   스크롤 방식 진단 도구
+│   ├── scheduler.py            #   스케줄 캡처(계산·실행)
+│   ├── schedule_ui.py          #   스케줄 목록·등록/수정·로그 창
+│   ├── applog.py               #   로그 파일(기록·검색·1달 보관)
+│   ├── instance.py             #   앱 하나만 실행 · 새 창
 │   ├── updater.py              #   GitHub 릴리즈 업데이트 확인
 │   ├── make_icon.py            #   아이콘 생성기(고해상도, 동그라미+캡처 사각형)
 │   ├── icon.ico                #   앱 아이콘(16~256px 멀티해상도)
@@ -155,7 +192,7 @@ auto-capture/
 │   ├── requirements.txt        #   의존성
 │   └── run.bat                 #   소스에서 바로 실행(개발용)
 ├── release/                    # 빌드 결과물(설치/포터블 파일)
-│   ├── ScrollCapture_Setup_v*.exe    또는  ScrollCapture_Portable_v*.exe
+│   ├── ScrollCapture_Setup_v*.exe    또는  ScrollCapture_Portable_v*.zip
 │   └── RELEASES.md             #   릴리즈 기록(버전/시각/크기)
 ├── tools/                      # 코드 서명 스크립트
 │   ├── make_cert.ps1           #   자체 서명 인증서 생성/내보내기
@@ -173,11 +210,12 @@ auto-capture/
 ## 릴리즈 정보
 
 - 최신 빌드 및 전체 이력은 [`release/RELEASES.md`](release/RELEASES.md) 참고.
-- 📥 **다운로드**: [최신 릴리스(v1.9.0)](https://github.com/zeta1113/auto-scroll-capture/releases/latest)
-  - Windows: `ScrollCapture_Setup_v1.9.0.exe`
-  - macOS: `ScrollCapture_mac_arm64_v1.9.0.dmg`(Apple Silicon) / `ScrollCapture_mac_x86_64_v1.9.0.dmg`(Intel)
+- 📥 **다운로드**: [최신 릴리스(v1.10.0)](https://github.com/zeta1113/auto-scroll-capture/releases/latest)
+  - Windows: `ScrollCapture_Setup_v1.10.0.exe`
+  - macOS: `ScrollCapture_mac_arm64_v1.10.0.dmg`(Apple Silicon) / `ScrollCapture_mac_x86_64_v1.10.0.dmg`(Intel)
 - 🔔 자동 업데이트: `GITHUB_REPO = "zeta1113/auto-scroll-capture"` 설정됨 — 새 릴리스가 올라오면 앱이 자동 감지해 알림
-- 현재 최신: **v1.9.0** — Windows `ScrollCapture_Setup_v1.9.0.exe` + macOS DMG(arm64/x86_64)
+- 현재 최신: **v1.10.0** — Windows `ScrollCapture_Setup_v1.10.0.exe` + macOS DMG(arm64/x86_64)
+  - v1.10.0: **스케줄 캡처**(가려진·최소화된 창 포함) · **로그** · 앱 하나만 실행(우클릭 → 새 창)
   - v1.9.0: **가로 스크롤 캡처**(옵션 아이콘 맨 앞 '가로', 설정의 스크롤 방향, `sccap --horizontal`) · 보기 창 **객체 선택**(그린 것 고르기·옮기기·크기 조절·지우기, Ctrl/Shift 여러 개, 비율 유지) · AI **`/login`**(터미널 없이 로그인·API 키 입력) · **`/model`**(모델 고르기, 설정 API `ai_model`)
   - v1.8.0: 보기 창 **이전/다음**·순번 표시 · **선택 도구**(복사·잘라내기·지우기·옮기기·붙여넣기) · 자르기 조절선 · 옵션 아이콘 **속도** · 속도/높이 분할 조절 막대 · [설정]을 옵션 제목 오른쪽으로 · 채팅 말풍선 · AI **커스텀 주소**(OpenAI 호환) · [연결 시험] 오류 수정
   - v1.7.0: 새 화면(Lucide 아이콘·옵션 아이콘 토글·설정 창) · 트레이 · 시작 시 실행 · 자동 업데이트 · AI Assistant 개선(모니터·창 자동 선택, 채팅에서 창 고르기, 일반 질문 답변, 모델 선택) · 옵션/업데이트 API
@@ -236,7 +274,7 @@ auto-capture/
   - v1.1.0: 전체 영역 캡처, 멀티 모니터 선택, 스크롤 속도/언어 옵션, 클립보드 복사
 - 파일명 규칙
   - 설치 파일: `ScrollCapture_Setup_v{버전}.exe` (Inno Setup 설치 시)
-  - 포터블: `ScrollCapture_Portable_v{버전}.exe` (Inno Setup 없을 때)
+  - 포터블: `ScrollCapture_Portable_v{버전}.zip` (Inno Setup 없을 때)
 - 버전은 **컴파일할 때마다 자동 증가**합니다(기본 patch 증가).
 
 ## 코드 서명 / 신뢰 인증 (Windows 보안 경고 완화)
@@ -398,7 +436,7 @@ python scroll_test.py
 - Python 3.11+
 - **Inno Setup 6** — 정식 설치 파일(Setup.exe) 생성용
   - 설치: `winget install --id JRSoftware.InnoSetup -e`  (또는 https://jrsoftware.org/isdl.php )
-  - 없으면 포터블 exe만 생성됩니다.
+  - 없으면 포터블 zip만 생성됩니다.
 - 코드 서명은 Windows 기본 PowerShell(`New-SelfSignedCertificate`, `Set-AuthenticodeSignature`)로 처리되어
   별도 설치가 필요 없습니다.
 
@@ -417,9 +455,9 @@ python build.py --no-bump  REM 버전 유지하고 재빌드
 빌드 과정
 1. `source/version.py`의 버전을 자동 증가
 2. 아이콘/서명 인증서 준비(없으면 자동 생성)
-3. PyInstaller로 단일 실행 파일(`ScrollCapture.exe`) 생성 + **코드 서명**
+3. PyInstaller로 앱 폴더(`ScrollCapture.exe` + `app/`)와 `sccap` 생성 + **코드 서명**
 4. Inno Setup이 있으면 `release/ScrollCapture_Setup_v{버전}.exe`,
-   없으면 `release/ScrollCapture_Portable_v{버전}.exe` 생성 + **코드 서명**
+   없으면 `release/ScrollCapture_Portable_v{버전}.zip` 생성 + **코드 서명**
 5. `release/RELEASES.md`에 릴리즈 기록 추가
 
 빌드 후 최초 1회 `trust_cert.bat`을 실행하면 서명이 신뢰됨(위 "코드 서명" 참고).
@@ -436,8 +474,8 @@ python build.py --no-bump  REM 버전 유지하고 재빌드
 
 ## 주의 / 한계
 
-- 캡처 중 대상 영역이 **다른 창에 가려지면 안 됩니다**(화면에 보이는 픽셀을 캡처).
-- **세로 스크롤**만 지원합니다.
+- **스크롤 캡처** 중에는 대상 영역이 다른 창에 가려지면 안 됩니다(화면에 보이는 픽셀을 캡처).
+- 세로와 가로를 한 번에 스크롤해 붙이지는 않습니다(방향은 하나씩).
 - 대상 앱이 관리자 권한으로 실행 중이면, 이 프로그램도 **관리자 권한**으로 실행해야
   스크롤/포커스 입력이 전달됩니다.
 - 멀티 모니터 지원을 끄면 영역 선택은 **주 모니터** 기준입니다.

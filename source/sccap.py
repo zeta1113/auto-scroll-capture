@@ -14,6 +14,13 @@ sccap — ScrollCapture 명령줄 도구(에이전트·스크립트용).
   sccap crop 파일 (--box x,y,w,h | --top N --bottom N --left N --right N) [--out 경로]
   sccap info 파일
   sccap config list | get 이름 | set 이름 값     (앱 옵션 — API 키 등 비밀 값 제외)
+  sccap schedule list | get S00001 | start S00001 | stop S00001      (삭제는 앱 화면에서만)
+  sccap schedule add --name 이름 (--window W | --monitor N)
+               (--every "10 minutes" | --weekdays mon,fri | --once "YYYY-MM-DD HH:MM:SS") [--at 시각]
+               [--dir 폴더] [--pattern 파일형식]
+  sccap schedule set S00001 [바꿀 것만: add 와 같은 옵션]
+  sccap log [--from 날짜] [--to 날짜] [--category 프로그램|캡처|AI|스케줄] [--result 완료|에러]
+            [--text 내용] [--schedule S00001] [--limit N]      (--usage: 명령 사용 기록)
   sccap update [--download | --install --yes]  (설치는 사용자 확인 후 --yes)
   sccap skill install [--dir 폴더] | sccap skill path | sccap skill show
   sccap version
@@ -112,8 +119,33 @@ def build_parser(prog="sccap"):
                    help="download and install (needs --yes: ask the user first)")
     p.add_argument("--yes", action="store_true", help="the user confirmed the install")
 
-    p = sub.add_parser("log", help="recent usage log entries")
-    p.add_argument("--tail", type=int, default=20)
+    p = sub.add_parser("schedule", help="scheduled captures "
+                       "(list / get / add / set / start / stop; deleting is only in the app)")
+    p.add_argument("action", choices=["list", "get", "add", "set", "start", "stop", "delete"])
+    p.add_argument("id", nargs="?", help="schedule number (S00001)")
+    p.add_argument("--name", help="also the folder name")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--window", "-w", help="window id, part of its title, or app name")
+    g.add_argument("--monitor", "-m", type=int, help="monitor number (1, 2, ...)")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--every", help="'1 day', '2 hours', '10 minutes', '30 seconds'")
+    g.add_argument("--weekdays", help="mon,tue,... (or weekdays / weekends)")
+    g.add_argument("--once", help="YYYY-MM-DD HH:MM:SS")
+    p.add_argument("--at", help="time: HH:MM:SS (every N hours: MM:SS, minutes: SS)")
+    p.add_argument("--dir", help="folder (default: save folder > schedule name)")
+    p.add_argument("--pattern", help="file name, e.g. {id}_{yyyymmdd}_{HHiiss}.png")
+
+    p = sub.add_parser("log", help="search the app log (newest first)")
+    p.add_argument("--from", dest="date_from", help="YYYY-MM-DD [HH:MM:SS], today, yesterday")
+    p.add_argument("--to", dest="date_to", help="YYYY-MM-DD [HH:MM:SS] (a date = to its end)")
+    p.add_argument("--category", help="program, capture, ai, schedule")
+    p.add_argument("--result", help="ok or error")
+    p.add_argument("--text", help="words the message must contain")
+    p.add_argument("--schedule", help="schedule number (S00001)")
+    p.add_argument("--limit", type=int, default=100, help="1..5000 (default 100)")
+    p.add_argument("--usage", action="store_true",
+                   help="command usage log (JSON) instead of the app log")
+    p.add_argument("--tail", type=int, help="usage log: last N entries")
 
     p = sub.add_parser("skill", help="agent skill (SKILL.md) for Claude Code etc.")
     p.add_argument("action", choices=["install", "path", "show"])
@@ -172,7 +204,52 @@ def skill_install(dest_root=None):
     return {"ok": True, "command": "skill install", "path": path}
 
 
+def _schedule(args):
+    import instance
+    import scheduler as S
+    act = args.action
+    res = {"ok": True, "command": "schedule " + act}
+    if act == "list":
+        res["schedules"] = [S.public(i) for i in S.items()]
+    elif act != "add" and not args.id:
+        raise _ArgError(f"schedule {act} needs a schedule number (S00001)")
+    elif act == "get":
+        res["schedule"] = S.public(S.get(args.id))
+    else:
+        it = S.command({"set": "update"}.get(act, act), args.id,
+                       {k: getattr(args, k) for k in ("name", "window", "monitor", "every", "at",
+                                                      "weekdays", "once", "dir", "pattern")})
+        res["schedule"] = S.public(it)
+    res["app_running"] = instance.app_running()
+    if not res["app_running"]:
+        res["note"] = "schedules run only while the ScrollCapture app is running (tray included)"
+    return res
+
+
 # ------------------------------------------------------------------
+def _app_log(cmd, argv, res):
+    """캡처·옵션 변경·업데이트 명령을 앱 로그에도 남긴다(스케줄은 scheduler 가 기록)."""
+    import applog
+    ko = applog.lang() == "ko"
+    err = res.get("error") or {}
+    if cmd in ("shot", "scroll", "crop"):
+        cat = "capture"
+        what = {"shot": ("한 장 캡처", "Single shot"), "scroll": ("스크롤 캡처", "Scrolling capture"),
+                "crop": ("자르기", "Crop")}[cmd][0 if ko else 1]
+        done = (f"{os.path.basename((res.get('files') or [''])[0])} "
+                f"{res.get('width')}×{res.get('height')}")
+    elif cmd == "config" and "set" in argv:
+        cat, what = "program", "옵션 변경" if ko else "Option"
+        done = f"{res.get('option')}={res.get('value')}"
+    elif cmd == "update" and ("--install" in argv or "--download" in argv):
+        cat, what, done = "program", "업데이트" if ko else "Update", res.get("latest")
+    else:
+        return
+    applog.log(cat, bool(res.get("ok")), f"{what} "
+               + (str(done) if res.get("ok") else f"{err.get('code')} {err.get('message')}")
+               + " (sccap)")
+
+
 def run(argv):
     ap = build_parser()
     args = ap.parse_args(argv)
@@ -180,9 +257,21 @@ def run(argv):
         raise _ArgError("missing command", ap.format_usage())
 
     if args.cmd == "log":
-        import usage_log
-        return {"ok": True, "command": "log", "path": usage_log.log_path(),
-                "entries": usage_log.tail(max(1, min(500, args.tail)))}
+        if args.usage or args.tail is not None:
+            import usage_log
+            return {"ok": True, "command": "log", "path": usage_log.log_path(),
+                    "entries": usage_log.tail(max(1, min(500, args.tail or 20)))}
+        import applog
+        try:
+            flt = applog.Filter(args.date_from, args.date_to, args.category, args.result,
+                                args.text, args.schedule)
+        except ValueError as e:
+            raise _ArgError(str(e))
+        es = applog.search(flt, max(1, min(5000, args.limit)))
+        return {"ok": True, "command": "log", "dir": applog.log_dir(), "count": len(es),
+                "entries": es}
+    if args.cmd == "schedule":
+        return _schedule(args)
     if args.cmd == "skill":
         if args.action == "install":
             return skill_install(args.dir)
@@ -289,6 +378,7 @@ def main(argv=None):
                           size=[res.get("width"), res.get("height")]
                           if res.get("width") else None,
                           elapsed=round(time.time() - t0, 2))
+            _app_log(argv[0] if argv else "", argv, res)
         except Exception:
             pass
     # 콘솔 코드 페이지와 무관하게 깨지지 않도록 ASCII JSON(\\uXXXX)

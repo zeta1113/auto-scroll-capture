@@ -62,9 +62,9 @@ def set_enabled(on):
                                "RunAtLoad": True, "ProcessType": "Interactive"}, f)
             return True
         import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                            r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
-                            winreg.KEY_SET_VALUE) as k:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,      # 없으면 만든다(새 사용자)
+                                r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
+                                winreg.KEY_SET_VALUE) as k:
             if on:
                 winreg.SetValueEx(k, NAME, 0, winreg.REG_SZ,
                                   " ".join(f'"{c}"' if " " in c or c.endswith(".exe")

@@ -37,7 +37,7 @@ if not IS_MAC:
 EXIT_CODES = {
     "bad_args": 2,
     "window_not_found": 3, "window_ambiguous": 3, "monitor_not_found": 3,
-    "file_not_found": 3,
+    "file_not_found": 3, "schedule_not_found": 3, "not_allowed": 9,
     "permission_denied": 4,
     "cancelled": 5,
     "busy": 6,
@@ -324,6 +324,35 @@ def window_image(h):
         return None
 
 
+def _screen_image(region):
+    # sc.grab 은 가로 스크롤 캡처 중이면 가로세로를 바꾸므로 원래 방향으로 직접 찍는다
+    with sc.screen_grabber() as sct:
+        return sc._grab_real(sct, region)
+
+
+def window_image_fresh(h, raise_ok=True):
+    """window_image 와 같지만, 가려져서 그리기를 멈춘 창(Chrome 등)도 '지금' 화면으로.
+    → (이미지 | None, 옛 화면일 수 있는지)"""
+    try:
+        import fresh_grab
+        img, stale = fresh_grab.grab(h, window_image, _screen_image, raise_ok)
+        if img is not None:
+            return img, stale
+    except Exception:
+        pass
+    return window_image(h), True
+
+
+def capture_busy():
+    """다른 캡처(sccap·앱의 AI)가 진행 중인지."""
+    lk = _Lock()
+    try:
+        with open(lk.path) as f:
+            return lk._alive(int(f.read().strip() or 0))
+    except (OSError, ValueError):
+        return False
+
+
 def window_thumbnail(h, max_w=160, max_h=110):
     img = window_image(h)
     if img is None:
@@ -563,7 +592,7 @@ def shot(target, out=None, fmt=None, clipboard=False, split=0, lock=True):
         if (target or {}).get("window") not in (None, "") and not target.get("content_only"):
             # 가려진 창도 앞으로 가져오지 않고 그 창만 직접 캡처(안 되면 앞으로 가져와서)
             h0, _info = find_window(target["window"])
-            img = window_image(h0)
+            img, _stale = window_image_fresh(h0)
             if img is not None:
                 region = sc.get_window_rect(h0)
                 desc = {"window": dict(_info, direct=True)}
@@ -721,6 +750,10 @@ def doctor():
     try:
         import usage_log
         d["usage_log"] = usage_log.log_path()
+        import applog
+        import instance
+        d["log_dir"] = applog.log_dir()
+        d["app_running"] = instance.app_running()
     except Exception:
         pass
     if IS_MAC:

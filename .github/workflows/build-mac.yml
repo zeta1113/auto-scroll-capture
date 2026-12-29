@@ -131,6 +131,16 @@ jobs:
             python tools/cli_test.py "$n" $m 2>&1 | tee "$n.txt"
             echo "::notice title=cli${m} ${{ matrix.arch }}::$(grep -E '^(PASS|FAIL|SKIP|ALL)|lines:|menu items:|Error|Traceback' "$n.txt" | tr '\n' ' ' | cut -c1-1500)"
           done
+      - name: Schedule / single instance / covered window tests on real Chrome
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          set +e; set +o pipefail
+          for p in app window; do
+            n="sched_${p}_${{ matrix.arch }}"
+            python tools/schedule_test.py "$n" --part $p 2>&1 | tee "$n.txt"
+            echo "::notice title=schedule $p ${{ matrix.arch }}::$(grep -E '^(FAIL|ALL|INFO)|lag=|Traceback' "$n.txt" | cut -c1-200 | tr '\n' ' ')"
+          done
       - name: Real page capture
         continue-on-error: true
         timeout-minutes: 10
@@ -142,7 +152,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/publish_images.py ci-art-mac-${{ matrix.arch }} "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "cli_*.png" "cli_*.txt"
+        run: python tools/publish_images.py ci-art-mac-${{ matrix.arch }} "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "cli_*.png" "cli_*.txt" "sched_*.png" "sched_*.txt"
 
       - name: Build app + DMG
         run: |
@@ -189,7 +199,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/publish_images.py ci-art-mac-${{ matrix.arch }} "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "cli_*.png" "cli_*.txt" "selftest_*.txt"
+        run: python tools/publish_images.py ci-art-mac-${{ matrix.arch }} "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "cli_*.png" "cli_*.txt" "sched_*.png" "sched_*.txt" "selftest_*.txt"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -259,6 +269,19 @@ jobs:
             python tools/cli_test.py "$n" $m 2>&1 | tee "$n.txt"
             echo "::notice title=cli${m} win::$(grep -E '^(PASS|FAIL|SKIP|ALL)|lines:|menu items:|Error|Traceback' "$n.txt" | tr '\n' ' ' | cut -c1-1500)"
           done
+      - name: Schedule / single instance / covered window tests on real Chrome
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set +e; set +o pipefail
+          for p in app window; do
+            n="sched_${p}_win"
+            python tools/schedule_test.py "$n" --part $p 2>&1 | tee "$n.txt"
+            echo "::notice title=schedule $p win::$(grep -E '^(FAIL|ALL|INFO)|lag=|Traceback' "$n.txt" | cut -c1-200 | tr '\n' ' ')"
+          done
       - name: Test pages with v1.5.15 (compare inner/center on Windows)
         continue-on-error: true
         timeout-minutes: 10
@@ -298,7 +321,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for d in fr_warm fr_new2; do for f in $d/*.png; do [ -f "$f" ] && cp "$f" "${d}_$(basename $f)"; done; done
-          python tools/publish_images.py ci-art-win "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "fr_*.png" "cli_*.png" "cli_*.txt"
+          python tools/publish_images.py ci-art-win "page_*.png" "page_*.txt" "engine_*.png" "engine_*.txt" "fr_*.png" "cli_*.png" "cli_*.txt" "sched_*.png" "sched_*.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

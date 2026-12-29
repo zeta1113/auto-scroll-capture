@@ -3,8 +3,8 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
-#ifndef SrcExe
-  #define SrcExe "build\\dist\\ScrollCapture.exe"
+#ifndef SrcAppDir
+  #define SrcAppDir "build\\dist_app\\ScrollCapture"
 #endif
 #ifndef SrcCliDir
   #define SrcCliDir "build\\dist_cli\\sccap"
@@ -46,8 +46,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "바탕화면에 아이콘 만들기"; GroupDescription: "추가 아이콘:"
 
+[InstallDelete]
+; 이전 버전의 프로그램 파일(라이브러리)이 섞이지 않게 지우고 새로 설치 — 사용자 파일은 없는 폴더
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
-Source: "{#SrcExe}"; DestDir: "{app}"; Flags: ignoreversion
+; 앱(ScrollCapture.exe + app 폴더): 압축을 푸는 단계가 없어 바로 실행됨
+Source: "{#SrcAppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; 명령줄 도구(sccap.exe + _internal 폴더)
 Source: "{#SrcCliDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

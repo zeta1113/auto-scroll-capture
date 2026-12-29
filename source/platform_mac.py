@@ -16,6 +16,7 @@ Windows 의 pywin32 기능을 macOS 의 Quartz / AppKit / Accessibility / Carbon
 
 import os
 import time
+import contextlib
 import ctypes
 import subprocess
 from collections import namedtuple
@@ -175,11 +176,13 @@ def window_at_point(x, y, exclude_pid=OWN_PID):
     return None
 
 
-def list_windows(exclude_pid=OWN_PID):
+def list_windows(exclude_pid=OWN_PID, on_screen=True):
     """화면에 보이는 일반 창 목록(앞 → 뒤). 제목은 화면 기록 권한이 있어야 보인다.
-    [{'ref': WinRef, 'title': str, 'app': str, 'pid': int}]"""
+    [{'ref': WinRef, 'title': str, 'app': str, 'pid': int}]
+    on_screen=False: 최소화됐거나 다른 데스크톱에 있는 창까지(제목 있는 것만)."""
     out = []
-    for info in _window_list():
+    for info in _window_list(None if on_screen
+                             else Quartz.kCGWindowListExcludeDesktopElements):
         try:
             if int(info.get("kCGWindowLayer", 0)) != 0:
                 continue
@@ -190,6 +193,8 @@ def list_windows(exclude_pid=OWN_PID):
                 continue
             rx, ry, rw, rh = _info_rect(info)
             if rw < 80 or rh < 60:
+                continue
+            if not on_screen and not info.get("kCGWindowName"):
                 continue
             out.append({"ref": WinRef(pid, int(info.get("kCGWindowNumber", 0)),
                                       (rx, ry, rw, rh)),
@@ -233,13 +238,25 @@ def get_window_rect(ref):
 
 def _ax_raise(ref):
     """손쉬운 사용(AX) API 로 해당 창을 앱 안에서 맨 앞으로."""
-    if AS is None:
+    w = _ax_window(ref)
+    if w is None:
         return
+    try:
+        AS.AXUIElementPerformAction(w, "AXRaise")
+        AS.AXUIElementSetAttributeValue(w, "AXMain", True)
+    except Exception:
+        pass
+
+
+def _ax_window(ref):
+    """WinRef 에 해당하는 AX 창(위치·크기가 가장 가까운 것). 권한이 없으면 None."""
+    if AS is None:
+        return None
     try:
         app = AS.AXUIElementCreateApplication(ref.pid)
         err, wins = AS.AXUIElementCopyAttributeValue(app, "AXWindows", None)
         if err != 0 or not wins:
-            return
+            return None
         tx, ty, tw, th = get_window_rect(ref)
         best, best_d = None, None
         for w in wins:
@@ -254,14 +271,129 @@ def _ax_raise(ref):
                     best, best_d = w, d
             except Exception:
                 continue
-        if best is not None:
-            AS.AXUIElementPerformAction(best, "AXRaise")
-            try:
-                AS.AXUIElementSetAttributeValue(best, "AXMain", True)
-            except Exception:
-                pass
+        return best
+    except Exception:
+        return None
+
+
+def _on_screen(ref):
+    return any(int(i.get("kCGWindowNumber", -1)) == int(ref.wid) for i in _window_list())
+
+
+def window_minimized(ref):
+    if _on_screen(ref):
+        return False
+    w = _ax_window(ref)
+    if w is None:
+        return False
+    try:
+        return bool(AS.AXUIElementCopyAttributeValue(w, "AXMinimized", None)[1])
+    except Exception:
+        return False
+
+
+def window_covered(ref):
+    """다른 창들에 완전히 가려졌는지(화면에 없는 창 = 최소화·다른 데스크톱은 False)."""
+    above = []
+    for i in _window_list():                      # 앞 → 뒤
+        if int(i.get("kCGWindowNumber", -1)) == int(ref.wid):
+            break
+        # 일반~떠 있는 창(레이어 0~8)만. Dock·알림 센터 등은 화면 전체 크기의 투명한 창이 있다
+        if float(i.get("kCGWindowAlpha", 1.0)) > 0.9 \
+                and 0 <= int(i.get("kCGWindowLayer", 0)) <= 8:
+            above.append(_info_rect(i))
+    else:
+        return False
+    x, y, w, h = get_window_rect(ref)
+    mons = get_monitors()
+    n = 24
+
+    def inside(px, py, rs):
+        return any(a <= px < a + c and b <= py < b + d for a, b, c, d in rs)
+    for j in range(n):
+        for i in range(n):
+            px, py = x + (i + 0.5) * w / n, y + (j + 0.5) * h / n
+            if inside(px, py, mons) and not inside(px, py, above):
+                return False
+    return True
+
+
+def wait_input_idle(quiet=1.0, timeout=8.0):
+    """사용자가 키보드·마우스 버튼을 quiet 초 쉬는 순간까지 기다림. 쉬지 않으면 False."""
+    t0 = time.time()
+    while True:
+        try:
+            idle = min(Quartz.CGEventSourceSecondsSinceLastEventType(
+                Quartz.kCGEventSourceStateCombinedSessionState, k)
+                for k in (Quartz.kCGEventKeyDown, Quartz.kCGEventLeftMouseDown,
+                          Quartz.kCGEventLeftMouseDragged, Quartz.kCGEventScrollWheel))
+        except Exception:
+            return True
+        if idle >= quiet:
+            return True
+        if time.time() - t0 > timeout:
+            return False
+        time.sleep(0.2)
+
+
+def _front_app():
+    try:
+        return NSWorkspace.sharedWorkspace().frontmostApplication()
+    except Exception:
+        return None
+
+
+def _activate(app):
+    """앱을 앞으로. 백그라운드(트레이) 앱의 전환 요청은 macOS 14+ 가 무시할 수 있어
+    손쉬운 사용(AXFrontmost)으로도 요청한다."""
+    if app is None:
+        return
+    try:
+        app.activateWithOptions_(1 << 1)
     except Exception:
         pass
+    try:
+        if AS is not None:
+            AS.AXUIElementSetAttributeValue(
+                AS.AXUIElementCreateApplication(int(app.processIdentifier())),
+                "AXFrontmost", True)
+    except Exception:
+        pass
+
+
+@contextlib.contextmanager
+def brought_forward(ref):
+    """창을 잠깐 앞으로 가져왔다가 쓰던 앱으로 되돌린다."""
+    prev = _front_app()
+    try:
+        _activate(NSRunningApplication.runningApplicationWithProcessIdentifier_(ref.pid))
+        time.sleep(0.1)
+        _ax_raise(ref)
+        yield
+    finally:
+        if prev is not None and int(prev.processIdentifier()) != int(ref.pid):
+            _activate(prev)
+
+
+@contextlib.contextmanager
+def unminimized(ref):
+    """최소화된 창을 잠깐 펼쳤다가 다시 최소화. 펼치지 못하면 False 를 준다."""
+    w, prev, ok = _ax_window(ref), _front_app(), False
+    try:
+        if w is not None:
+            AS.AXUIElementSetAttributeValue(w, "AXMinimized", False)
+            for _ in range(30):
+                time.sleep(0.1)
+                if _on_screen(ref):
+                    ok = True
+                    time.sleep(0.8)               # 펼쳐지는 움직임·다시 그리기
+                    break
+        yield ok
+    finally:
+        if w is not None:
+            AS.AXUIElementSetAttributeValue(w, "AXMinimized", True)
+            if prev is not None and int(prev.processIdentifier()) != int(ref.pid):
+                _activate(prev)
 
 
 def ensure_foreground(ref):

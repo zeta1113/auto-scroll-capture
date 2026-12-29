@@ -14,9 +14,16 @@
 """
 
 import os
+import sys
+
+if __name__ == "__main__":          # 이미 실행 중(트레이)이면 그 앱을 띄우고 바로 끝낸다
+    import instance
+    if instance.handoff(sys.argv):
+        sys.exit(0)
+
+import gc
 import io
 import math
-import sys
 import json
 import time
 import threading
@@ -60,6 +67,9 @@ try:
     import updater
 except Exception:
     updater = None
+
+import instance
+import applog
 
 
 def app_base_dir():
@@ -921,6 +931,13 @@ TR_EXTRA = {
         "tgh_speed": "켜면 아래에서 스크롤 속도를 고릅니다(끄면 기본 1x)",
         "opt_speed": "스크롤 속도 조절 사용 (끄면 1x)", "lbl_split": "높이 분할",
         "btn_settings": "설정", "btn_close": "닫기", "btn_update_now": "업데이트",
+        "btn_schedule": "스케줄", "tray_log": "로그",
+        "new_window": "새 창", "new_window_h": "실행 중이어도 새로 띄웁니다",
+        "log_app_start": "시작 v{ver}", "log_app_start_new": "새 창 시작 v{ver}",
+        "log_app_quit": "종료", "log_login": "로그인 {name}", "log_option": "옵션 변경 {name}={value}",
+        "log_scroll": "스크롤 캡처", "log_shot": "한 장 캡처", "log_cancelled": "캡처 취소",
+        "log_stopped": "(중간에 중지)", "log_upd_got": "업데이트 내려받음 {ver}",
+        "log_upd_install": "업데이트 설치 시작 {ver}", "log_upd_fail": "업데이트 실패 {msg}",
         "opt_tray": "창을 닫아도 트레이에서 계속 실행",
         "opt_autostart": "컴퓨터 시작 시 프로그램 실행",
         "opt_auto_update": "새 버전을 자동으로 받아 두고 설치 여부 묻기",
@@ -971,6 +988,14 @@ TR_EXTRA = {
         "tgh_speed": "On: choose the scroll speed below (off = 1x)",
         "opt_speed": "Use a custom scroll speed (off = 1x)", "lbl_split": "Split height",
         "btn_settings": "Settings", "btn_close": "Close", "btn_update_now": "Update",
+        "btn_schedule": "Schedule", "tray_log": "Log",
+        "new_window": "New window", "new_window_h": "Open another window",
+        "log_app_start": "Started v{ver}", "log_app_start_new": "New window started v{ver}",
+        "log_app_quit": "Quit", "log_login": "Sign in {name}", "log_option": "Option {name}={value}",
+        "log_scroll": "Scrolling capture", "log_shot": "Single shot",
+        "log_cancelled": "Capture cancelled", "log_stopped": "(stopped early)",
+        "log_upd_got": "Update downloaded {ver}", "log_upd_install": "Update install started {ver}",
+        "log_upd_fail": "Update failed {msg}",
         "opt_tray": "Keep running in the tray when the window is closed",
         "opt_autostart": "Start when I sign in",
         "opt_auto_update": "Download new versions automatically and ask to install",
@@ -1000,6 +1025,7 @@ TR_EXTRA["ja"] = dict(TR_EXTRA["en"], **{
     "viewer_hint_select": "ドラッグで選択 · 内側をドラッグで切り取って移動 · 辺・角でサイズ変更 · Ctrl+C コピー · Ctrl+X 切り取り · Delete 消去 · Ctrl+V 貼り付け",
     "viewer_hint_crop2": "残す範囲をドラッグで選択 · 辺・角をドラッグで調整 · 外側をドラッグで選び直し · Enter 適用 · Esc 取消",
     "viewer_hint_view2": "ドラッグで移動 · Ctrl+ホイールで拡大/縮小 · ←/→ 前・次の画像",
+    "btn_schedule": "スケジュール", "tray_log": "ログ", "new_window": "新しいウィンドウ",
     "btn_update_now": "更新", "tray_open": "開く", "tray_quit": "終了",
     "tray_scroll": "スクロールキャプチャ", "tray_shot": "キャプチャ",
     "opt_tray": "ウィンドウを閉じてもトレイで実行を続ける",
@@ -1019,6 +1045,7 @@ TR_EXTRA["zh"] = dict(TR_EXTRA["en"], **{
     "viewer_hint_select": "拖动选择 · 拖动内部可剪切并移动 · 拖动边/角调整大小 · Ctrl+C 复制 · Ctrl+X 剪切 · Delete 擦除 · Ctrl+V 粘贴",
     "viewer_hint_crop2": "拖动选择要保留的区域 · 拖动边/角调整 · 在外部拖动重新选择 · Enter 应用 · Esc 取消",
     "viewer_hint_view2": "拖动移动 · Ctrl+滚轮缩放 · ←/→ 上一张/下一张",
+    "btn_schedule": "定时", "tray_log": "日志", "new_window": "新窗口",
     "btn_update_now": "更新", "tray_open": "打开", "tray_quit": "退出",
     "tray_scroll": "滚动截图", "tray_shot": "截图",
     "opt_tray": "关闭窗口后在托盘中继续运行", "opt_autostart": "登录时启动",
@@ -3627,7 +3654,7 @@ class RoundButton(tk.Canvas):
             fill, fg, bd = C["surface"], C["muted"], C["border"]
         elif self.kind == "primary":
             fill = C["primary_hover"] if (self._hover or press) else C["primary"]
-            fg, bd = "white", fill
+            fg, bd = "#ffffff", fill
         elif self.kind == "danger":
             fill = "#FDECEA" if (self._hover or press) else C["white"]
             fg = "#E53935"
@@ -6406,12 +6433,18 @@ class App:
         self._starting = False
         self.hotkeys_mgr = HotkeyManager(self._hotkey_fire)
 
+        # 주 앱(하나): 트레이·스케줄 담당. '새 창'으로 더 띄운 앱은 닫으면 끝난다.
+        self.primary = instance.become_primary()
+        self.schedule_engine = None
+        self.root.report_callback_exception = self._on_exception
+
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.root.attributes("-topmost", self.opt_on_top.get())
         self.refresh_list()
         self._apply_hotkeys()
-        self._start_tray()
+        if self.primary:
+            self._start_primary()
         if "--tray" in sys.argv and self.tray is not None and self.tray.running:
             self.root.withdraw()             # 시작 시 실행: 트레이로 조용히
         if IS_MAC:
@@ -6421,7 +6454,16 @@ class App:
                 pass
         self._cfg_mtime = self._cfg_stamp()
         self.root.after(2000, self._watch_cfg)
-        self._auto_check_update()
+        # 순환 쓰레기 수집이 작업 스레드에서 돌면 버려진 Tk 이미지를 그 스레드가 지우다가
+        # 화면 스레드와 서로 기다리며 멈출 수 있다 → 수집은 화면 스레드에서만
+        gc.disable()
+        self.root.after(1000, self._pump_gc)
+        self.root.after(200, self._pump_instance)
+        self._set_new_window_menu()
+        self._log("program", True, "app_start" if self.primary else "app_start_new",
+                  ver=APP_VERSION)
+        if self.primary:
+            self._auto_check_update()
         if IS_MAC:
             self.root.after(50, self._pump_hotkeys)
         if IS_MAC and not os.environ.get("SCROLLCAPTURE_NO_PERM_PROMPT"):
@@ -6671,12 +6713,13 @@ class App:
                         and not target.get("content_only")):
                     # 가려진 창도 앞으로 가져오지 않고 그 창만 직접 캡처(안 되면 아래 방식)
                     h0, _i = api.find_window(target["window"])
-                    img = api.window_image(h0)
+                    img, _stale = api.window_image_fresh(h0)
                     if img is not None:
                         path = save_png(img, self.save_dir.get())
 
                         def fin():
                             self._ai_cb = cb
+                            self._cap_kind = "shot"
                             self._hidden = False
                             self._done(path, False, img)
                         self.root.after(0, fin)
@@ -6706,6 +6749,7 @@ class App:
         ai = dict(self.cfg.get("ai") or {})
         ai["enabled"] = bool(self.opt_ai.get())
         self.cfg["ai"] = ai
+        old = dict(self.cfg)
         self.cfg.update({
             "scroll_top": self.opt_scroll_top.get(),
             "multi_monitor": self.opt_multi.get(),
@@ -6726,6 +6770,9 @@ class App:
         })
         save_cfg(self.cfg)
         self._own_save = self._cfg_stamp()
+        for k, v in self.cfg.items():           # 바뀐 옵션만 로그에
+            if k in old and old[k] != v and k not in ("ai", "options_expanded"):
+                self._log("program", True, "option", name=k, value=v)
 
     def _split_height(self):
         try:
@@ -6945,6 +6992,99 @@ class App:
             self.tray = None
         self.root.after(100, self._pump_tray)
 
+    # ---------- 앱 하나만 실행 · 새 창 · 스케줄 · 로그 ----------
+    def _log(self, category, ok, key, **kw):
+        applog.log(category, ok, self._log_text(key, **kw))
+
+    @staticmethod
+    def _log_text(key, **kw):
+        return tr("ko" if applog.lang() == "ko" else "en", "log_" + key, **kw)
+
+    def _on_exception(self, et, ev, tb):
+        """화면 처리 중 예외: 로그에 남기고(같은 오류는 1분에 한 번) 계속 실행."""
+        import traceback
+        f = traceback.extract_tb(tb)[-1] if tb else None
+        msg = f"{et.__name__}: {ev}" + (
+            f" ({os.path.basename(f.filename)}:{f.lineno})" if f else "")
+        last = getattr(self, "_last_exc", ("", 0))
+        if msg != last[0] or time.time() - last[1] > 60:
+            self._last_exc = (msg, time.time())
+            applog.log("program", False, msg)
+        if sys.stderr is not None:
+            traceback.print_exception(et, ev, tb)
+
+    def _start_primary(self):
+        self._start_tray()
+        if os.environ.get("SCROLLCAPTURE_NO_SCHEDULE"):
+            return
+        try:
+            import scheduler
+            self.schedule_engine = scheduler.Engine(
+                hold=lambda: _ACTIVE_OVERLAY[0] is not None or self.busy or self._starting)
+            self.schedule_engine.start()
+        except Exception as e:
+            applog.log("schedule", False, f"{type(e).__name__}: {e}")
+
+    def _pump_gc(self, n=1):
+        if n % 60 == 0:
+            gc.collect()
+        elif gc.get_count()[0] > 700:
+            gc.collect(1 if n % 10 == 0 else 0)
+        try:
+            self.root.after(1000, lambda: self._pump_gc(n + 1))
+        except tk.TclError:
+            pass
+
+    def _pump_instance(self, n=0):
+        """다른 실행이 보낸 '창 띄우기' 요청 처리. 주 앱이 끝났으면 역할을 이어받는다."""
+        try:
+            if self.primary:
+                if instance.take_show_request():
+                    self._show_requested()
+            elif n % 15 == 14 and instance.become_primary():
+                self.primary = True
+                self._start_primary()
+        except Exception:
+            pass
+        try:
+            self.root.after(200, lambda: self._pump_instance(n + 1))
+        except tk.TclError:
+            pass
+
+    def _show_requested(self):
+        if self.busy or self._starting:         # 캡처 중이면 끝난 뒤에 띄운다
+            self._from_tray = False
+            return
+        self.show_main()
+
+    def _set_new_window_menu(self):
+        """작업 표시줄(Dock) 아이콘 우클릭 메뉴의 '새 창(N)'."""
+        try:
+            if IS_MAC:
+                instance.set_dock_menu(self.t("new_window"))
+            elif getattr(sys, "frozen", False) and not os.environ.get("SCROLLCAPTURE_SELFTEST"):
+                instance.set_jump_list(self.t("new_window") + "(N)", self.t("new_window_h"))
+        except Exception as e:
+            applog.log("program", False, f"new window menu: {type(e).__name__}: {e}")
+
+    def open_schedules(self):
+        import schedule_ui
+        w = getattr(self, "_sched_win", None)
+        if w is None or not w.alive():
+            self._sched_win = w = schedule_ui.ScheduleWindow(self)
+        schedule_ui._front(w.top)
+        return w
+
+    def open_log(self, category=None, schedule=None, over=None):
+        import schedule_ui
+        w = getattr(self, "_log_win", None)
+        if w is None or not w.alive():
+            self._log_win = w = schedule_ui.LogWindow(self, category, schedule, over)
+        else:
+            w.show(category, schedule)
+        schedule_ui._front(w.top)
+        return w
+
     def _pump_tray(self):
         while self._tray_q:
             cb = self._tray_q.popleft()
@@ -6967,6 +7107,7 @@ class App:
                               lambda m=f"{kind}_{what}": self.start_capture(m)))
             items.append(None)
         items += [(t("btn_settings"), lambda: (self.show_main(), self._open_settings())),
+                  (t("tray_log"), self.open_log),
                   (t("btn_check_update"), self._check_update_manual), None,
                   (t("tray_quit"), self.quit_app)]
         return items
@@ -6975,6 +7116,10 @@ class App:
         try:
             self.root.deiconify()
             self.root.lift()
+            if not IS_MAC:                      # 다른 창에 가려지지 않게 확실히 맨 위로
+                self.root.attributes("-topmost", True)
+                self.root.update_idletasks()
+                self.root.attributes("-topmost", bool(self.opt_on_top.get()))
             self.root.focus_force()
         except tk.TclError:
             pass
@@ -6995,6 +7140,9 @@ class App:
             self.hotkeys_mgr.stop()
         except Exception:
             pass
+        if self.schedule_engine is not None:
+            self.schedule_engine.stop()
+        self._log("program", True, "app_quit")
         if self.tray is not None:
             self.tray.stop()
         if self._pending_update and not self._updating:   # 받아 둔 업데이트는 끝낼 때 설치
@@ -7002,6 +7150,7 @@ class App:
                 updater.install(self._pending_update)
             except Exception:
                 pass
+        instance.resign()
         self.root.destroy()
 
     def _restore_after_capture(self):
@@ -7014,8 +7163,10 @@ class App:
     def _toggle_autostart(self):
         import autostart
         want = bool(self.opt_autostart.get())
-        if not autostart.set_enabled(want):
+        ok = autostart.set_enabled(want)
+        if not ok:
             self.opt_autostart.set(autostart.is_enabled())
+        self._log("program", ok, "option", name="autostart", value="on" if want else "off")
 
     # ---------- 설정 파일 변경 감시(sccap config 등 다른 곳에서 바꾼 옵션 반영) ----------
     def _cfg_stamp(self):
@@ -7143,7 +7294,18 @@ class App:
             Tooltip(b, self.t("btn_settings"), self.t("tgh_settings"))
             self.settings_btn = b
             return b
-        optf = self._titled_box(self.t("lf_options"), pad=(10, 8), right=gear_btn)
+
+        def opt_btns(parent):        # [스케줄] [설정]
+            import schedule_ui
+            f = tk.Frame(parent, bg=MC["bg"])
+            b = RoundButton(f, text=self.t("btn_schedule"), kind="secondary",
+                            icon="calendar-clock", command=self.open_schedules)
+            Tooltip(b, self.t("btn_schedule"), schedule_ui.T(self, "tip"))
+            b.pack(side="left", padx=(0, 4))
+            self.schedule_btn = b
+            gear_btn(f).pack(side="left")
+            return f
+        optf = self._titled_box(self.t("lf_options"), pad=(10, 8), right=opt_btns)
         row = tk.Frame(optf, bg=MC["bg"])
         row.pack(fill="x")
         self.opt_toggles = {}
@@ -7464,6 +7626,7 @@ class App:
         reopen = getattr(self, "_settings_win", None) is not None
         self._settings_win = None
         self._build_ui()          # 즉시 반영(재시작 불필요)
+        self._set_new_window_menu()
         self.refresh_list()
         if reopen:
             self._open_settings()
@@ -7550,6 +7713,7 @@ class App:
         return region, hwnd
 
     def _start_capture(self, mode):
+        self._cap_kind = mode.split("_")[0]        # scroll / shot (로그용)
         try:          # 트레이(창 숨김 상태)에서 시작한 캡처는 끝나도 창을 띄우지 않는다
             self._from_tray = self.root.state() == "withdrawn"
         except tk.TclError:
@@ -7686,6 +7850,7 @@ class App:
             self._apply_hotkeys()
 
     def _cancelled(self, early_stop=False):
+        self._log("capture", True, "cancelled")
         self._end_capture_controls()
         self._close_busy()
         self._set_busy(False)
@@ -7776,6 +7941,7 @@ class App:
 
     def _done(self, path, stopped=False, img=None):
         self._finish_ui()
+        self._log_capture([path], img, stopped)
         done = self.t("status_stopped_fmt" if stopped else "status_done_fmt",
                       name=os.path.basename(path))
         self.status.set(done)
@@ -7793,6 +7959,8 @@ class App:
         """높이 분할 자르기로 여러 파일이 생성된 경우의 완료 처리.
         클립보드에는 분할 전 '원본 전체' 이미지를 복사한다."""
         self._finish_ui()
+        if paths:
+            self._log_capture(paths, img, stopped)
         done = self.t("status_stopped_split_fmt" if stopped
                       else "status_done_split_fmt", n=len(paths))
         self.status.set(done)
@@ -7830,7 +7998,15 @@ class App:
 
         threading.Thread(target=bg, daemon=True).start()
 
+    def _log_capture(self, paths, img, stopped=False):
+        size = f" {img.shape[1]}×{img.shape[0]}" if img is not None else ""
+        kind = self._log_text(getattr(self, "_cap_kind", "shot"))
+        more = f" (+{len(paths) - 1})" if len(paths) > 1 else ""
+        applog.log("capture", True, f"{kind} {os.path.basename(paths[0])}{more}{size}"
+                   + (f" {self._log_text('stopped')}" if stopped else ""))
+
     def _error(self, msg):
+        applog.log("capture", False, f"{self._log_text(getattr(self, '_cap_kind', 'shot'))} {msg}")
         self._end_capture_controls()
         self._close_busy()
         self._set_busy(False)
@@ -8202,6 +8378,7 @@ class App:
 
                 def fail():
                     self._updating = False
+                    self._log("program", False, "upd_fail", msg=msg)
                     self.status.set(self.t("upd_failed", msg=msg))
                     if done_cb:
                         done_cb({"ok": False, "error": msg})
@@ -8211,6 +8388,7 @@ class App:
             def ok():
                 self._updating = False
                 self._pending_update = path
+                self._log("program", True, "upd_got", ver=ver)
                 if then == "install":
                     self._install_update(path, done_cb)
                     return
@@ -8227,11 +8405,13 @@ class App:
         try:
             updater.install(path)
         except Exception as e:
+            self._log("program", False, "upd_fail", msg=e)
             self.status.set(self.t("upd_failed", msg=str(e)))
             if done_cb:
                 done_cb({"ok": False, "error": str(e)})
             return
         self.status.set(self.t("upd_installing"))
+        self._log("program", True, "upd_install", ver=os.path.basename(path))
         if done_cb:
             done_cb({"ok": True, "installing": True})
         self._updating = True              # quit_app 에서 다시 설치하지 않게
@@ -9282,6 +9462,188 @@ def _selftest(app, out_path):
             shutil.rmtree(tmp, ignore_errors=True)
 
     check("ai_login_model", _ai_login_model)
+
+    def _pump(sec=0.3, until=None):
+        t0 = time.time()
+        while time.time() - t0 < sec and not (until and until()):
+            app.root.update()
+            time.sleep(0.02)
+
+    def _schedule_ui():
+        # 등록 화면 → 저장 → 목록 → 실제 캡처 → 중지 → 수정 → 로그 창(실시간) → 삭제
+        import glob
+        import re
+        import scheduler as S
+        import shutil
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="sc_sched_")
+        saved = app.save_dir.get()
+        ask = messagebox.askyesno
+        sid = None
+        try:
+            w = app.open_schedules()
+            _pump()
+            w.add()
+            f = w.form
+            f.v_name.set("자체 점검 스케줄")
+            f.dir = os.path.join(tmp, "자체 점검 스케줄")
+            f.cb_unit.current(f.units.index("second"))
+            f._show_period()
+            f.v_n.set("1")
+            f.guide.show(True)
+            _pump()
+            if f.guide.tip is None or not f.guide.pinned:
+                raise RuntimeError("guide not shown")
+            f.guide.close()
+            f.save()
+            if f.alive():
+                raise RuntimeError("form did not save")
+            it = S.items()[-1]
+            sid = it["id"]
+            if it["name"] != "자체 점검 스케줄" or not re.fullmatch(r"S\d{5}", sid):
+                raise RuntimeError(f"saved {it}")
+            _pump(0.8)
+            if sid not in w.rows or w.rows[sid]["toggle"].icon != "circle-stop":
+                raise RuntimeError("row not shown")
+            log = app.open_log("schedule", sid)
+            _pump(12, lambda: len(glob.glob(os.path.join(f.dir, sid + "_*.png"))) >= 2)
+            pngs = glob.glob(os.path.join(f.dir, sid + "_*.png"))
+            if len(pngs) < 2:
+                raise RuntimeError(f"no scheduled capture: {S.get(sid)}")
+            w.toggle(sid)
+            _pump(1.2)
+            if S.status(S.get(sid)) != "stopped" or w.rows[sid]["toggle"].icon != "play":
+                raise RuntimeError("stop failed")
+            w.edit(sid)
+            w.form.v_name.set("이름 변경")
+            w.form.save()
+            if S.get(sid)["name"] != "이름 변경":
+                raise RuntimeError("edit failed")
+            _pump(1.2)
+            rows = [log.tree.item(i, "values")[3] for i in log.tree.get_children()]
+            if "수정" not in rows[0] and "Edited" not in rows[0]:
+                raise RuntimeError(f"log not live/newest first: {rows[:3]}")
+            if not all(r.startswith(f"[{sid}]") for r in rows):
+                raise RuntimeError(f"log filter: {rows}")
+            messagebox.askyesno = lambda *a, **k: True
+            w.edit(sid)
+            w.form.delete()
+            _pump(0.8)
+            if sid in [i["id"] for i in S.items()] or sid in w.rows:
+                raise RuntimeError("delete failed")
+            if not os.path.isfile(pngs[0]):
+                raise RuntimeError("files must stay after delete")
+            log.close()
+            w.close()
+            return f"{sid}: {len(pngs)} captures, {len(rows)} log lines"
+        finally:
+            messagebox.askyesno = ask
+            app.save_dir.set(saved)
+            if sid and sid in [i["id"] for i in S.items()]:
+                S.delete(sid)
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    check("schedule_ui", _schedule_ui)
+
+    def _schedule_ai():
+        # AI 로 추가 · 수정 · 중지 · 시작(삭제는 목록에 없음)
+        import scheduler as S
+        import ai_assist as A
+        ch = app.chat
+        sid = None
+        os.environ["SC_AI_FAKE"] = "1"
+        try:
+            ch.clear()
+            ch.set_input("모니터를 스케줄로 찍어줘")
+            n = len(S.items())
+            ch.send()
+            _pump(10, lambda: len(S.items()) > n and not ch.busy)
+            it = S.items()[-1]
+            sid = it["id"]
+            ch.run_actions([{"cmd": "schedule_update", "schedule": sid, "every": "2 hours",
+                             "at": "15:00"}])
+            _pump(0.3)
+            p = S.get(sid)["period"]
+            if (p["kind"], p["every"]) != ("hour", 2):
+                raise RuntimeError(f"update {p}")
+            ch.run_actions([{"cmd": "schedule_stop", "schedule": sid}])
+            _pump(0.3)
+            if S.get(sid)["active"]:
+                raise RuntimeError("stop")
+            ch.run_actions([{"cmd": "schedule_start", "schedule": sid}])
+            _pump(0.3)
+            if not S.get(sid)["active"]:
+                raise RuntimeError("start")
+            if "schedule_delete" in A.CMDS or A.validate_plan(
+                    {"reply": "", "actions": [{"cmd": "schedule_delete"}]})["actions"]:
+                raise RuntimeError("AI must not delete")
+            if sid not in A.build_system([], [], None):
+                raise RuntimeError("schedules not in prompt")
+            return S.describe(p)
+        finally:
+            os.environ.pop("SC_AI_FAKE", None)
+            if sid:
+                import shutil
+                d = S.folder(S.get(sid))
+                S.delete(sid)
+                shutil.rmtree(d, ignore_errors=True)
+
+    check("schedule_ai", _schedule_ai)
+
+    def _new_window():
+        items = [i[0] for i in app._tray_items() if i]
+        if items.index(app.t("tray_log")) != items.index(app.t("btn_settings")) + 1:
+            raise RuntimeError(f"tray menu {items}")
+        if IS_MAC:
+            instance.set_dock_menu(app.t("new_window"))
+            from AppKit import NSApplication
+            d = NSApplication.sharedApplication()
+            d = d.delegate() or d
+            m = d.applicationDockMenu_(None)
+            return f"dock menu: {m.itemAtIndex_(0).title()}"
+        aid = "ScrollCapture.SelfTest"
+        instance.set_jump_list(app.t("new_window") + "(N)", "", app_id=aid)
+        instance.delete_jump_list(aid)
+        return "jump list ok: " + " ".join(instance.new_window_command())
+
+    check("new_window_menu", _new_window)
+
+    def _gc_thread():
+        # 버려진 Tk 이미지가 있을 때 작업 스레드가 많이 할당해도 화면 스레드와 엇물려 멈추지 않는지
+        c = {"img": ImageTk.PhotoImage(Image.new("RGB", (8, 8)))}
+        c["me"] = c
+        del c
+
+        def work():
+            for _ in range(20000):
+                a = []
+                a.append(a)
+        th = threading.Thread(target=work, daemon=True)
+        th.start()
+        th.join(8)                                  # 화면 스레드는 기다리는 중
+        if th.is_alive():
+            raise RuntimeError("worker blocked by garbage collection")
+        n = gc.collect()
+        return f"collected {n} on the main thread"
+
+    check("gc_main_thread", _gc_thread)
+
+    def _log_file():
+        import applog as L
+        L.log("program", False, "self-test api_key=sk-abcdefghijklmnopqrstuvwxyz123456")
+        e = L.search(category="program", result="error", text="self-test", limit=1)[0]
+        if "abcdefghij" in e["message"]:
+            raise RuntimeError("secret in log")
+        old = os.path.join(L.log_dir(), "ScrollCapture_2020-01-01.log")
+        with open(old, "w", encoding="utf-8") as f:
+            f.write("2020-01-01 00:00:00 프로그램 완료 old\n")
+        L._last_clean[0] = None                     # (하루 한 번만 정리하므로)
+        L.cleanup()
+        if os.path.exists(old):
+            raise RuntimeError("old log not deleted")
+        return e["message"]
+
+    check("log_file", _log_file)
 
     def _tray():
         if app.tray is None or not app.tray.running:

@@ -1,0 +1,97 @@
+# 스케줄 캡처 · 앱 하나만 실행 · 로그 시험(실제 Chrome, 가려진/최소화된 창)
+#  - sched-test 브랜치 push 또는 수동 실행. 결과 이미지는 ci-art-sched-* 브랜치로 올림
+name: schedule test
+
+on:
+  push:
+    branches: [sched-test]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r source/requirements.txt
+      - name: Screen 1920x1080
+        continue-on-error: true
+        shell: pwsh
+        run: try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
+      - name: Schedule tests
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set +e
+          for p in app window; do
+            python tools/schedule_test.py s_$p --part $p > s_$p.txt 2>&1; cat s_$p.txt
+            echo "::notice title=schedule $p::$(grep -E '^(PASS|FAIL|ALL|INFO)|Error|errors:' s_$p.txt | cut -c1-140 | tr '\n' ' ')"
+          done
+      - name: Self-test (source)
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set +e
+          SCROLLCAPTURE_SELFTEST="$PWD/s_selftest.txt" timeout 170 python source/scroll_capture.py > s_selftest_log.txt 2>&1
+          echo "::notice title=selftest::$(grep -c '^OK' s_selftest.txt) OK $(grep '^FAIL' s_selftest.txt | tr '\n' ' ') $(grep -E 'schedule|new_window|gc_main' s_selftest.txt | tr '\n' ' ')"
+      - name: Publish images
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish_images.py ci-art-sched-win "s_*.png" "s_*.txt"
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      PY_VER: "3.12.8"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Python ${{ env.PY_VER }} (python.org)
+        run: |
+          curl -fsSL -o py.pkg "https://www.python.org/ftp/python/${PY_VER}/python-${PY_VER}-macos11.pkg"
+          sudo installer -pkg py.pkg -target /
+          /Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12 -m venv .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        run: |
+          python -m pip install -U pip
+          python -m pip download --only-binary=:all: \
+            --platform "macosx_12_0_${{ matrix.arch }}" \
+            --python-version 3.12 --implementation cp \
+            -d wheels -r source/requirements-mac.txt
+          python -m pip install --no-index --find-links wheels -r source/requirements-mac.txt
+      - name: Schedule tests
+        run: |
+          set +e
+          for p in app window; do
+            python tools/schedule_test.py s_$p --part $p > s_$p.txt 2>&1; cat s_$p.txt
+            echo "::notice title=schedule $p ${{ matrix.arch }}::$(grep -E '^(PASS|FAIL|ALL|INFO)|Error|errors:' s_$p.txt | cut -c1-140 | tr '\n' ' ')"
+          done
+      - name: Self-test (source)
+        run: |
+          set +e
+          SCROLLCAPTURE_SELFTEST="$PWD/s_selftest.txt" perl -e 'alarm 170; exec @ARGV' python source/scroll_capture.py > s_selftest_log.txt 2>&1
+          echo "::notice title=selftest ${{ matrix.arch }}::$(grep -c '^OK' s_selftest.txt) OK $(grep '^FAIL' s_selftest.txt | tr '\n' ' ') $(grep -E 'schedule|new_window|gc_main' s_selftest.txt | tr '\n' ' ')"
+      - name: Publish images
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish_images.py ci-art-sched-mac-${{ matrix.arch }} "s_*.png" "s_*.txt"

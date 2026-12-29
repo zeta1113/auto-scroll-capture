@@ -562,7 +562,9 @@ def _get_json(url, headers, timeout=30):
 # 계획(자연어 → 동작)
 # ------------------------------------------------------------------
 CMDS = ["scroll", "shot", "pick", "choose", "list_windows", "list_monitors", "crop",
-        "open", "open_folder", "copy", "update", "set_option"]
+        "open", "open_folder", "copy", "update", "set_option",
+        "schedule_list", "schedule_add", "schedule_update", "schedule_start", "schedule_stop"]
+SCHEDULE_KEYS = ("name", "every", "at", "weekdays", "once", "dir", "pattern")
 
 
 def _nul(t):
@@ -594,6 +596,14 @@ ACTION_SCHEMA = {
         "trim_bottom": _nul("integer"),
         "trim_left": _nul("integer"),
         "trim_right": _nul("integer"),
+        "schedule": _nul("string"),
+        "name": _nul("string"),
+        "every": _nul("string"),
+        "at": _nul("string"),
+        "weekdays": _nul("string"),
+        "once": _nul("string"),
+        "dir": _nul("string"),
+        "pattern": _nul("string"),
     },
     "additionalProperties": False,
 }
@@ -631,6 +641,21 @@ Each action has ALL of these keys; use null for keys that do not apply:
                      confirmation (update / later) before installing. Use only when asked.
     set_option     - change an app option: "option" + "value" (on/off, number or text).
                      options: {options}
+    schedule_add   - register a scheduled capture (repeats or runs once at a set time):
+                     "name" (short, also the folder name), one target ("window" id or
+                     "monitor"), and exactly one of "every" / "weekdays" / "once".
+    schedule_update - change schedule "schedule" (only the keys you give are changed)
+    schedule_start / schedule_stop - start / stop schedule "schedule"
+    schedule_list  - show the user the schedule window
+                     Deleting schedules is NOT possible for you: tell the user to use the
+                     Delete button in the schedule's edit window.
+  schedule: schedule number like "S00001" (see Schedules)
+  every: interval "1 day", "2 hours", "10 minutes", "30 seconds"
+  at: time for every/weekdays: "HH:MM:SS" (for hours "MM:SS", for minutes "SS")
+  weekdays: "mon,wed,fri" (with "at")   once: "YYYY-MM-DD HH:MM:SS"
+  dir: folder for schedule files (null = default)
+  pattern: file name for schedule files, null = "{{id}}_{{yyyymmdd}}_{{HHiiss}}.png"
+           (variables {{id}} {{name}} {{target}} {{yyyy}} {{mm}} {{dd}} {{HH}} {{ii}}=minute {{ss}}; .png or .jpg)
   window: window id from the list below      monitor: monitor number (see Monitors)
   all: true = every monitor together           region: [x, y, w, h] in screen coordinates
   choices: [window ids] for choose             pick: "region" | "window" | "display"
@@ -660,6 +685,9 @@ Open windows (id | app | title | monitor | x,y,w,h | state):
 {windows}
 Monitors (left to right): {monitors}
 Last capture: {last}
+Now: {now}
+Schedules (number | name | status | repeats | target | next):
+{schedules}
 """
 
 
@@ -682,7 +710,16 @@ def build_system(windows, monitors, last_file):
         opts = ", ".join(capture_api.OPTIONS)
     except Exception:
         opts = "sticky, scroll_top, hide_app, hide_mouse, auto_copy, split, on_top, speed"
-    return SYSTEM_TEMPLATE.format(os="macOS" if IS_MAC else "Windows",
+    try:
+        import scheduler
+        sl = "\n".join(
+            f"{s['id']} | {s['name']} | {s['status']} | {s['period']} | "
+            f"{scheduler.describe_target(s['target'], 'en')[:70]} | {s['next'] or '-'}"
+            for s in map(scheduler.public, scheduler.items()[:40])) or "(none)"
+    except Exception:
+        sl = "(unknown)"
+    return SYSTEM_TEMPLATE.format(os="macOS" if IS_MAC else "Windows", schedules=sl,
+                                  now=time.strftime("%Y-%m-%d %H:%M:%S (%A)"),
                                   cmds=", ".join(CMDS), windows=wl, monitors=ml,
                                   last=last_file or "none", options=opts)
 
@@ -750,8 +787,10 @@ def plan_with(prof, history, user_text, windows, monitors, last_file, api_key=No
     """prof: AI 연결 프로필. history: [{'role': 'user'|'assistant', 'content': str}]
     요청마다 사용 기록(usage_log)에 제공자·모델·소요 시간·결과를 남긴다(키·창 목록 제외)."""
     import usage_log
+    import applog
     t0 = time.time()
     _LAST_USAGE.clear()
+    who = " ".join(x for x in ((prof or {}).get("provider"), (prof or {}).get("model")) if x)
     info = {"mode": (prof or {}).get("mode"), "provider": (prof or {}).get("provider"),
             "model": (prof or {}).get("model"), "profile": (prof or {}).get("id"),
             "request": (user_text or "")[:300]}
@@ -760,7 +799,12 @@ def plan_with(prof, history, user_text, windows, monitors, last_file, api_key=No
     except AIError as e:
         usage_log.log("ai", "request", ok=False, error=e.kind, message=str(e)[:300],
                       elapsed=round(time.time() - t0, 2), **info)
+        applog.log("ai", False, f"요청 {who} {e.kind} {str(e)[:200]}" if applog.lang() == "ko"
+                   else f"Request {who} {e.kind} {str(e)[:200]}")
         raise
+    el = round(time.time() - t0, 1)
+    applog.log("ai", True, f"요청 {who} 응답 {el}초" if applog.lang() == "ko"
+               else f"Request {who} answered in {el}s")
     usage_log.log("ai", "request", ok=True,
                   actions=[a.get("cmd") for a in p.get("actions", [])],
                   reply=(p.get("reply") or "")[:300],
@@ -1071,6 +1115,15 @@ def fake_plan(user_text, windows):
         app_, tok = w["app"].lower(), w["title"].lower()[:12]
         if (app_ and app_ in t) or (tok and tok in t):
             hits.append(w)
+    if "스케줄" in t:
+        import re
+        m = re.search(r"s0*\d+", t)
+        if m and "중지" in t:
+            return {"reply": "중지합니다.",
+                    "actions": [{"cmd": "schedule_stop", "schedule": m.group(0)}]}
+        return {"reply": "등록합니다.", "actions": [dict(
+            {"cmd": "schedule_add", "name": "AI 스케줄", "every": "1 second"},
+            **({"window": str(hits[0]["id"])} if hits else {"monitor": 1}))]}
     kind = "scroll" if "스크롤" in t or "scroll" in t else "shot"
     if len(hits) > 1 and "선택" in t:
         return {"reply": "어느 창인가요?", "actions": [

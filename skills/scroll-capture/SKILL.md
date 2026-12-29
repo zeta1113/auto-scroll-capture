@@ -35,7 +35,8 @@ the keyboard while a scroll capture runs. Esc cancels it.
 | `crop FILE --box x,y,w,h` / `--top N --bottom N --left N --right N` | crop; saves a new file (`*_crop.png`) |
 | `info FILE` | image width/height |
 | `doctor` | version, permissions (macOS), default save folder |
-| `log [--tail N]` | recent usage log entries (every command is logged; file is capped at 50 MB) |
+| `schedule list` / `get ID` / `add ...` / `set ID ...` / `start ID` / `stop ID` | scheduled captures (see below) |
+| `log [filters]` | search the app log, newest first (see below); `log --usage` = command usage log |
 | `config list` / `config get NAME` / `config set NAME VALUE` | app options (see below) |
 | `update` / `update --download` / `update --install --yes` | new version: check / download / install |
 
@@ -62,6 +63,38 @@ Scroll options:
 - `--max-height <px>` — stop when the image reaches this height.
 - `--speed 0.5..3` — slower is more reliable on pages that load lazily.
 - `--timeout <s>` (default 300), `--log <file>` (diagnostic log), `-v` (progress on stderr).
+
+## Scheduled captures (`schedule`)
+
+Capture a monitor or a window automatically at set times, without scrolling. A window is
+captured even when it is covered or minimized.
+
+```
+sccap schedule add --name "Dashboard" --window <id> --every "10 minutes"
+sccap schedule add --name "Morning" --monitor 1 --every "1 day" --at 09:00
+sccap schedule add --name "Report" --monitor 1 --weekdays mon,wed,fri --at 18:00
+sccap schedule add --name "Once" --window chrome --once "2026-12-31 18:00:00"
+sccap schedule set S00001 --at 10:30      # only the options given are changed
+sccap schedule stop S00001
+```
+
+- `--every`: N days / hours / minutes / seconds. `--at`: `HH:MM[:SS]` for days and weekdays,
+  `MM:SS` for hours, `SS` for minutes.
+- `--dir` (default: save folder > schedule name), `--pattern` (default
+  `{id}_{yyyymmdd}_{HHiiss}.png`; also `{name}`, `{target}`, `{w}`, `{h}`; `ii` = minutes).
+- Each schedule has `status` (running / done / stopped / error), `next`, `last`, `last_file`,
+  `error`, `dir`.
+- Schedules run only while the app is running: if `app_running` is false, tell the user.
+- **Deleting is not possible** through the CLI: the user deletes a schedule in its edit window.
+  Use `stop` to pause it.
+
+## App log (`log`)
+
+`sccap log [--from DATE] [--to DATE] [--category program|capture|ai|schedule]
+[--result ok|error] [--text WORDS] [--schedule S00001] [--limit N]`
+
+`DATE` is `YYYY-MM-DD`, `"YYYY-MM-DD HH:MM:SS"`, `today` or `yesterday`. Entries have `time`,
+`category`, `result`, `message`. Logs are kept for one month.
 
 ## App options (`config`)
 
@@ -93,6 +126,7 @@ with `/login` in the app's AI Assistant).
 | `busy` | another capture is running; wait and retry |
 | `cancelled` | the user pressed Esc |
 | `bad_args` | check `usage` in the error |
+| `not_allowed` | the action is only possible in the app (deleting a schedule) |
 | `confirm_required` | ask the user, then repeat with `--yes` |
 
 ## Examples

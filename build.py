@@ -149,7 +149,9 @@ def build_cli():
         # 캡처에 필요 없는 AI 화면/SDK 는 빼서 크기를 줄인다
         "--exclude-module", "ai_ui", "--exclude-module", "ai_assist",
         "--exclude-module", "anthropic", "--exclude-module", "tray",
-        "--exclude-module", "lucide",
+        "--exclude-module", "lucide", "--exclude-module", "schedule_ui",
+        "--hidden-import", "scheduler", "--hidden-import", "applog",
+        "--hidden-import", "instance", "--hidden-import", "fresh_grab",
         "--hidden-import", "updater", "--hidden-import", "autostart",
         "--hidden-import", "certifi", "--collect-data", "certifi",
     ]
@@ -166,7 +168,10 @@ def build_cli():
 
 
 def build_exe():
-    dist = os.path.join(BUILD, "dist")
+    """앱(ScrollCapture.exe + app 폴더). 단일 exe 는 실행할 때마다 100MB 를 임시 폴더에 푸느라
+    수십 초 걸리므로(아이콘을 다시 눌러 실행 중인 앱을 띄울 때도) 폴더(onedir) 방식으로 만든다.
+    sccap 의 _internal 과 섞이지 않게 내용 폴더 이름은 app."""
+    dist = os.path.join(BUILD, "dist_app")
     work = os.path.join(BUILD, "work")
     spec = os.path.join(BUILD, "spec")
     for d in (dist, work, spec):
@@ -174,7 +179,8 @@ def build_exe():
     sep = ";" if os.name == "nt" else ":"
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--onefile", "--windowed", "--clean", "--noconfirm",
+        "--onedir", "--contents-directory", "app",
+        "--windowed", "--clean", "--noconfirm",
         "--name", APP_NAME,
         "--distpath", dist, "--workpath", work, "--specpath", spec,
         "--add-data", f"{os.path.join(SRC, 'version.py')}{sep}.",
@@ -199,6 +205,12 @@ def build_exe():
         "--hidden-import", "usage_log", "--hidden-import", "win32ui",
         "--hidden-import", "tray", "--hidden-import", "autostart",
         "--hidden-import", "lucide",
+        "--hidden-import", "schedule_ui", "--hidden-import", "scheduler",
+        "--hidden-import", "applog", "--hidden-import", "instance",
+        "--hidden-import", "fresh_grab",
+        "--hidden-import", "pythoncom", "--hidden-import", "win32com.shell.shell",
+        "--hidden-import", "win32com.propsys.propsys",
+        "--hidden-import", "win32com.propsys.pscon",
         "--hidden-import", "anthropic",
     ]
     if os.path.isfile(ICON):
@@ -206,7 +218,7 @@ def build_exe():
     cmd.append(ENTRY)
     log("PyInstaller 실행...")
     subprocess.check_call(cmd)
-    exe = os.path.join(dist, f"{APP_NAME}.exe")
+    exe = os.path.join(dist, APP_NAME, f"{APP_NAME}.exe")
     if not os.path.isfile(exe):
         raise RuntimeError("빌드된 exe 를 찾을 수 없습니다.")
     log(f"exe 생성: {exe}")
@@ -230,7 +242,7 @@ def make_installer(exe, version, cli_exe=None):
         cmd = [
             iscc,
             f"/DMyAppVersion={version}",
-            f"/DSrcExe={exe}",
+            f"/DSrcAppDir={os.path.dirname(exe)}",
             f"/DSrcCliDir={os.path.dirname(cli_exe) if cli_exe else ''}",
             f"/DOutDir={RELEASE}",
             iss,
@@ -239,10 +251,10 @@ def make_installer(exe, version, cli_exe=None):
         subprocess.check_call(cmd)
         out = os.path.join(RELEASE, f"ScrollCapture_Setup_v{version}.exe")
         return out, "installer"
-    # Inno Setup 없음 → 포터블 exe
-    out = os.path.join(RELEASE, f"ScrollCapture_Portable_v{version}.exe")
-    shutil.copy2(exe, out)
-    log("Inno Setup 미설치 → 포터블 exe 생성")
+    # Inno Setup 없음 → 포터블 zip(풀어서 ScrollCapture.exe 실행)
+    out = shutil.make_archive(os.path.join(RELEASE, f"ScrollCapture_Portable_v{version}"), "zip",
+                              os.path.dirname(os.path.dirname(exe)), APP_NAME)
+    log("Inno Setup 미설치 → 포터블 zip 생성")
     return out, "portable"
 
 
@@ -251,7 +263,7 @@ def record_release(out_path, version, kind):
     os.makedirs(RELEASE, exist_ok=True)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     size_mb = os.path.getsize(out_path) / (1024 * 1024)
-    kind_ko = "설치 파일(Setup)" if kind == "installer" else "포터블(Portable) exe"
+    kind_ko = "설치 파일(Setup)" if kind == "installer" else "포터블(Portable) zip"
     line = (f"| v{version} | {ts} | {kind_ko} | "
             f"`{os.path.basename(out_path)}` | {size_mb:.1f} MB |\n")
     log_file = os.path.join(RELEASE, "RELEASES.md")
@@ -295,7 +307,7 @@ def main():
         sign_file(cli_exe)
 
     out, kind = make_installer(exe, version, cli_exe)
-    if have_cert:
+    if have_cert and kind == "installer":
         sign_file(out)          # 설치 파일/포터블 자체도 서명
 
     size_mb, kind_ko = record_release(out, version, kind)
