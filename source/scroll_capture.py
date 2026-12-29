@@ -9912,10 +9912,19 @@ def _selftest(app, out_path):
     # ---- 영역 지정 중 Esc → 취소(파일 없음) ----
     def esc_test():
         n_before = len(glob.glob(os.path.join(tmp, "*.png")))
-        threading.Thread(target=lambda: (time.sleep(2.0), press_esc()),
-                         daemon=True).start()
-        guard = app.root.after(10000, force_close)
         t0 = time.time()
+
+        def drive():                       # 선택 화면이 뜬 뒤에 누름(느린 CI 에서 먼저 눌려 무시되지 않게)
+            time.sleep(1.0)
+            for _ in range(80):
+                if _ACTIVE_OVERLAY[0] is not None:
+                    break
+                time.sleep(0.1)
+            lines.append(f"INFO esc: overlay up after {time.time() - t0:.1f}s")
+            time.sleep(1.0)
+            press_esc()
+        threading.Thread(target=drive, daemon=True).start()
+        guard = app.root.after(12000, force_close)
         lines.append("STEP esc: start")
         app.start_capture("shot_region")
         app.root.after_cancel(guard)
@@ -9923,7 +9932,7 @@ def _selftest(app, out_path):
         n_after = len(glob.glob(os.path.join(tmp, "*.png")))
         lines.append(f"INFO esc: via={LAST_OVERLAY_INFO.get('esc_via')} "
                      f"hk_err={getattr(pm, 'LAST_HOTKEY_ERRORS', {}).get(CANCEL_MODE) if IS_MAC else '-'}")
-        check("esc_cancel", lambda: f"{dt:.1f}s" if (n_after == n_before and dt < 9)
+        check("esc_cancel", lambda: f"{dt:.1f}s" if (n_after == n_before and dt < 11.5)
               else (_ for _ in ()).throw(RuntimeError(f"not cancelled ({dt:.1f}s)")))
         _selftest_finish(app, out_path, lines, failed)
 
