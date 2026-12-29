@@ -1,0 +1,8 @@
+PASS app starts in tray
+PASS hidden in tray
+PASS second launch exits  (code 0, 0.6s)
+PASS first app comes up
+PASS --new-window opens another
+PASS monitor schedule
+PASS new window takes over
+ALL PASS
